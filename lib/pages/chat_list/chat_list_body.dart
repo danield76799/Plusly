@@ -350,34 +350,72 @@ class ChatListViewBody extends StatelessWidget {
                       final isPinned = room.isFavourite;
                       final vorigeWasPinned =
                           i > 0 && rooms[i - 1].isFavourite;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!compact && isPinned && i == 0)
-                            _ChatListSectionHeader(
-                              label: L10n.of(context).pinned,
-                            ),
-                          if (!compact &&
-                              !isPinned &&
-                              (i == 0 || vorigeWasPinned))
-                            _ChatListSectionHeader(
-                              label: L10n.of(context).recent,
-                            ),
-                          ChatListItem(
-                            room,
-                            space: space,
-                            key: Key('chat_list_item_${room.id}'),
-                            filter: filter,
-                            onTap: () => controller.onChatTap(room),
-                            onLongPress: (context) => controller
-                                .chatContextAction(room, context, space),
-                            activeChat: controller.activeChat == room.id,
-                            firstElement: i == 0,
-                            lastElement: rooms.length - 1 == i,
-                            compactMode: compact,
+                      return Dismissible(
+                        key: ValueKey('dismiss_${room.id}'),
+                        // Niet echt verwijderen: de actie wordt uitgevoerd,
+                        // daarna blijft de rij staan.
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.startToEnd) {
+                            // Swipe naar rechts → vastpinnen/losmaken.
+                            await room.setFavourite(!room.isFavourite);
+                          } else {
+                            // Swipe naar links → markeren als gelezen
+                            // (alleen zinvol als er ongelezen berichten zijn).
+                            if (room.notificationCount > 0) {
+                              await room.setReadMarker(
+                                room.lastEvent?.eventId,
+                              );
+                            }
+                          }
+                          return false;
+                        },
+                        background: Container(
+                          color: theme.whatsAppBadgeColor,
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.only(left: 24),
+                          child: Icon(
+                            isPinned ? Icons.push_pin_outlined : Icons.push_pin,
+                            color: const Color(0xFF0B141A),
                           ),
-                        ],
+                        ),
+                        secondaryBackground: Container(
+                          color: theme.readReceiptBlue,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 24),
+                          child: const Icon(
+                            Icons.done_all,
+                            color: Colors.white,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!compact && isPinned && i == 0)
+                              _ChatListSectionHeader(
+                                label: L10n.of(context).pinned,
+                              ),
+                            if (!compact &&
+                                !isPinned &&
+                                (i == 0 || vorigeWasPinned))
+                              _ChatListSectionHeader(
+                                label: L10n.of(context).recent,
+                              ),
+                            ChatListItem(
+                              room,
+                              space: space,
+                              key: Key('chat_list_item_${room.id}'),
+                              filter: filter,
+                              onTap: () => controller.onChatTap(room),
+                              onLongPress: (context) => controller
+                                  .chatContextAction(room, context, space),
+                              activeChat: controller.activeChat == room.id,
+                              firstElement: i == 0,
+                              lastElement: rooms.length - 1 == i,
+                              compactMode: compact,
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),

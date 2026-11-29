@@ -347,6 +347,32 @@ class ChatInputRow extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            // Camera-knop IN de invoerbalk (WhatsApp stijl):
+                            // staat rechts naast de emoji-knop, vóór de
+                            // mic/send-cirkel erbuiten.
+                            Semantics(
+                              label: L10n.of(context).openCamera,
+                              button: true,
+                              child: Container(
+                                height: 44,
+                                width: 44,
+                                alignment: Alignment.center,
+                                child: IconButton(
+                                  tooltip: L10n.of(context).openCamera,
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.6),
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 44,
+                                    minHeight: 44,
+                                  ),
+                                  icon: const Icon(Icons.camera_alt_outlined),
+                                  onPressed: () => controller
+                                      .onAddPopupMenuButtonSelected('camera'),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),

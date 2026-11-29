@@ -334,6 +334,10 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
 }
 
 Widget _buildTabBar(BuildContext context, ThemeData theme) {
+    final client = Matrix.of(context).client;
+    final unreadCount = client.rooms
+        .where((r) => r.notificationCount > 0)
+        .length;
     final filters = [
       ActiveFilter.allChats,
       ActiveFilter.unread,
@@ -409,15 +413,43 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
                             ),
                           ),
                           child: Center(
-                            child: Text(
-                              filter.toLocalizedString(context),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: isActive
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  filter.toLocalizedString(context),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: isActive
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                if (filter == ActiveFilter.unread &&
+                                    unreadCount > 0) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: theme.whatsAppBadgeColor,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      '$unreadCount',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0B141A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
