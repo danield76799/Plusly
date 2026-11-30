@@ -1,6 +1,13 @@
 # ProGuard rules voor Plusly
 # Wees conservatief: alleen keep wat nodig is voor runtime
 
+# Play "DEX-codeoptimalisatie / Vermomming": obfuscatie aan, maar de
+# zware optimalisatie- en shrinking-passes uitschakelen (OOM op deze
+# dependency-graph). Obfuscatie alleen is genoeg voor de Vermomming-drempel.
+-dontoptimize
+-dontshrink
+-allowaccessmodification
+
 # === SQLCipher (database encryptie) ===
 -keep class net.sqlcipher.** { *; }
 -keep class net.sqlcipher.database.** { *; }

@@ -75,11 +75,11 @@ android {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // R8 (AGP 9, full mode) loopt hier op geheugen vol — de release
-            // faalt op deze dependency-graph met OutOfMemoryError, ook met
-            // 8 GB heap en -dontoptimize/-dontobfuscate. Daarom geen minify
-            // tot R8 hier beter mee omgaat of de graph slanker is.
-            isMinifyEnabled = false
+            // R8 compat mode (fullMode=false) + -dontoptimize in
+            // proguard-rules.pro: obfuscatie aan (Play "Vermomming"
+            // drempel), maar zonder de zware optimalisatie-pass die op
+            // deze dependency-graph OOM gooide.
+            isMinifyEnabled = true
             isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
