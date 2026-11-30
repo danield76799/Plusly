@@ -86,28 +86,21 @@ extension DateTimeExtension on DateTime {
   /// day if the ChatTime is this week and a date string else.
   String localizedTimeShort(BuildContext context) {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final date = DateTime(year, month, day);
+    final diff = today.difference(date).inDays;
 
-    final sameYear = now.year == year;
-
-    final sameDay = sameYear && now.month == month && now.day == day;
-
-    final sameWeek =
-        sameYear &&
-        !sameDay &&
-        now.millisecondsSinceEpoch - millisecondsSinceEpoch <
-            1000 * 60 * 60 * 24 * 7;
-
-    // WhatsApp-stijl (Plusly-afwijking van upstream): recente dagen tonen
-    // de weekdag PLUS de echte datum ("wo 9 sep") i.p.v. alleen de weekdag ("wo").
     final locale = Localizations.localeOf(context).languageCode;
-    if (sameDay) {
-      return localizedTimeOfDay(context);
-    } else if (sameWeek) {
-      return '${DateFormat.E(locale).format(this)} ${DateFormat.MMMd(locale).format(this)}';
-    } else if (sameYear) {
-      return DateFormat.MMMd(locale).format(this);
+
+    if (diff == 0) {
+      return DateFormat('HH:mm', locale).format(this);
+    } else if (diff == 1) {
+      return L10n.of(context).yesterday;
+    } else if (diff >= 2 && diff <= 6) {
+      return DateFormat.EEEE(locale).format(this).toLowerCase();
+    } else {
+      return DateFormat('dd-MM-yyyy', locale).format(this);
     }
-    return DateFormat.yMMMd(locale).format(this);
   }
 
   /// If the DateTime is today, this returns [localizedTimeOfDay()], if not it also

@@ -20,9 +20,6 @@ class ChatInputRow extends StatelessWidget {
   const ChatInputRow(this.controller, {super.key});
 
   /// Eén actie in de selectiebalk.
-  ///
-  /// [destructive] kleurt de knop in de foutkleur: verwijderen mag niet
-  /// verward worden met kopiëren of doorsturen.
   static Widget _selectButton(
     BuildContext context,
     ThemeData theme, {
@@ -74,12 +71,6 @@ class ChatInputRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: controller.selectMode
               ? <Widget>[
-                  // Selectiebalk: acties op de gekozen berichten.
-                  //
-                  // Scrollbaar, want op een smalle telefoon past niet alles
-                  // op één rij. Kopiëren en Link kopiëren staan vooraan:
-                  // het kopiëren van meerdere berichten tegelijk is de
-                  // reden dat je meerdere berichten selecteert.
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -145,7 +136,6 @@ class ChatInputRow extends StatelessWidget {
                   ),
                 ]
               : <Widget>[
-                  // Input bar met bijlage-icoon en emoji-knop erin (WhatsApp stijl)
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -205,8 +195,7 @@ class ChatInputRow extends StatelessWidget {
                                       counter: const SizedBox.shrink(),
                                       hintText: L10n.of(context).writeAMessage,
                                       hintStyle: TextStyle(
-                                        fontSize:
-                                            15,
+                                        fontSize: 15,
                                         color: theme.colorScheme.onSurface
                                             .withValues(alpha: 0.5),
                                       ),
@@ -214,162 +203,123 @@ class ChatInputRow extends StatelessWidget {
                                       border: InputBorder.none,
                                       enabledBorder: InputBorder.none,
                                       filled: false,
-                                      // Symmetric, generous spacing around the
-                                      // paperclip so it lines up visually with
-                                      // the emoji button on the right edge.
                                       prefixIconConstraints: const BoxConstraints(
                                         minWidth: 38,
                                         minHeight: 44,
                                       ),
-                                      prefixIcon: PopupMenuButton<String>(
-                                        tooltip: L10n.of(context).sendFile,
-                                        onSelected: controller.onAddPopupMenuButtonSelected,
-                                        itemBuilder: (BuildContext context) => [
-                                          PopupMenuItem(
-                                            value: 'camera',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.camera_alt_outlined),
-                                              title: Text(L10n.of(context).openCamera),
+                                      prefixIcon: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          PopupMenuButton<String>(
+                                            tooltip: L10n.of(context).sendFile,
+                                            onSelected: controller.onAddPopupMenuButtonSelected,
+                                            itemBuilder: (BuildContext context) => [
+                                              PopupMenuItem(
+                                                value: 'camera',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.camera_alt_outlined),
+                                                  title: Text(L10n.of(context).openCamera),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'image',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.photo_outlined),
+                                                  title: Text(L10n.of(context).sendImage),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'video',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.video_library_outlined),
+                                                  title: Text(L10n.of(context).sendVideo),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'camera-video',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.videocam_outlined),
+                                                  title: Text(L10n.of(context).openVideoCamera),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'location',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.location_on_outlined),
+                                                  title: Text(L10n.of(context).shareLocation),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'contact',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.person_outline),
+                                                  title: Text(L10n.of(context).sendContact),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'file',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.attachment_outlined),
+                                                  title: Text(L10n.of(context).sendFile),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'poll',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.poll_outlined),
+                                                  title: Text(L10n.of(context).startPoll),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'schedule',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.schedule_outlined),
+                                                  title: Text('Bericht inplannen'),
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                value: 'scheduled',
+                                                child: ListTile(
+                                                  leading: const Icon(Icons.schedule_outlined),
+                                                  title: Text('Geplande berichten'),
+                                                ),
+                                              ),
+                                            ],
+                                            child: Icon(
+                                              Icons.attach_file,
+                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                                             ),
                                           ),
-                                          PopupMenuItem(
-                                            value: 'image',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.photo_outlined),
-                                              title: Text(L10n.of(context).sendImage),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'video',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.video_library_outlined),
-                                              title: Text(L10n.of(context).sendVideo),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'camera-video',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.videocam_outlined),
-                                              title: Text(L10n.of(context).openVideoCamera),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'location',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.location_on_outlined),
-                                              title: Text(L10n.of(context).shareLocation),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'contact',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.person_outline),
-                                              title: Text(L10n.of(context).sendContact),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'file',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.attachment_outlined),
-                                              title: Text(L10n.of(context).sendFile),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'poll',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.poll_outlined),
-                                              title: Text(L10n.of(context).startPoll),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'schedule',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.schedule_outlined),
-                                              title: Text('Bericht inplannen'),
-                                            ),
-                                          ),
-                                          // De lijst met geplande berichten
-                                          // stond als aparte knop in de
-                                          // invoerbalk. Die nam 56dp van de
-                                          // breedte en daardoor was de
-                                          // hinttekst ("Schrijf een berich...")
-                                          // afgekapst. De knop is nu een item
-                                          // in dit menu.
-                                          PopupMenuItem(
-                                            value: 'scheduled',
-                                            child: ListTile(
-                                              leading: const Icon(Icons.schedule_outlined),
-                                              title: Text('Geplande berichten'),
+                                          SizedBox(
+                                            width: 44,
+                                            height: 44,
+                                            child: IconButton(
+                                              tooltip: L10n.of(context).emojis,
+                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                              iconSize: 22,
+                                              padding: EdgeInsets.zero,
+                                              icon: Icon(
+                                                controller.showEmojiPicker
+                                                    ? Icons.emoji_emotions
+                                                    : Icons.emoji_emotions_outlined,
+                                              ),
+                                              onPressed: controller.emojiPickerAction,
                                             ),
                                           ),
                                         ],
-                                        child: Icon(
-                                          Icons.attach_file,
-                                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                        ),
+                                      ),
+                                      suffixIcon: IconButton(
+                                        tooltip: L10n.of(context).openCamera,
+                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                        iconSize: 22,
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.camera_alt_outlined),
+                                        onPressed: () => controller
+                                            .onAddPopupMenuButtonSelected('camera'),
                                       ),
                                     ),
                                     onChanged: controller.onInputBarChanged,
                                   ),
-                                ),
-                              ),
-                            ),
-                            // Geplande berichten is verplaatst naar het
-                            // bijlage-menu hierboven: als losse knop kostte
-                            // hij 56dp en was de hinttekst afgekapst.
-
-                            // Emoji knop IN de input bar — altijd zichtbaar.
-                            // Smaller dan de overige knoppen: 56dp was
-                            // kostbare breedte in de invoerbalk.
-                            Semantics(
-                              label: L10n.of(context).emojis,
-                              button: true,
-                              child: Container(
-                                height: 44,
-                                width: 44,
-                                alignment: Alignment.center,
-                                child: IconButton(
-                                  tooltip: L10n.of(context).emojis,
-                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                  iconSize: 22,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 44,
-                                    minHeight: 44,
-                                  ),
-                                  icon: Icon(
-                                    controller.showEmojiPicker
-                                        ? Icons.emoji_emotions
-                                        : Icons.emoji_emotions_outlined,
-                                    key: ValueKey(controller.showEmojiPicker),
-                                  ),
-                                  onPressed: controller.emojiPickerAction,
-                                ),
-                              ),
-                            ),
-                            // Camera-knop IN de invoerbalk (WhatsApp stijl):
-                            // staat rechts naast de emoji-knop, vóór de
-                            // mic/send-cirkel erbuiten.
-                            Semantics(
-                              label: L10n.of(context).openCamera,
-                              button: true,
-                              child: Container(
-                                height: 44,
-                                width: 44,
-                                alignment: Alignment.center,
-                                child: IconButton(
-                                  tooltip: L10n.of(context).openCamera,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.6),
-                                  iconSize: 22,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 44,
-                                    minHeight: 44,
-                                  ),
-                                  icon: const Icon(Icons.camera_alt_outlined),
-                                  onPressed: () => controller
-                                      .onAddPopupMenuButtonSelected('camera'),
                                 ),
                               ),
                             ),
@@ -394,9 +344,8 @@ class ChatInputRow extends StatelessWidget {
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: PlatformInfos.platformCanRecord &&
-                                  controller.sendController.text.isEmpty
+                              controller.sendController.text.isEmpty
                               ? () {
-                                  // Show recording hint (mirrors old tap behaviour)
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       margin: const EdgeInsets.only(
@@ -416,7 +365,7 @@ class ChatInputRow extends StatelessWidget {
                                   ? controller.send
                                   : null,
                           onLongPress: PlatformInfos.platformCanRecord &&
-                                  controller.sendController.text.isEmpty
+                              controller.sendController.text.isEmpty
                               ? () => recordingViewModel.startRecording(controller.room)
                               : null,
                           child: AnimatedSwitcher(
@@ -435,10 +384,10 @@ class ChatInputRow extends StatelessWidget {
                                   : theme.colorScheme.primary,
                               size: 22,
                             ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   ),
                 ],
         );

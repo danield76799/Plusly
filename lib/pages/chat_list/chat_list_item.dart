@@ -342,50 +342,53 @@ class ChatListItem extends StatelessWidget {
                                 removeMarkdown: true,
                                 withSenderNamePrefix: true,
                             ),
-                            builder: (context, snapshot) => Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 2,
-                              children: [
-                                if (room.membership == Membership.join &&
-                                    ownMessage)
-                                  Icon(
-                                    lastEvent!.receipts
-                                            .where(
-                                              (receipt) =>
-                                                  receipt.user.id !=
-                                                  client.userID!,
-                                            )
-                                            .isNotEmpty
-                                        ? Icons.done_all
-                                        : Icons.done,
-                                    size: 16,
-                                    color: theme.colorScheme.outline,
-                                  ),
-                                Flexible(
-                                  child: Text(
-                                    room.membership == Membership.invite
-                                        ? room
-                                                  .getState(
-                                                    EventTypes.RoomMember,
-                                                    room.client.userID!,
-                                                  )
-                                                  ?.content
-                                                  .tryGet<String>('reason') ??
-                                              (isDirectChat
-                                                  ? L10n.of(
-                                                      context,
-                                                    ).newChatRequest
-                                                  : L10n.of(
-                                                      context,
-                                                    ).inviteGroupChat)
-                                        : snapshot.data?.sanitizePreview() ??
-                                            L10n.of(context).noMessagesYet,
-                                        softWrap: false,
-                                        maxLines: effectiveCount >= 1
+                            builder: (context, snapshot) {
+                              final previewText = room.membership == Membership.invite
+                                  ? room
+                                          .getState(
+                                            EventTypes.RoomMember,
+                                            room.client.userID!,
+                                          )
+                                          ?.content
+                                          .tryGet<String>('reason') ??
+                                      (isDirectChat
+                                          ? L10n.of(context).newChatRequest
+                                          : L10n.of(context).inviteGroupChat)
+                                  : snapshot.data?.sanitizePreview() ??
+                                      L10n.of(context).noMessagesYet;
+
+                              final finalPreviewText = ownMessage
+                                  ? previewText.replaceFirst('${L10n.of(context).you}: ', '')
+                                  : previewText;
+
+                              return Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 2,
+                                children: [
+                                  if (room.membership == Membership.join &&
+                                      ownMessage)
+                                    Icon(
+                                      lastEvent!.receipts
+                                          .where(
+                                            (receipt) =>
+                                                receipt.user.id !=
+                                                client.userID!,
+                                          )
+                                          .isNotEmpty
+                                      ? Icons.done_all
+                                      : Icons.done,
+                                      size: 16,
+                                      color: theme.colorScheme.outline,
+                                    ),
+                                  Flexible(
+                                    child: Text(
+                                      finalPreviewText,
+                                      softWrap: false,
+                                      maxLines: effectiveCount >= 1
                                           ? 2
                                           : 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
                                         fontSize: compactMode ? 12.5 : 13.5,
                                         color: unread || room.hasNewMessages
                                             ? theme.colorScheme.onSurface
@@ -396,13 +399,14 @@ class ChatListItem extends StatelessWidget {
                                                     .onSurfaceVariant,
                                         decoration:
                                             room.lastEvent?.redacted == true
-                                            ? TextDecoration.lineThrough
-                                            : null,
-                                        ),
-                                        ),
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                      ),
+                                    ),
                                   ),
                                 ],
-                              ),
+                              );
+                            },
                             ),
                           ),
                   SizedBox(width: 8),
