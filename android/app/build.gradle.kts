@@ -75,10 +75,9 @@ android {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // R8 compat mode (fullMode=false) + -dontoptimize in
-            // proguard-rules.pro: obfuscatie aan (Play "Vermomming"
-            // drempel), maar zonder de zware optimalisatie-pass die op
-            // deze dependency-graph OOM gooide.
+            // R8 full mode + -dontoptimize/-dontshrink in proguard-rules.pro:
+            // obfuscatie aan (Play "Vermomming"-drempel), maar zonder de
+            // zware shrinking/optimalisatie-pass die OOM gooide.
             isMinifyEnabled = true
             isShrinkResources = false
             proguardFiles(
