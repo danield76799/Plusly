@@ -19,6 +19,21 @@ import 'package:Pulsly/widgets/navigation_rail.dart';
 import '../../widgets/mxc_image_viewer.dart';
 import 'settings.dart';
 
+Widget _sectionHeader(BuildContext context, String label) {
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.4,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    ),
+  );
+}
+
 class SettingsView extends StatelessWidget {
   final SettingsController controller;
 
@@ -69,6 +84,7 @@ class SettingsView extends StatelessWidget {
                 child: ListView(
                   key: const Key('SettingsListViewContent'),
                   children: <Widget>[
+                    _sectionHeader(context, L10n.of(context).account),
                     FutureBuilder<Profile>(
                       future: controller.profileFuture,
                       initialData: controller.cachedProfile, // Voorkomt flickering
@@ -337,6 +353,7 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    _sectionHeader(context, L10n.of(context).settings),
                     Material(
                       color: theme.colorScheme.surfaceContainerHigh,
                       borderRadius: borderRadius,
@@ -451,6 +468,7 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    _sectionHeader(context, L10n.of(context).about),
                     Material(
                       color: theme.colorScheme.surfaceContainerHigh,
                       borderRadius: borderRadius,

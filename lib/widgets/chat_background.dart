@@ -13,6 +13,7 @@ import '../config/setting_keys.dart';
 /// achtergrond (de normale effense achtergrond).
 const List<String> kChatBackgrounds = <String>[
   'none',
+  'whatsapp',
   'dusk',
   'forest',
   'ocean',
@@ -178,6 +179,9 @@ class _BackgroundPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     switch (background) {
+      case 'whatsapp':
+        _whatsappDoodle(canvas, rect, size);
+        break;
       case 'dusk':
         _gradient(
           canvas,
@@ -387,6 +391,87 @@ class _BackgroundPainter extends CustomPainter {
     for (var d = -diag; d < diag * 2; d += spacing) {
       canvas.drawLine(Offset(d, 0), Offset(d + size.height, size.height), paint);
       canvas.drawLine(Offset(d, 0), Offset(d - size.height, size.height), paint);
+    }
+  }
+
+  /// WhatsApp-stijl doodle: een warme beige vlak (licht) of diepzwart
+  /// (donker) met subtiele grijze iconen (hartjes, cirkels, smileys,
+  /// telefoontjes), deterministisch getekend zodat hij niet flikkert.
+  void _whatsappDoodle(Canvas canvas, Rect rect, Size size) {
+    final base = isDark ? const Color(0xFF0B141A) : const Color(0xFFEFEAE2);
+    canvas.drawRect(rect, Paint()..color = base);
+    final iconPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.07)
+          : const Color(0xFFD4CFC4).withValues(alpha: 0.55);
+    final fillPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = iconPaint.color;
+    final rng = math.Random(20260420);
+    const spacing = 64.0;
+    for (var y = spacing / 2; y < size.height + spacing; y += spacing) {
+      for (var x = spacing / 2; x < size.width + spacing; x += spacing) {
+        final cx = x + (rng.nextDouble() - 0.5) * 18;
+        final cy = y + (rng.nextDouble() - 0.5) * 18;
+        final kind = rng.nextInt(5);
+        switch (kind) {
+          case 0: // hartje
+            final path = Path();
+            const s = 6.0;
+            path.moveTo(cx, cy + s);
+            path.cubicTo(cx - s, cy - s / 2, cx - s / 2, cy - s, cx, cy - s / 3);
+            path.cubicTo(cx + s / 2, cy - s, cx + s, cy - s / 2, cx, cy + s);
+            path.close();
+            canvas.drawPath(path, iconPaint);
+            break;
+          case 1: // cirkel
+            canvas.drawCircle(Offset(cx, cy), 5, iconPaint);
+            break;
+          case 2: // smiley
+            canvas.drawCircle(Offset(cx, cy), 6, iconPaint);
+            canvas.drawCircle(Offset(cx - 2, cy - 1.5), 0.9, fillPaint);
+            canvas.drawCircle(Offset(cx + 2, cy - 1.5), 0.9, fillPaint);
+            final smile = Path()
+              ..moveTo(cx - 2.5, cy + 1.5)
+              ..quadraticBezierTo(cx, cy + 4, cx + 2.5, cy + 1.5);
+            canvas.drawPath(smile, iconPaint);
+            break;
+          case 3: // telefoontje (kleine hoorn)
+            final path = Path();
+            const s = 5.0;
+            path.moveTo(cx - s, cy - s);
+            path.quadraticBezierTo(cx, cy - s, cx, cy);
+            path.quadraticBezierTo(cx, cy + s, cx + s, cy + s);
+            path.quadraticBezierTo(cx + s, cy, cx, cy);
+            path.quadraticBezierTo(cx, cy - s, cx - s, cy - s);
+            path.close();
+            canvas.drawPath(path, iconPaint);
+            break;
+          case 4: // sterretje
+            final path = Path();
+            const r = 6.0;
+            for (var i = 0; i < 5; i++) {
+              final a = -math.pi / 2 + i * 2 * math.pi / 5;
+              final px = cx + math.cos(a) * r;
+              final py = cy + math.sin(a) * r;
+              if (i == 0) {
+                path.moveTo(px, py);
+              } else {
+                path.lineTo(px, py);
+              }
+              final a2 = a + math.pi / 5;
+              path.lineTo(
+                cx + math.cos(a2) * r * 0.45,
+                cy + math.sin(a2) * r * 0.45,
+              );
+            }
+            path.close();
+            canvas.drawPath(path, iconPaint);
+            break;
+        }
+      }
     }
   }
 

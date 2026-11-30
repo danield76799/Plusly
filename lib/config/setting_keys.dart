@@ -20,7 +20,7 @@ enum AppSettings<T> {
   wallpaperPath<String>('xyz.plusly.wallpaper_path', ''),
   wallpaperOpacity<double>('xyz.plusly.wallpaper_opacity', 0.9),
   wallpaperBlur<double>('xyz.plusly.wallpaper_blur', 0.0),
-  chatBackground<String>('xyz.plusly.chat_background', 'none'),
+  chatBackground<String>('xyz.plusly.chat_background', 'whatsapp'),
   /// JSON-kaart van roomId -> achtergrond-override: 'default' (= globale
   /// instelling volgen), 'none' (bewust geen), of een ingebouwd id.
   chatBackgroundPerRoom<String>('xyz.plusly.chatBackgroundPerRoom', '{}'),

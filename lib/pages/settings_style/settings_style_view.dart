@@ -666,6 +666,7 @@ class _ChatBackgroundPicker extends StatelessWidget {
 
   static const _backgrounds = <MapEntry<String, String>>[
     MapEntry('none', 'Geen'),
+    MapEntry('whatsapp', 'WhatsApp'),
     MapEntry('dusk', 'Schemering'),
     MapEntry('forest', 'Bos'),
     MapEntry('ocean', 'Oceaan'),

@@ -13,10 +13,10 @@ void main() {
       await AppSettings.init();
     });
 
-    test('standaard: geen achtergrond, geen hasChatBackground', () {
-      expect(chatBackgroundMode('!a:x'), 'none');
-      expect(hasChatBackground('!a:x'), isFalse);
-      expect(chatBackgroundMode(), 'none');
+    test('standaard: WhatsApp-doodle als achtergrond', () {
+      expect(chatBackgroundMode('!a:x'), 'whatsapp');
+      expect(hasChatBackground('!a:x'), isTrue);
+      expect(chatBackgroundMode(), 'whatsapp');
     });
 
     test('globale achtergrond geldt voor alle chats', () async {
