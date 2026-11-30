@@ -1,11 +1,10 @@
 # ProGuard rules voor Plusly
 # Wees conservatief: alleen keep wat nodig is voor runtime
 
-# Play "DEX-codeoptimalisatie / Vermomming": obfuscatie aan, maar de
-# zware optimalisatie- en shrinking-passes uitschakelen (OOM op deze
-# dependency-graph). Obfuscatie alleen is genoeg voor de Vermomming-drempel.
+# Play "DEX-codeoptimalisatie / Vermomming": obfuscatie aan. De
+# optimalisatie-pass uit (-dontoptimize) om geheugen te besparen; shrinking
+# blijft aan omdat -dontshrink een R8-NPE geeft op runtime-jars.
 -dontoptimize
--dontshrink
 -allowaccessmodification
 
 # === SQLCipher (database encryptie) ===
