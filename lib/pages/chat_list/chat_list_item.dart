@@ -226,50 +226,44 @@ class ChatListItem extends StatelessWidget {
                   if (!room.isSpace && room.membership != Membership.invite)
                     Padding(
                       padding: const EdgeInsets.only(left: 4.0),
-                      child: SizedBox(
-                        // Breedte hangt af van het aantal cijfers in de badge,
-                        // met een minimum zodat de tijd niet volledig verdwijnt.
-                        // Basis is ruim genoeg voor "HH:mm" bij grotere fonts;
-                        // per extra badgecijfer komt er ruimte bij.
-                        width: 72 +
-                            (effectiveCount.toString().length.clamp(1, 4) -
-                                1) *
-                                10,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Tijd mag nooit afbreken (bijv. "16:1/5"): alleen
-                            // de badge krimpt, de tekst houdt de ruimte aan.
-                            Flexible(
-                              fit: FlexFit.loose,
-                              child: Text(
-                                room.latestEventReceivedTime.localizedTimeShort(
-                                  context,
-                                ),
-                                textAlign: TextAlign.right,
-                                maxLines: 1,
-                                overflow: TextOverflow.clip,
-                                textWidthBasis: TextWidthBasis.parent,
-                                style: TextStyle(
-                                  fontSize: compactMode ? 11 : 12,
-                                  fontWeight: isUnread
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: isUnread
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurfaceVariant,
-                                ),
+                      // Geen vaste breedte meer: dan worden lange datums
+                      // zoals "donderdag"/"zaterdag" afgekapt. De kolom
+                      // groeit nu mee met de tekst (WhatsApp-stijl).
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // Tijd mag nooit afbreken (bijv. "16:1/5"): alleen
+                          // als het écht niet anders kan, mag deze krimpen.
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: Text(
+                              room.latestEventReceivedTime.localizedTimeShort(
+                                context,
+                              ),
+                              textAlign: TextAlign.right,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.fade,
+                              style: TextStyle(
+                                fontSize: compactMode ? 11 : 12,
+                                fontWeight: isUnread
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isUnread
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            UnreadBubble(
-                              room: room,
-                              unreadOverride: unread,
-                              countOverride: effectiveCount,
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 6),
+                          UnreadBubble(
+                            room: room,
+                            unreadOverride: unread,
+                            countOverride: effectiveCount,
+                          ),
+                        ],
                       ),
                     ),
                 ],
