@@ -224,43 +224,33 @@ bool isNewerVersion(String latest, String current) {
 
   // Extract build metadata (+NNN) from both versions
   final latestPlusIndex = latest.indexOf('+');
-  var latestBuildNumber = latestPlusIndex != -1 ? latest.substring(latestPlusIndex + 1) : '';
+  final latestBuildNumber = latestPlusIndex != -1 ? latest.substring(latestPlusIndex + 1) : '';
   if (latestPlusIndex != -1) {
     latest = latest.substring(0, latestPlusIndex);
   }
   final currentPlusIndex = current.indexOf('+');
-  var currentBuildNumber = currentPlusIndex != -1 ? current.substring(currentPlusIndex + 1) : '';
+  final currentBuildNumber = currentPlusIndex != -1 ? current.substring(currentPlusIndex + 1) : '';
   if (currentPlusIndex != -1) {
     current = current.substring(0, currentPlusIndex);
   }
 
-  // Plusly CI tags use the Android versionCode, which is the pubspec build
-  // number plus 2000 (e.g. pubspec +21166 → release tag +23166). PackageInfo
-  // reports whatever Flutter wrote as versionCode; with the current CI that is
-  // the pubspec build number (+21166), but manual/APK installs from the release
-  // page can also report the CI tag number (+23166).
-  //
-  // To compare apples to apples, normalize both numbers to the pubspec build
-  // number by subtracting 2000 from any value that looks like the CI/Android
-  // versionCode (>= 23000). Values below that are already pubspec build numbers.
-  int normalizeBuildNumber(String build) {
-    final value = int.tryParse(build) ?? 0;
-    return value >= 23000 ? value - 2000 : value;
-  }
-  latestBuildNumber = normalizeBuildNumber(latestBuildNumber).toString();
-  currentBuildNumber = normalizeBuildNumber(currentBuildNumber).toString();
-
-  // If both versions share the same semver core, compare build numbers if present.
+  // Buildnummer-vergelijking. De release-tag en plusly-version.txt gebruiken
+  // historisch buildnummer + 2000 (android_build_number in de CI), terwijl de
+  // app zelf versionCode == pubspec build-number rapporteert. Dus dezelfde
+  // release kan er aan beide kanten anders uitzien (25628 vs 23628).
+  // Omdat pubspec-buildnummers inmiddels zelf boven 23000 zitten, kan er niet
+  // meer op basis van grootte genormaliseerd worden. Daarom: verschillen
+  // buildnummers binnen dezelfde semver exact 2000, dan gaat het om dezelfde
+  // build (legacy +2000-offset) en is er géén update.
   if (latest == current) {
     if (latestBuildNumber.isNotEmpty && currentBuildNumber.isNotEmpty) {
       final latestBuild = int.tryParse(latestBuildNumber) ?? 0;
       final currentBuild = int.tryParse(currentBuildNumber) ?? 0;
+      if ((latestBuild - currentBuild).abs() == 2000) return false;
       return latestBuild > currentBuild;
     }
     // A tagged CI build (e.g. +2350) is NOT automatically "newer" than a
     // local/package build that only reports the semver core (no build number).
-    // Treating it as always-newer caused false "update available" prompts
-    // when currentVersion lacked a build tag (e.g. PackageInfo not yet loaded).
     // If both share the same semver core and current has no build number,
     // treat them as equal (no update).
     return false;
