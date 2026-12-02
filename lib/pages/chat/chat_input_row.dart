@@ -19,6 +19,91 @@ class ChatInputRow extends StatelessWidget {
 
   const ChatInputRow(this.controller, {super.key});
 
+  /// WhatsApp-stijl bijlagekiezer: een bottom sheet met een grid van iconen
+  /// in plaats van een popup-menu.
+  static void _showAttachmentGrid(BuildContext context, ChatController controller) {
+    final theme = Theme.of(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 20),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: 1.1,
+                  children: [
+                    _gridItem(sheetContext, theme, Icons.camera_alt_outlined, L10n.of(sheetContext).openCamera, 'camera', controller),
+                    _gridItem(sheetContext, theme, Icons.photo_outlined, L10n.of(sheetContext).sendImage, 'image', controller),
+                    _gridItem(sheetContext, theme, Icons.video_library_outlined, L10n.of(sheetContext).sendVideo, 'video', controller),
+                    _gridItem(sheetContext, theme, Icons.attachment_outlined, L10n.of(sheetContext).sendFile, 'file', controller),
+                    _gridItem(sheetContext, theme, Icons.location_on_outlined, L10n.of(sheetContext).shareLocation, 'location', controller),
+                    _gridItem(sheetContext, theme, Icons.person_outline, L10n.of(sheetContext).sendContact, 'contact', controller),
+                    _gridItem(sheetContext, theme, Icons.poll_outlined, L10n.of(sheetContext).startPoll, 'poll', controller),
+                    _gridItem(sheetContext, theme, Icons.schedule_outlined, 'Inplannen', 'schedule', controller),
+                    _gridItem(sheetContext, theme, Icons.history_outlined, 'Gepland', 'scheduled', controller),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static Widget _gridItem(BuildContext context, ThemeData theme, IconData icon, String label, String action, ChatController controller) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        Navigator.pop(context);
+        controller.onAddPopupMenuButtonSelected(action);
+      },
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: theme.colorScheme.primary, size: 26),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurface),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Eén actie in de selectiebalk.
   static Widget _selectButton(
     BuildContext context,
@@ -210,85 +295,13 @@ class ChatInputRow extends StatelessWidget {
                                       prefixIcon: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          PopupMenuButton<String>(
+                                          IconButton(
                                             tooltip: L10n.of(context).sendFile,
-                                            onSelected: controller.onAddPopupMenuButtonSelected,
-                                            itemBuilder: (BuildContext context) => [
-                                              PopupMenuItem(
-                                                value: 'camera',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.camera_alt_outlined),
-                                                  title: Text(L10n.of(context).openCamera),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'image',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.photo_outlined),
-                                                  title: Text(L10n.of(context).sendImage),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'video',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.video_library_outlined),
-                                                  title: Text(L10n.of(context).sendVideo),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'camera-video',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.videocam_outlined),
-                                                  title: Text(L10n.of(context).openVideoCamera),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'location',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.location_on_outlined),
-                                                  title: Text(L10n.of(context).shareLocation),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'contact',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.person_outline),
-                                                  title: Text(L10n.of(context).sendContact),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'file',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.attachment_outlined),
-                                                  title: Text(L10n.of(context).sendFile),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'poll',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.poll_outlined),
-                                                  title: Text(L10n.of(context).startPoll),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'schedule',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.schedule_outlined),
-                                                  title: Text('Bericht inplannen'),
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'scheduled',
-                                                child: ListTile(
-                                                  leading: const Icon(Icons.schedule_outlined),
-                                                  title: Text('Geplande berichten'),
-                                                ),
-                                              ),
-                                            ],
-                                            child: Icon(
-                                              Icons.attach_file,
-                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                            ),
+                                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                            iconSize: 22,
+                                            padding: EdgeInsets.zero,
+                                            icon: const Icon(Icons.attach_file),
+                                            onPressed: () => _showAttachmentGrid(context, controller),
                                           ),
                                           SizedBox(
                                             width: 44,

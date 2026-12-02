@@ -164,7 +164,7 @@ void main() {
         'lib/pages/chat/chat_input_row.dart',
       ).readAsStringSync();
       expect(
-        code.contains("value: 'contact'"),
+        code.contains("'contact'"),
         isTrue,
         reason: 'zonder menu-item is er geen knop om een contact te delen',
       );

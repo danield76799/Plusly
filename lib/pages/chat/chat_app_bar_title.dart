@@ -8,6 +8,7 @@ import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:Pulsly/utils/room_status_extension.dart';
 import 'package:Pulsly/utils/sync_status_localization.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/clock_text.dart';
@@ -49,6 +50,23 @@ class ChatAppBarTitle extends StatelessWidget {
             ),
           );
         }
+
+        // WhatsApp-stijl: toon "aan het typen…" als iemand typt, anders
+        // de klok (bestaand gedrag).
+        final typingText = room.getLocalizedTypingText(context);
+        if (typingText.isNotEmpty) {
+          return Text(
+            typingText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: compact ? 11 : 13,
+              fontWeight: FontWeight.w500,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          );
+        }
+
         return ClockText(
           fontSize: compact ? 11 : 13,
           fontWeight: FontWeight.w600,

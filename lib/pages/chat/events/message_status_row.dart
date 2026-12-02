@@ -54,13 +54,14 @@ class MessageStatusRow extends StatelessWidget {
                 : hasBeenRead
                 ? Icons.done_all
                 : Icons.check,
-            // Twee vinkjes = groen (gelezen), één vinkje = oranje (verzonden)
+            // WhatsApp-kleuren: één vinkje = grijs (verzonden), twee vinkjes
+            // = blauw (gelezen). Fout = de foutkleur.
             color:
                 status == EventStatus.sending || status == EventStatus.error
                 ? color
                 : hasBeenRead
                 ? Theme.of(context).readReceiptBlue
-                : Colors.orange,
+                : Colors.grey,
             size: 14,
           ),
         ],

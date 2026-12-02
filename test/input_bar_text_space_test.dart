@@ -23,7 +23,7 @@ void main() {
             'in het bijlage-menu',
       );
       expect(
-        code.contains("value: 'scheduled'"),
+        code.contains("'scheduled'"),
         isTrue,
         reason: 'de lijst met geplande berichten moet via het menu '
             'bereikbaar blijven',
