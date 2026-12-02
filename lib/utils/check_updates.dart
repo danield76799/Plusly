@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/app_config.dart';
+import 'package:Pulsly/config/setting_keys.dart' as settings;
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
@@ -234,25 +235,24 @@ bool isNewerVersion(String latest, String current) {
     current = current.substring(0, currentPlusIndex);
   }
 
-  // Buildnummer-vergelijking. De release-tag en plusly-version.txt gebruiken
-  // historisch buildnummer + 2000 (android_build_number in de CI), terwijl de
-  // app zelf versionCode == pubspec build-number rapporteert. Dus dezelfde
-  // release kan er aan beide kanten anders uitzien (25628 vs 23628).
-  // Omdat pubspec-buildnummers inmiddels zelf boven 23000 zitten, kan er niet
-  // meer op basis van grootte genormaliseerd worden. Daarom: verschillen
-  // buildnummers binnen dezelfde semver exact 2000, dan gaat het om dezelfde
-  // build (legacy +2000-offset) en is er géén update.
+  // Buildnummer-vergelijking. Release-tags / plusly-version.txt staan in de
+  // tag-schaal (pubspec + 2000), terwijl de gerapporteerde app-versie afhangt
+  // van de build: de GitHub-release-APK rapporteert versionCode == tag
+  // (25629), de Play Store-AAB rapporteert het pubspec-nummer (23629).
+  // Het verschil is dus 0 óf 2000, afhankelijk van de combinatie — en kan
+  // zelfs 1999/2001 zijn als de ene kant recenter is dan de andere.
+  // Kies daarom de interpretatie (zelfde schaal, of 2000-offset) met het
+  // kleinste verschil: dat is de meest waarschijnlijke en meest
+  // conservatieve lezing (nooit vals "update beschikbaar").
   if (latest == current) {
     if (latestBuildNumber.isNotEmpty && currentBuildNumber.isNotEmpty) {
       final latestBuild = int.tryParse(latestBuildNumber) ?? 0;
       final currentBuild = int.tryParse(currentBuildNumber) ?? 0;
-      if ((latestBuild - currentBuild).abs() == 2000) return false;
-      return latestBuild > currentBuild;
+      final direct = latestBuild - currentBuild;
+      final withOffset = (latestBuild - 2000) - currentBuild;
+      final diff = withOffset.abs() < direct.abs() ? withOffset : direct;
+      return diff > 0;
     }
-    // A tagged CI build (e.g. +2350) is NOT automatically "newer" than a
-    // local/package build that only reports the semver core (no build number).
-    // If both share the same semver core and current has no build number,
-    // treat them as equal (no update).
     return false;
   }
 
@@ -307,7 +307,11 @@ bool isNewerVersion(String latest, String current) {
     }
     
     if (latestBuild != null && currentBuild != null) {
-      return latestBuild > currentBuild;
+      // Alleen als de buildnummers verschillen zijn ze beslissend. Zijn ze
+      // gelijk maar is de semver-kern anders (bv 1.5.0+25629 vs
+      // 1.4.17+25629), dan valt de vergelijking door naar de
+      // semver-vergelijking hieronder.
+      if (latestBuild != currentBuild) return latestBuild > currentBuild;
     }
   }
 
@@ -599,11 +603,10 @@ Future<String> _pickBestApkUrl(GitHubRelease release) async {
 Future<void> checkForUpdates(BuildContext context) async {
   // Reset the check flag so we can check again
   AppConfig.alreadyCheckedUpdates = false;
-  
-  // Always check for updates regardless of setting (for testing)
-  // if (!AppSettings.checkForUpdates.value) {
-  //   return;
-  // }
+
+  if (!settings.AppSettings.checkForUpdates.value) {
+    return;
+  }
 
   Logs().v('Checking updates via GitHub Releases...');
 
