@@ -55,6 +55,20 @@ class DevicesSettingsController extends State<DevicesSettings> {
 
   void removeDevicesAction(List<Device> devices) async {
     final matrix = Matrix.of(context);
+    final client = matrix.client;
+
+    // Als de server een externe accountbeheerpagina heeft (MSC2965), open
+    // die dan. De server (bijv. mtux.nl) ondersteunt geen directe
+    // apparaatverwijdering via de Matrix API — dat geeft "Unrecognized
+    // request". De beheerpagina is de enige juiste plek.
+    final wellKnown = await async.Result.capture(client.getWellknown());
+    final accountManageUrl = wellKnown.asValue?.value.additionalProperties
+        .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
+        ?.tryGet<String>('account');
+    if (accountManageUrl != null) {
+      launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
+      return;
+    }
 
     if (await showOkCancelAlertDialog(
           context: context,
@@ -72,32 +86,13 @@ class DevicesSettingsController extends State<DevicesSettings> {
       deviceIds.add(userDevice.deviceId);
     }
 
-    final result = await showFutureLoadingDialog(
+    await showFutureLoadingDialog(
       context: context,
       delay: false,
-      // Stuur een leeg auth-object mee zodat de server de UIA-challenge
-      // terugstuurt. Zonder 'auth'-veld in de body geeft de server
-      // "Unrecognized request".
       future: () => matrix.client.uiaRequestBackground(
-        (auth) => matrix.client.deleteDevices(
-          deviceIds,
-          auth: auth ?? AuthenticationData(),
-        ),
+        (auth) => matrix.client.deleteDevices(deviceIds, auth: auth),
       ),
     );
-
-    // Als de API-verwijdering niet lukt (bijv. de server vereist externe
-    // authenticatie), val terug op de externe accountbeheer-URL.
-    if (result.error != null) {
-      final client = matrix.client;
-      final wellKnown = await async.Result.capture(client.getWellknown());
-      final accountManageUrl = wellKnown.asValue?.value.additionalProperties
-          .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
-          ?.tryGet<String>('account');
-      if (accountManageUrl != null) {
-        launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
-      }
-    }
     reload();
   }
 
