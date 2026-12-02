@@ -44,6 +44,11 @@ void main() {
       expect(isNewerVersion('1.4.17+25630', '1.4.17+23629'), isTrue);
     });
 
+    test('onleesbare eigen versie geeft nooit een valse update-melding', () {
+      expect(isNewerVersion('1.4.17+25629', 'Unknown'), isFalse);
+      expect(isNewerVersion('1.4.17+25629', 'Web'), isFalse);
+    });
+
     test('nieuwe semver is altijd een update', () {
       expect(isNewerVersion('1.5.0+25629', '1.4.17+25629'), isTrue);
       expect(isNewerVersion('1.5.0', '1.4.17+23629'), isTrue);

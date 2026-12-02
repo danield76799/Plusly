@@ -223,6 +223,11 @@ bool isNewerVersion(String latest, String current) {
   latest = latest.startsWith('v') ? latest.substring(1) : latest;
   current = current.startsWith('v') ? current.substring(1) : current;
 
+  // Als de eigen versie niet leesbaar was (bv 'Unknown'/'Web' omdat
+  // PackageInfo faalde), is elke vergelijking zinloos. Toon géén update —
+  // een valse "nieuwe versie beschikbaar" is erger dan een gemiste melding.
+  if (!RegExp(r'\d').hasMatch(current)) return false;
+
   // Extract build metadata (+NNN) from both versions
   final latestPlusIndex = latest.indexOf('+');
   final latestBuildNumber = latestPlusIndex != -1 ? latest.substring(latestPlusIndex + 1) : '';
