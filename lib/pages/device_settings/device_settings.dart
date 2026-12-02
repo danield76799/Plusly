@@ -75,9 +75,7 @@ class DevicesSettingsController extends State<DevicesSettings> {
     final result = await showFutureLoadingDialog(
       context: context,
       delay: false,
-      future: () => matrix.client.uiaRequestBackground(
-        (auth) => matrix.client.deleteDevices(deviceIds, auth: auth),
-      ),
+      future: () => matrix.client.deleteDevices(deviceIds),
     );
 
     // Als de API-verwijdering niet lukt (bijv. de server vereist externe
