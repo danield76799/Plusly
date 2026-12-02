@@ -75,7 +75,15 @@ class DevicesSettingsController extends State<DevicesSettings> {
     final result = await showFutureLoadingDialog(
       context: context,
       delay: false,
-      future: () => matrix.client.deleteDevices(deviceIds),
+      // Stuur een leeg auth-object mee zodat de server de UIA-challenge
+      // terugstuurt. Zonder 'auth'-veld in de body geeft de server
+      // "Unrecognized request".
+      future: () => matrix.client.uiaRequestBackground(
+        (auth) => matrix.client.deleteDevices(
+          deviceIds,
+          auth: auth ?? AuthenticationData(),
+        ),
+      ),
     );
 
     // Als de API-verwijdering niet lukt (bijv. de server vereist externe
