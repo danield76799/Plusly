@@ -127,11 +127,9 @@ class UserDeviceListItem extends StatelessWidget {
           ),
           style: const TextStyle(fontWeight: FontWeight.w300),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (keys != null)
-              Text(
+        trailing: keys == null
+            ? null
+            : Text(
                 keys.blocked
                     ? L10n.of(context).blocked
                     : keys.verified
@@ -145,15 +143,6 @@ class UserDeviceListItem extends StatelessWidget {
                       : Colors.orange,
                 ),
               ),
-            if (!isOwnDevice)
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                color: theme.colorScheme.error,
-                tooltip: L10n.of(context).delete,
-                onPressed: () => remove(userDevice),
-              ),
-          ],
-        ),
       ),
     );
   }

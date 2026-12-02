@@ -55,12 +55,9 @@ class DevicesSettingsController extends State<DevicesSettings> {
 
   void removeDevicesAction(List<Device> devices) async {
     final matrix = Matrix.of(context);
-    final client = matrix.client;
+    final client = Matrix.of(context).client;
 
-    // Als de server een externe accountbeheerpagina heeft (MSC2965), open
-    // die dan. De server (bijv. mtux.nl) ondersteunt geen directe
-    // apparaatverwijdering via de Matrix API — dat geeft "Unrecognized
-    // request". De beheerpagina is de enige juiste plek.
+    // Check if server has external account management URL
     final wellKnown = await async.Result.capture(client.getWellknown());
     final accountManageUrl = wellKnown.asValue?.value.additionalProperties
         .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
