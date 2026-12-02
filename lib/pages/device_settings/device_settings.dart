@@ -55,17 +55,6 @@ class DevicesSettingsController extends State<DevicesSettings> {
 
   void removeDevicesAction(List<Device> devices) async {
     final matrix = Matrix.of(context);
-    final client = Matrix.of(context).client;
-
-    // Check if server has external account management URL
-    final wellKnown = await async.Result.capture(client.getWellknown());
-    final accountManageUrl = wellKnown.asValue?.value.additionalProperties
-        .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
-        ?.tryGet<String>('account');
-    if (accountManageUrl != null) {
-      launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
-      return;
-    }
 
     if (await showOkCancelAlertDialog(
           context: context,
@@ -83,13 +72,26 @@ class DevicesSettingsController extends State<DevicesSettings> {
       deviceIds.add(userDevice.deviceId);
     }
 
-    await showFutureLoadingDialog(
+    final result = await showFutureLoadingDialog(
       context: context,
       delay: false,
       future: () => matrix.client.uiaRequestBackground(
         (auth) => matrix.client.deleteDevices(deviceIds, auth: auth),
       ),
     );
+
+    // Als de API-verwijdering niet lukt (bijv. de server vereist externe
+    // authenticatie), val terug op de externe accountbeheer-URL.
+    if (result.error != null) {
+      final client = matrix.client;
+      final wellKnown = await async.Result.capture(client.getWellknown());
+      final accountManageUrl = wellKnown.asValue?.value.additionalProperties
+          .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
+          ?.tryGet<String>('account');
+      if (accountManageUrl != null) {
+        launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
+      }
+    }
     reload();
   }
 
