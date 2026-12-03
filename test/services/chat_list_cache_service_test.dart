@@ -1,6 +1,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart' show Event, PushRuleState, Room;
+import 'package:matrix/matrix_api_lite.dart' show RoomSummary;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:Pulsly/services/chat_list_cache_service.dart';
@@ -164,11 +165,28 @@ class _MockRoom implements Room {
   @override
   Uri? get avatar => null;
 
+  // roomDisplayAvatar leest de DM-partner en heroes als de kamer-avatar
+  // ontbreekt (brug-chats). In de mock is er geen partner-informatie.
+  @override
+  String? get directChatMatrixID => null;
+
+  @override
+  RoomSummary get summary => _MockSummary();
+
   // lastEvent mock — null is OK voor de test
   @override
   Event? get lastEvent => null;
 
   // Delegate everything else to noSuchMethod
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Minimale RoomSummary: geen heroes, dus geen avatar-fallback in de tests.
+class _MockSummary implements RoomSummary {
+  @override
+  List<String>? get mHeroes => null;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

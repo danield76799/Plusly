@@ -13,6 +13,7 @@ import 'package:Pulsly/utils/bridge_utils.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import '../../utils/date_time_extension.dart';
+import '../../utils/room_display_avatar.dart';
 import '../../widgets/avatar.dart';
 
 enum ArchivedRoomAction { delete, rejoin }
@@ -119,7 +120,9 @@ class ChatListItem extends StatelessWidget {
         child: Stack(
           children: [
             FutureBuilder(
-          future: room.name.isEmpty ? room.loadHeroUsers() : null,
+          future: room.name.isEmpty || roomDisplayAvatar(room) == null
+              ? room.loadHeroUsers()
+              : null,
           builder: (context, _) => HoverBuilder(
             builder: (context, listTileHovered) => ListTile(
               visualDensity: VisualDensity.standard,
@@ -137,7 +140,7 @@ class ChatListItem extends StatelessWidget {
                     alignment: Alignment.bottomRight,
                     children: [
                       Avatar(
-                        mxContent: room.avatar,
+                        mxContent: roomDisplayAvatar(room),
                         size: compactMode ? 30.0 : 49.0,
                         name: cleanDisplayname,
                         presenceUserId: directChatMatrixId,

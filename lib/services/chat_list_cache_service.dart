@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:Pulsly/utils/room_display_avatar.dart';
+
 /// Lightweight cache for the chat list so the app can display chats
 /// instantly on startup while the Matrix SDK is still loading/syncing.
 class ChatListCacheService {
@@ -21,7 +23,7 @@ class ChatListCacheService {
             return {
               'id': r.id,
               'name': r.getLocalizedDisplayname(),
-              'avatarUrl': r.avatar?.toString(),
+              'avatarUrl': roomDisplayAvatar(r)?.toString(),
               'lastMessage': lastEvent?.body ?? '',
               'lastTimestamp': (lastEvent?.originServerTs as int?) ?? 0,
               'unread': r.isUnread,
