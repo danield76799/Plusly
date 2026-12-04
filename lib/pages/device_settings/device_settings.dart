@@ -63,7 +63,12 @@ class DevicesSettingsController extends State<DevicesSettings> {
         .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
         ?.tryGet<String>('account');
     if (accountManageUrl != null) {
-      launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
+      // Wacht tot de gebruiker de externe accountpagina sluit en ververs
+      // daarna de lijst. Zonder dit zie je de apparaten die je daar juist
+      // hebt verwijderd, want de lijst laadt maar één keer (devices != null).
+      await launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
+      if (!mounted) return;
+      reload();
       return;
     }
 
