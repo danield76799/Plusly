@@ -412,7 +412,21 @@ class BackgroundPush {
     if (PlatformInfos.isAndroid && savedEndpoint.isNotEmpty) {
       try {
         final gatewayUrl = await _resolveGatewayUrl(savedEndpoint);
+        // EERST verouderde pushers opruimen, DAARNA registreren. Zonder
+        // deze stap blijft na een re-login de pusher van de oude sessie
+        // staan (ander deviceID -> niet gepakt door de legacy-schoonmaak)
+        // en blijft de homeserver berichten sturen met een client_name
+        // die niet meer ingelogd is.
+        final huidigeNamen = clients
+            .where((c) => c.isLogged())
+            .map((c) => c.clientName)
+            .toSet();
         for (final client in clients.where((c) => c.isLogged())) {
+          await _verwijderVerouderdePushers(
+            client,
+            savedEndpoint,
+            huidigeNamen,
+          );
           await setupPusher(
             client: client,
             gatewayUrl: gatewayUrl,
@@ -421,6 +435,51 @@ class BackgroundPush {
         }
       } catch (e, s) {
         Logs().w('[Push] Ensuring pusher at startup failed', e, s);
+      }
+    }
+  }
+
+  /// Verwijdert pushers van Plusly die naar een niet-bestaande sessie wijzen.
+  ///
+  /// GEMETEN (push-diagnose 05-12-2026): 161/161 payloads droegen de
+  /// client_name van de oude okt-sessie; de huidige dec-sessie kreeg geen
+  /// enkele push. De oude pusher overleefde een re-login doordat
+  /// `legacyPushers` alleen dezelfde appId (zelfde deviceID) opruimt en een
+  /// re-login een nieuw deviceID heeft - terwijl ntfy hetzelfde topic
+  /// (pushkey) teruggeeft.
+  ///
+  /// Alleen aanwijsbaar onschadelijk: het pushkey moet het huidige endpoint
+  /// zijn (anders raakt dit de pusher van een ANDER toestel van dezelfde
+  /// gebruiker), de appId moet van Plusly zijn, en de client_name hoort bij
+  /// geen enkele ingelogde sessie.
+  Future<void> _verwijderVerouderdePushers(
+    Client client,
+    String endpoint,
+    Set<String> huidigeNamen,
+  ) async {
+    final pushers = await (client.getPushers().catchError((e) {
+      Logs().w('[Push] Unable to request pushers for cleanup', e);
+      return <Pusher>[];
+    })) ??
+        [];
+    for (final pusher in pushers) {
+      final naam = pusher.data.additionalProperties['client_name']?.toString();
+      final vanOns =
+          pusher.appId.startsWith(AppConfig.pushNotificationsAppId);
+      if (pusher.pushkey == endpoint &&
+          vanOns &&
+          naam != null &&
+          !huidigeNamen.contains(naam)) {
+        try {
+          await client.deletePusher(pusher);
+          Logs().i('[Push] Verouderde pusher ($naam) verwijderd');
+          PushEventLog().add('pusher_stale_removed', {
+            'client_name': naam,
+            'appId': pusher.appId,
+          });
+        } catch (err) {
+          Logs().w('[Push] Verwijderen verouderde pusher mislukt', err);
+        }
       }
     }
   }

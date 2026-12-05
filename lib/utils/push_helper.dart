@@ -259,17 +259,48 @@ class PushHelper {
       });
       return null;
     }
-    helper.client = client;
     if (!client.isLogged()) {
+      // GEMETEN (push-diagnose 05-12-2026): 161/161 payloads droegen de
+      // client_name van de OUDE sessie (Plusly-1792390469026, okt) terwijl
+      // de enige ingelogde sessie Plusly-1796307648315 is (re-login 3 dec).
+      // De pusher op de homeserver blijft na een re-login de OUDE
+      // client_name dragen en elke push verdween hier als `return null`.
+      //
+      // Val terug op een ingelogde client: na een re-login is dat
+      // dezelfde gebruiker. Bij meerdere accounts beslist de
+      // event-resolutie hieronder of de kamer bij die client hoort
+      // (niet te vinden → bestaande clearing-tak, zelfde gedrag als
+      // hiervoor).
+      Client? vervanger;
+      try {
+        final beschikbaar = clients ??
+            await ClientManager.getClients(initialize: false, store: store);
+        vervanger = beschikbaar.firstWhereOrNull((c) => c.isLogged());
+      } catch (e, s) {
+        Logs().w('Push helper: geen ingelogde client voor fallback', e, s);
+      }
+      if (vervanger == null) {
+        Logs().w(
+          'Push helper: client ${client.clientName} is niet ingelogd, push genegeerd',
+        );
+        PushEventLog().add('push_client_not_logged_in', {
+          'client': client.clientName,
+          'room': notification.roomId ?? '',
+        });
+        return null;
+      }
       Logs().w(
-        'Push helper: client ${client.clientName} is niet ingelogd, push genegeerd',
+        'Push helper: ${client.clientName} is niet ingelogd; '
+        'val terug op ${vervanger.clientName}',
       );
-      PushEventLog().add('push_client_not_logged_in', {
-        'client': client.clientName,
+      PushEventLog().add('push_client_fallback', {
+        'van': client.clientName,
+        'naar': vervanger.clientName,
         'room': notification.roomId ?? '',
       });
-      return null;
+      client = vervanger;
     }
+    helper.client = client;
     // FC-pariteit (r125): tijdstempel van de laatst ontvangen push bewaren.
     await PushHelperInstrumentation.markeerLaatstePush(client.clientName);
 
