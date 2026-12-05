@@ -253,6 +253,7 @@ bool isNewerVersion(String latest, String current) {
     if (latestBuildNumber.isNotEmpty && currentBuildNumber.isNotEmpty) {
       final latestBuild = int.tryParse(latestBuildNumber) ?? 0;
       final currentBuild = int.tryParse(currentBuildNumber) ?? 0;
+      if (latestBuild == currentBuild) return false;
       final direct = latestBuild - currentBuild;
       final withOffset = (latestBuild - 2000) - currentBuild;
       final diff = withOffset.abs() < direct.abs() ? withOffset : direct;
@@ -756,10 +757,7 @@ Future<void> checkForUpdates(BuildContext context) async {
     }
 
     final latestVersion = release.tagName;
-    Logs().v(
-      'Latest version: $latestVersion | Current version: $currentVersion | '
-      'isNewer: ${isNewerVersion(latestVersion, currentVersion)}',
-    );
+    Logs().i('UpdateCheck: currentVersion=\"$currentVersion\" latestVersion=\"$latestVersion\" isNewer=${isNewerVersion(latestVersion, currentVersion)}');
 
     if (!isNewerVersion(latestVersion, currentVersion)) {
       if (context.mounted) {
