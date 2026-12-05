@@ -26,8 +26,19 @@ Uri? roomDisplayAvatar(Room room) {
   ];
   for (final id in partners) {
     if (id == room.client.userID) continue;
-    final uri = room.getState(EventTypes.RoomMember, id)?.asUser(room).avatarUrl;
-    if (uri != null) return uri;
+    final event = room.getState(EventTypes.RoomMember, id);
+    final url = event?.content['avatar_url'] as String?;
+    if (url != null) return Uri.tryParse(url);
+  }
+
+  // 3. Ultieme fallback: loop door alle deelnemers (alleen voor kleine kamers).
+  if (room.getParticipants().length < 50) {
+    for (final user in room.getParticipants()) {
+      if (user.id == room.client.userID) continue;
+      final event = room.getState(EventTypes.RoomMember, user.id);
+      final url = event?.content['avatar_url'] as String?;
+      if (url != null) return Uri.tryParse(url);
+    }
   }
   return null;
 }

@@ -663,14 +663,18 @@ class BackgroundPush {
       'instance': i,
       'room': data['room_id']?.toString() ?? '',
     });
-    await PushHelper.pushHelper(
-      PushNotification.fromJson(data),
-      clients: clients,
-      l10n: l10n,
-      activeRoomId: matrix?.activeRoomId,
-      flutterLocalNotificationsPlugin: _flutterLocalNotificationsPlugin,
-      instance: i,
-    );
+    try {
+      await PushHelper.pushHelper(
+        PushNotification.fromJson(data),
+        clients: clients,
+        l10n: l10n,
+        activeRoomId: matrix?.activeRoomId,
+        flutterLocalNotificationsPlugin: _flutterLocalNotificationsPlugin,
+        instance: i,
+      );
+    } catch (e, s) {
+      Logs().wtf('PushHelper.pushHelper crashed unexpectedly', e, s);
+    }
     // Log dat pushHelper helemaal is afgerond (tonen of clearing).
     PushEventLog().add('push', {
       'instance': i,

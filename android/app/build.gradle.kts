@@ -35,7 +35,7 @@ dependencies {
 android {
     namespace = "com.danield.plusly.app"
     compileSdk = 37
-    ndkVersion = "27.0.12077973"  // NDK r27 — 16KB page size; wat CI ook gebruikt
+    ndkVersion = "28.2.13676358"  // NDK r28 — required by several plugins
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -78,7 +78,7 @@ android {
             // R8 full mode + -dontoptimize/-dontshrink in proguard-rules.pro:
             // obfuscatie aan (Play "Vermomming"-drempel), maar zonder de
             // zware shrinking/optimalisatie-pass die OOM gooide.
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

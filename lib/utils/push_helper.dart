@@ -72,6 +72,12 @@ class PushHelper {
   static final Map<String, DateTime> _fallbackMeldingTijdstip = {};
   static const _fallbackMeldingSperre = Duration(minutes: 1);
 
+  /// Cache voor accounts waarvan de database corrupt is of een lock-fout geeft.
+  /// Voorkomt dat een burst van oude pushes de background-isolate herhaaldelijk
+  /// laat crashen en zo de hele push-service bevriest.
+  static final Map<String, DateTime> _brokenClients = {};
+  static const _brokenClientSperre = Duration(minutes: 15);
+
   /// Mag de generieke fallbackmelding voor [roomId] getoond worden?
   static bool _magFallbackMeldingTonen(String roomId) {
     final now = DateTime.now();
@@ -175,7 +181,7 @@ class PushHelper {
           ),
         );
       }
-      rethrow;
+      // No more rethrow: prevent killing the background isolate.
     } finally {
       await ForegroundServices.stopService(
         ForegroundServices.backgroundPushService,
@@ -213,6 +219,17 @@ class PushHelper {
     // deze afscherming crashte de hele handler op een kapotte database
     // (SQLite code 21 op BEGIN IMMEDIATE) en verdwenen daarna ook de
     // meldingen van de gezonde accounts.
+    if (clientName != null) {
+      final lastBroken = _brokenClients[clientName];
+      if (lastBroken != null && DateTime.now().difference(lastBroken) < _brokenClientSperre) {
+        Logs().w('Push helper: sla account over (staat in broken-cache): $clientName');
+        PushEventLog().add('push_client_broken_cached', {
+          'room': notification.roomId ?? '',
+          'client': clientName,
+        });
+        return null;
+      }
+    }
     Client client;
     try {
       Future<Client> openClient() async {
@@ -252,6 +269,10 @@ class PushHelper {
         e,
         s,
       );
+      if (clientName != null && e.toString().contains('code 21')) {
+        _brokenClients[clientName] = DateTime.now();
+        Logs().w('Push helper: account $clientName toegevoegd aan broken-cache');
+      }
       PushEventLog().add('push_client_failed', {
         'room': notification.roomId ?? '',
         'client': clientName ?? '',
