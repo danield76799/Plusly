@@ -257,6 +257,10 @@ class BackgroundPush {
               pusherDataMessageFormat,
     )) {
       Logs().i('[Push] Pusher already set for ${client.deviceID}');
+      PushEventLog().add('pusher_already_set', {
+        'client': client.clientName,
+        'topic': token.split('/').last.split('?').first,
+      });
       return;
     }
 
@@ -302,8 +306,16 @@ class BackgroundPush {
         ),
         append: true,
       );
+      PushEventLog().add('pusher_registered', {
+        'client': client.clientName,
+        'topic': token.split('/').last.split('?').first,
+      });
     } catch (e, s) {
       Logs().e('[Push] Unable to set pushers', e, s);
+      PushEventLog().add('pusher_register_failed', {
+        'client': client.clientName,
+        'error': e.toString().split('\n').first,
+      });
     }
   }
 
@@ -435,6 +447,9 @@ class BackgroundPush {
         }
       } catch (e, s) {
         Logs().w('[Push] Ensuring pusher at startup failed', e, s);
+        PushEventLog().add('pusher_ensure_failed', {
+          'error': e.toString().split('\n').first,
+        });
       }
     }
   }
