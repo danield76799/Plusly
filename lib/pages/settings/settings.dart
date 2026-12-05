@@ -177,7 +177,15 @@ class SettingsController extends State<Settings> {
     final matrix = Matrix.of(context);
     await showFutureLoadingDialog(
       context: context,
-      future: () => matrix.client.logout(),
+      future: () async {
+        // EERST de pushers van dit toestel weghalen: na de logout is de
+        // token ongeldig en blijft de pusher eeuwig op de homeserver
+        // staan (gemeten: 161/161 payloads naar een verwijderd account).
+        await matrix.backgroundPush?.verwijderPushersVoorLogout(
+          matrix.client,
+        );
+        return matrix.client.logout();
+      },
     );
   }
 

@@ -484,6 +484,49 @@ class BackgroundPush {
     }
   }
 
+  /// Verwijdert de pushers van DIT toestel voor de gegeven client, vóór
+  /// de logout. GEMETEN (05-12-2026): bij het verwijderen van een
+  /// account ruimt de logout-flow alleen lokaal op; de pusher bleef op
+  /// de homeserver staan en de server stuurde eeuwig pushes voor de al
+  /// verwijderde account naar het ntfy-topic (161/161 payloads in de
+  /// dump). Na de logout is de token ongeldig en kan niemand de pusher
+  /// nog aanraken — dit is dus het enige moment.
+  ///
+  /// Alleen pushers met het endpoint van DIT toestel en een Plusly-appId:
+  /// een tweede toestel met hetzelfde account heeft een eigen topic
+  /// (pushkey) en blijft onaangeroerd.
+  Future<void> verwijderPushersVoorLogout(Client client) async {
+    final endpoint = AppSettings.unifiedPushEndpoint.value;
+    if (endpoint.isEmpty || !client.isLogged()) return;
+    try {
+      final pushers = await (client.getPushers().catchError((e) {
+        Logs().w('[Push] Unable to request pushers before logout', e);
+        return <Pusher>[];
+      })) ??
+          [];
+      for (final pusher in pushers) {
+        final vanOns =
+            pusher.appId.startsWith(AppConfig.pushNotificationsAppId);
+        if (vanOns && pusher.pushkey == endpoint) {
+          try {
+            await client.deletePusher(pusher);
+            Logs().i(
+              '[Push] Pusher van ${client.clientName} verwijderd bij logout',
+            );
+            PushEventLog().add('pusher_logout_removed', {
+              'client': client.clientName,
+              'appId': pusher.appId,
+            });
+          } catch (err) {
+            Logs().w('[Push] Pusher verwijderen bij logout mislukt', err);
+          }
+        }
+      }
+    } catch (e, s) {
+      Logs().w('[Push] Pusher-opruiming bij logout mislukt', e, s);
+    }
+  }
+
   /// Herstelt de UnifiedPush-koppeling ná een nieuwe login.
   ///
   /// GEMETEN GEVAL (2026-10-01, dump ~10:00): bij een re-login of
