@@ -21,7 +21,8 @@ class DevicesSettings extends StatefulWidget {
   DevicesSettingsController createState() => DevicesSettingsController();
 }
 
-class DevicesSettingsController extends State<DevicesSettings> {
+class DevicesSettingsController extends State<DevicesSettings>
+    with WidgetsBindingObserver {
   List<Device>? devices;
   Future<bool> loadUserDevices(BuildContext context) async {
     if (devices != null) return true;
@@ -33,10 +34,35 @@ class DevicesSettingsController extends State<DevicesSettings> {
 
   bool? chatBackupEnabled;
 
+  /// Staat alleen tussen het openen en het sluiten van de externe
+  /// accountpagina (mtux.nl/account). Zie [didChangeAppLifecycleState].
+  bool _accountPageOpen = false;
+
   @override
   void initState() {
+    WidgetsBinding.instance.addObserver(this);
     _checkChatBackup();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// GEMETEN (05-12-2026): `launchUrlString` completeert op Android zodra
+  /// de Custom Tab OPENT (UrlLauncher.java: startActivity, fire-and-forget)
+  /// — niet bij sluiten. Een directe `reload()` na de await ververste de
+  /// lijst dus terwijl de gebruiker nog in de accountpagina zat, en de
+  /// verwijderingen stonden er daarna nog. De Flutter-activity resume't pas
+  /// als de accountpagina wordt gesloten: dát is het moment om te verversen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_accountPageOpen) return;
+    _accountPageOpen = false;
+    if (mounted) reload();
   }
 
   void _checkChatBackup() async {
@@ -63,12 +89,18 @@ class DevicesSettingsController extends State<DevicesSettings> {
         .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
         ?.tryGet<String>('account');
     if (accountManageUrl != null) {
-      // Wacht tot de gebruiker de externe accountpagina sluit en ververs
-      // daarna de lijst. Zonder dit zie je de apparaten die je daar juist
-      // hebt verwijderd, want de lijst laadt maar één keer (devices != null).
-      await launchUrlString(accountManageUrl, mode: LaunchMode.inAppBrowserView);
-      if (!mounted) return;
-      reload();
+      // De verversing gebeurt NIET hier maar in
+      // [didChangeAppLifecycleState]: op Android completeert de launch-
+      // toekomst bij het openen van de pagina, niet bij sluiten.
+      _accountPageOpen = true;
+      final geopend = await launchUrlString(
+        accountManageUrl,
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!geopend) {
+        // Geen browser beschikbaar: er is niets geopend, dus geen vlag.
+        _accountPageOpen = false;
+      }
       return;
     }
 
