@@ -11,6 +11,7 @@ import 'package:Pulsly/pages/chat_list/chat_list.dart';
 import 'package:Pulsly/pages/chat_list/client_chooser_button.dart';
 
 import 'package:Pulsly/utils/sync_status_localization.dart';
+import 'package:Pulsly/utils/room_unread_extension.dart';
 import 'package:Pulsly/widgets/clock_text.dart';
 import '../../widgets/matrix.dart';
 
