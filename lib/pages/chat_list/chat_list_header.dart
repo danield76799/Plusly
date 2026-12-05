@@ -336,7 +336,7 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
 Widget _buildTabBar(BuildContext context, ThemeData theme) {
     final client = Matrix.of(context).client;
     final unreadCount = client.rooms
-        .where((r) => r.notificationCount > 0)
+        .where((r) => r.isEffectivelyUnreadSync)
         .length;
     final filters = [
       ActiveFilter.allChats,
