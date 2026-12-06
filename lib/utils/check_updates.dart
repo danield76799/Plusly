@@ -757,7 +757,7 @@ Future<void> checkForUpdates(BuildContext context) async {
     }
 
     final latestVersion = release.tagName;
-    Logs().i('UpdateCheck: currentVersion=\"$currentVersion\" latestVersion=\"$latestVersion\" isNewer=${isNewerVersion(latestVersion, currentVersion)}');
+    Logs().i('UpdateCheck: currentVersion="$currentVersion" latestVersion="$latestVersion" isNewer=${isNewerVersion(latestVersion, currentVersion)}');
 
     if (!isNewerVersion(latestVersion, currentVersion)) {
       if (context.mounted) {

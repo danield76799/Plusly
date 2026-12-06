@@ -136,6 +136,9 @@ class _AvatarVisuals extends StatelessWidget {
           height: size,
           // Optimization: Show fallback immediately for avatars without image
           placeholder: (_) => _buildFallback(theme),
+          // On a failed load show the initials fallback too — never a spinner
+          // or a broken-image icon.
+          errorPlaceholder: (_) => _buildFallback(theme),
         ),
       ),
     );

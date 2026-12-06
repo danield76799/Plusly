@@ -2,11 +2,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/utils/client_download_content_extension.dart';
-import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
 class MxcImage extends StatefulWidget {
@@ -21,7 +19,15 @@ class MxcImage extends StatefulWidget {
   final Duration animationDuration;
   final Curve animationCurve;
   final ThumbnailMethod thumbnailMethod;
+
+  /// Shown while the image is loading.
   final Widget Function(BuildContext context)? placeholder;
+
+  /// Shown when the image could not be loaded after all retries. Defaults to
+  /// a broken-image icon with tap-to-retry. Never falls back to [placeholder]:
+  /// a loading spinner must not be shown forever on failure.
+  final Widget Function(BuildContext context)? errorPlaceholder;
+
   final String? cacheKey;
   final Client? client;
   final BorderRadius borderRadius;
@@ -33,6 +39,7 @@ class MxcImage extends StatefulWidget {
     this.height,
     this.fit,
     this.placeholder,
+    this.errorPlaceholder,
     this.isThumbnail = true,
     this.animated = false,
     this.animationDuration = const Duration(milliseconds: 200),
@@ -78,9 +85,28 @@ class MxcImage extends StatefulWidget {
 class _MxcImageState extends State<MxcImage> {
   Uint8List? _currentData;
   bool _isLoading = false;
-  bool _hasAttemptedLoad = false;
   int _retryCount = 0;
+
+  /// Sequence number of the current load attempt. Completion handlers of
+  /// outdated attempts (the widget now shows another resource) are ignored.
+  int _requestSeq = 0;
+
+  /// Stable identity of the displayed resource. Never based on object
+  /// identity: the timeline creates fresh [Event] instances for the same
+  /// event on every rebuild. Comparing instances would restart the download
+  /// on every sync, so large photos would never finish loading.
+  late String _identity;
+
   static const int _maxRetries = 3;
+
+  /// Hard upper bound for one load attempt. Without it a hanging homeserver
+  /// keeps the placeholder spinning forever.
+  static const Duration _loadTimeout = Duration(seconds: 15);
+
+  static String _identityOf(MxcImage w) {
+    final id = w.cacheKey ?? w.event?.eventId ?? w.uri?.toString() ?? '';
+    return '$id|thumb=${w.isThumbnail}|anim=${w.animated}';
+  }
 
   String? get _effectiveCacheKey {
     if (widget.cacheKey != null) return widget.cacheKey;
@@ -98,44 +124,29 @@ class _MxcImageState extends State<MxcImage> {
   @override
   void initState() {
     super.initState();
+    _identity = _identityOf(widget);
     _currentData = _getFromCache();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Only start loading on the first dependency change (after initState).
-    // Without this guard, every rebuild (e.g. from StreamBuilder in chat-list)
-    // triggers a new _load() that resets the retry cycle, causing an infinite
-    // spinner for images that fail to load.
-    if (_currentData == null && !_isLoading && !_hasAttemptedLoad) {
-      _hasAttemptedLoad = true;
-      _load();
-    }
+    _ensureLoaded();
   }
 
   @override
   void didUpdateWidget(MxcImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.uri != widget.uri ||
-        oldWidget.event != widget.event ||
-        oldWidget.cacheKey != widget.cacheKey) {
+    final newIdentity = _identityOf(widget);
+    if (newIdentity == _identity) return; // rebuild of the same resource
+    _identity = newIdentity;
+    _requestSeq++; // invalidate the in-flight attempt
+    setState(() {
       _retryCount = 0;
-      _hasAttemptedLoad = false;
-      final cached = _getFromCache();
-      if (cached != null) {
-        setState(() {
-          _currentData = cached;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _currentData = null;
-          _isLoading = false;
-        });
-        _load();
-      }
-    }
+      _isLoading = false;
+      _currentData = _getFromCache();
+    });
+    _ensureLoaded();
   }
 
   Uint8List? _getFromCache() {
@@ -153,115 +164,126 @@ class _MxcImageState extends State<MxcImage> {
     }
   }
 
-  Future<void> _load() async {
-    if (_isLoading || !mounted) return;
+  void _ensureLoaded() {
+    if (_currentData != null && _currentData!.isNotEmpty) return;
+    if (_isLoading || _retryCount >= _maxRetries) return;
+    _startLoad();
+  }
 
-    if (_retryCount >= _maxRetries) {
-      Logs().w(
-        'MxcImage failed to load after $_maxRetries attempts: ${widget.uri}',
-      );
-      return;
-    }
+  void _startLoad() {
+    final seq = ++_requestSeq;
+    setState(() => _isLoading = true);
+    _runLoad(seq);
+  }
 
-    final originalUri = widget.uri;
-    final originalEvent = widget.event;
-    final originalCacheKey = widget.cacheKey;
-    final originalIsThumbnail = widget.isThumbnail;
-    final originalAnimated = widget.animated;
-    final originalWidth = widget.width;
-    final originalHeight = widget.height;
-
-    setState(() {
-      _isLoading = true;
-    });
-
+  Future<void> _runLoad(int seq) async {
+    Uint8List? bytes;
     try {
       final client =
           widget.client ?? widget.event?.room.client ?? Matrix.of(context).client;
-      final uri = originalUri;
-      final event = originalEvent;
-
-      Uint8List? loadedBytes;
-
-      if (uri != null) {
-        final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-        final realWidth = originalWidth != null
-            ? originalWidth * devicePixelRatio
-            : null;
-        final realHeight = originalHeight != null
-            ? originalHeight * devicePixelRatio
-            : null;
-
-        loadedBytes = await client.downloadMxcCached(
-          uri,
-          width: realWidth,
-          height: realHeight,
-          thumbnailMethod: widget.thumbnailMethod,
-          isThumbnail: originalIsThumbnail,
-          animated: originalAnimated,
-        );
-      } else if (event != null) {
-        final useThumbnail = originalIsThumbnail && event.hasThumbnail;
-        if (!useThumbnail &&
-            !{
-              MessageTypes.Image,
-              MessageTypes.Sticker,
-            }.contains(event.messageType)) {
-          throw Exception(
-            'Event of type ${event.messageType} has no thumbnail!',
-          );
-        }
-        final data = await event.downloadAndDecryptAttachment(
-          getThumbnail: useThumbnail,
-        );
-        if (data.detectFileType is MatrixImageFile) {
-          loadedBytes = data.bytes;
-        }
-      }
-
-      if (!mounted) return;
-
-      if (originalUri != widget.uri ||
-          originalEvent != widget.event ||
-          originalCacheKey != widget.cacheKey) {
-        return;
-      }
-
-      if (loadedBytes != null && loadedBytes.isNotEmpty) {
-        _saveToCache(loadedBytes);
-        setState(() {
-          _currentData = loadedBytes;
-          _isLoading = false;
-          _retryCount = 0;
-        });
-      } else {
-        _scheduleRetry();
-      }
-    } on Exception catch (_) {
-      _scheduleRetry();
+      bytes = await _performLoad(client).timeout(_loadTimeout);
     } catch (e, s) {
-      Logs().d('Unexpected error loading mxc image', e, s);
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      // Every thrown object must lead to a retry. The matrix SDK throws plain
+      // strings for common failures ('Bad status code', missing thumbnail, …)
+      // and those are neither [Exception] nor [Error]. If they skip the retry
+      // the widget keeps the loading placeholder forever.
+      Logs().d('Error loading mxc image', e, s);
+      bytes = null;
     }
+
+    if (!mounted || seq != _requestSeq) return;
+
+    if (bytes != null && bytes.isNotEmpty) {
+      _saveToCache(bytes);
+      setState(() {
+        _currentData = bytes;
+        _isLoading = false;
+        _retryCount = 0;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = false;
+      _retryCount++;
+    });
+    if (_retryCount >= _maxRetries) {
+      // build() now renders the error state.
+      Logs().w('MxcImage failed to load after $_maxRetries attempts: $_identity');
+      return;
+    }
+
+    // Exponential backoff: 2s, 4s, 8s…
+    final delay = widget.retryDuration * pow(2, _retryCount - 1);
+    Future.delayed(delay, () {
+      if (!mounted || seq != _requestSeq) return;
+      _ensureLoaded();
+    });
   }
 
-  void _scheduleRetry() {
-    if (!mounted) return;
+  Future<Uint8List?> _performLoad(Client client) async {
+    final uri = widget.uri;
+    final event = widget.event;
 
-    setState(() => _isLoading = false);
+    if (uri != null) {
+      final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+      final realWidth = widget.width != null
+          ? widget.width! * devicePixelRatio
+          : null;
+      final realHeight = widget.height != null
+          ? widget.height! * devicePixelRatio
+          : null;
 
-    _retryCount++;
+      return await client.downloadMxcCached(
+        uri,
+        width: realWidth,
+        height: realHeight,
+        thumbnailMethod: widget.thumbnailMethod,
+        isThumbnail: widget.isThumbnail,
+        animated: widget.animated,
+      );
+    }
 
-    // Exponential backoff: 2s, 4s, 8s, 16s...
-    final delay = widget.retryDuration * pow(2, _retryCount - 1);
+    if (event == null) return null;
 
-    Future.delayed(delay, () {
-      if (mounted && _currentData == null) {
-        _load();
+    final useThumbnail = widget.isThumbnail && event.hasThumbnail;
+    if (!useThumbnail &&
+        !{
+          MessageTypes.Image,
+          MessageTypes.Sticker,
+        }.contains(event.messageType)) {
+      throw Exception(
+        'Event of type ${event.messageType} has no thumbnail!',
+      );
+    }
+
+    MatrixFile data;
+    if (useThumbnail) {
+      try {
+        data = await event.downloadAndDecryptAttachment(getThumbnail: true);
+      } catch (e) {
+        // The advertised thumbnail is regularly missing on the server
+        // (bridges, expired media). Fall back to the full attachment instead
+        // of failing; the bytes are rescaled by the renderer anyway.
+        Logs().w('Thumbnail failed for ${event.eventId}, using full image', e);
+        data = await event.downloadAndDecryptAttachment(getThumbnail: false);
       }
-    });
+    } else {
+      data = await event.downloadAndDecryptAttachment(getThumbnail: false);
+    }
+
+    // Do NOT reject bytes based on the declared mimetype: bridges and some
+    // clients label images as application/octet-stream, and the SDK then
+    // hands back a file that is not a MatrixImageFile even though the bytes
+    // are a perfectly fine image. The event type already guarantees this is
+    // an image; Image.memory rejects truly invalid data via its errorBuilder.
+    return data.bytes.isEmpty ? null : data.bytes;
+  }
+
+  void _retryFromScratch() {
+    if (_isLoading) return;
+    setState(() => _retryCount = 0);
+    _ensureLoaded();
   }
 
   Widget _buildPlaceholder(BuildContext context) =>
@@ -274,20 +296,28 @@ class _MxcImageState extends State<MxcImage> {
         ),
       );
 
-  Widget _buildError(BuildContext context) =>
-      widget.placeholder?.call(context) ??
-      SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: Material(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          child: Icon(
-            Icons.broken_image_outlined,
-            size: min(widget.height ?? 64, 64),
-            color: Theme.of(context).colorScheme.onSurface,
+  Widget _buildError(BuildContext context) {
+    if (widget.errorPlaceholder != null) {
+      return widget.errorPlaceholder!(context);
+    }
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: InkWell(
+          onTap: _retryFromScratch,
+          child: Center(
+            child: Icon(
+              Icons.broken_image_outlined,
+              size: min(widget.height ?? 64, 64),
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

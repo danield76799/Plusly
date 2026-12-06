@@ -1,6 +1,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matrix/matrix.dart' show Event, PushRuleState, Room;
+import 'package:matrix/matrix.dart'
+    show Event, Membership, PushRuleState, Room, User;
 import 'package:matrix/matrix_api_lite.dart' show RoomSummary;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -176,6 +177,18 @@ class _MockRoom implements Room {
   // lastEvent mock — null is OK voor de test
   @override
   Event? get lastEvent => null;
+
+  // roomDisplayAvatar loopt door de deelnemers als de kamer-avatar ontbreekt.
+  // De mock heeft geen deelnemers.
+  @override
+  List<User> getParticipants([
+    List<Membership> membershipFilter = const [
+      Membership.join,
+      Membership.invite,
+      Membership.knock,
+    ],
+  ]) =>
+      <User>[];
 
   // Delegate everything else to noSuchMethod
   @override
