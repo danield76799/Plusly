@@ -2514,6 +2514,11 @@
     "placeholders": {}
   },
   "messageInfo": "Berichtinformatie",
+  "messageInfoRead": "Gelezen",
+  "messageInfoReadByEveryone": "Gelezen door iedereen",
+  "messageInfoDelivered": "Bezorgd",
+  "messageInfoNotReadYet": "Nog niet gelezen",
+  "messageInfoTechnicalDetails": "Technische details",
   "@messageInfo": {},
   "time": "Tijd",
   "@time": {},
