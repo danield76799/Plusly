@@ -160,7 +160,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     final bubbleInner = Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppConfig.borderRadius)),
       constraints: BoxConstraints(
-        maxWidth: galleryBubbleWidth ?? (hasReply ? _calculateMediaWidth(displayEvent) : null) ?? MediaQuery.sizeOf(context).width * 0.75,
+        maxWidth: galleryBubbleWidth ?? (hasReply ? _calculateMediaWidth(displayEvent) : null) ?? MediaQuery.sizeOf(context).width * 0.85,
       ),
       child: IntrinsicWidth(
         child: Column(
@@ -421,7 +421,9 @@ class _MessageBubbleState extends State<MessageBubble> {
                         ),
                       Container(
                         alignment: alignment,
-                        padding: const EdgeInsets.only(left: 8),
+                        // Symmetrische rand: eigen berichten plakten met
+                        // alleen links padding tegen de schermrand.
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: GestureDetector(
                           onTapDown: (details) => _tapPosition = details.globalPosition,
                           onTap: widget.longPressSelect ? () => widget.onSelect(event, _tapPosition) : null,
