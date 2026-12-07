@@ -9,6 +9,7 @@ import 'package:Pulsly/pages/chat/recording_input_row.dart';
 import 'package:Pulsly/pages/chat/recording_view_model.dart';
 import 'package:Pulsly/shortcuts/chat/paste_shortcut.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
+import 'package:Pulsly/widgets/whats_app_ticks.dart';
 import 'chat.dart';
 import 'input_bar.dart';
 
@@ -348,9 +349,7 @@ class ChatInputRow extends StatelessWidget {
                       height: 48,
                       width: 48,
                       child: Material(
-                        color: controller.sendController.text.isNotEmpty
-                            ? theme.sendButtonColor
-                            : theme.colorScheme.surface,
+                        color: theme.sendButtonColor,
                         shape: const CircleBorder(),
                         elevation: controller.sendController.text.isNotEmpty ? 2 : 0,
                         shadowColor: theme.sendButtonColor.withValues(alpha: 0.3),
@@ -385,18 +384,20 @@ class ChatInputRow extends StatelessWidget {
                             duration: MediaQuery.of(context).disableAnimations
                                 ? Duration.zero
                                 : const Duration(milliseconds: 200),
-                            child: Icon(
-                              controller.sendController.text.isNotEmpty
-                                  ? Icons.send_rounded
-                                  : recordingViewModel.recordingMode == RecordingMode.video
-                                      ? Icons.videocam_outlined
-                                      : Icons.mic_none_outlined,
-                              key: ValueKey(controller.sendController.text.isNotEmpty),
-                              color: controller.sendController.text.isNotEmpty
-                                  ? theme.sendButtonIconColor
-                                  : theme.colorScheme.primary,
-                              size: 22,
-                            ),
+                            child: controller.sendController.text.isNotEmpty
+                                ? WhatsAppSendIcon(
+                                    key: const ValueKey('send'),
+                                    color: theme.sendButtonIconColor,
+                                    size: 22,
+                                  )
+                                : Icon(
+                                    recordingViewModel.recordingMode == RecordingMode.video
+                                        ? Icons.videocam_outlined
+                                        : Icons.mic_none_outlined,
+                                    key: const ValueKey('mic'),
+                                    color: theme.sendButtonIconColor,
+                                    size: 22,
+                                  ),
                           ),
                         ),
                       ),

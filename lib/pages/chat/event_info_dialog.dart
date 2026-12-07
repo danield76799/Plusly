@@ -13,6 +13,7 @@ import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:Pulsly/utils/room_status_extension.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/list_divider.dart';
+import 'package:Pulsly/widgets/whats_app_ticks.dart';
 
 extension EventInfoDialogExtension on Event {
   void showInfoDialog(BuildContext context, {Timeline? timeline}) =>
@@ -189,11 +190,9 @@ class EventInfoDialog extends StatelessWidget {
                               ),
                               if (ownMessage) ...[
                                 const SizedBox(width: 4),
-                                Icon(
-                                  latestRead != null
-                                      ? Icons.done_all
-                                      : Icons.check,
-                                  size: 14,
+                                WhatsAppTicks(
+                                  doubleTick: latestRead != null,
+                                  height: 11,
                                   color: latestRead != null
                                       ? theme.readReceiptBlue
                                       : Colors.grey,
@@ -220,17 +219,23 @@ class EventInfoDialog extends StatelessWidget {
               child: Column(
                 children: [
                   _StatusRow(
-                    icon: Icons.done_all,
-                    iconColor: latestRead != null
-                        ? theme.readReceiptBlue
-                        : Colors.grey,
+                    icon: WhatsAppTicks(
+                      doubleTick: true,
+                      height: 15,
+                      color: latestRead != null
+                          ? theme.readReceiptBlue
+                          : Colors.grey,
+                    ),
                     label: l10n.messageInfoRead,
                     trailing: latestRead?.localizedTime(context) ?? '—',
                   ),
                   const ListDivider(),
                   _StatusRow(
-                    icon: Icons.check,
-                    iconColor: Colors.grey,
+                    icon: WhatsAppTicks(
+                      doubleTick: false,
+                      height: 15,
+                      color: Colors.grey,
+                    ),
                     label: l10n.messageInfoDelivered,
                     trailing: event.originServerTs.localizedTime(context),
                   ),
@@ -263,9 +268,9 @@ class EventInfoDialog extends StatelessWidget {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.done_all,
-                            size: 16,
+                          WhatsAppTicks(
+                            doubleTick: true,
+                            height: 12,
                             color: theme.readReceiptBlue,
                           ),
                           const SizedBox(width: 6),
@@ -304,9 +309,9 @@ class EventInfoDialog extends StatelessWidget {
                     _UserRow(
                       user: notReadYet[i],
                       client: client,
-                      trailing: Icon(
-                        Icons.check,
-                        size: 16,
+                      trailing: WhatsAppTicks(
+                        doubleTick: false,
+                        height: 12,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -378,14 +383,12 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _StatusRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final Widget icon;
   final String label;
   final String trailing;
 
   const _StatusRow({
     required this.icon,
-    required this.iconColor,
     required this.label,
     required this.trailing,
   });
@@ -397,7 +400,7 @@ class _StatusRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: iconColor),
+          SizedBox(width: 20, height: 20, child: Center(child: icon)),
           const SizedBox(width: 16),
           Expanded(child: Text(label)),
           Text(

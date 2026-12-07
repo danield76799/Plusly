@@ -409,7 +409,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           child: Text(
                             displayname,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.1,
                               color: theme.brightness == Brightness.light ? displayname.color : displayname.lightColorText,

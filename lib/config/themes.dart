@@ -56,24 +56,65 @@ abstract class FluffyThemes {
           }
         : {};
 
-    final colorScheme = ColorScheme.fromSeed(
+    // WhatsApp-palet: vaste kleuren in plaats van dynamische Material-You-
+    // kleuren van het behang, zodat de app er op elk toestel uitziet als
+    // WhatsApp. De basis blijft fromSeed voor de rolletjes die we niet
+    // benoemen (tertiary, error, containers), daarna forceren we de
+    // zichtbare WhatsApp-tokens.
+    final whatsAppScheme = ColorScheme.fromSeed(
       brightness: brightness,
-      seedColor: seed ?? Color(AppSettings.colorSchemeSeed.value),
-      surface: extraDarkColors['surface'],
-      surfaceBright: extraDarkColors['surfaceBright'],
-      surfaceContainer: extraDarkColors['surfaceContainer'],
-      surfaceContainerHigh: extraDarkColors['surfaceContainerHigh'],
-      surfaceContainerHighest: extraDarkColors['surfaceContainerHighest'],
-      surfaceTint: extraDarkColors['surfaceTint'],
+      seedColor: const Color(0xFF00A884),
       dynamicSchemeVariant: variant ?? DynamicSchemeVariant.tonalSpot,
     );
+    final colorScheme = (brightness == Brightness.light
+            ? whatsAppScheme.copyWith(
+                primary: const Color(0xFF008069),
+                onPrimary: Colors.white,
+                primaryContainer: const Color(0xFFD9FDD3),
+                onPrimaryContainer: const Color(0xFF111B21),
+                secondary: const Color(0xFF00A884),
+                onSecondary: Colors.white,
+                surface: const Color(0xFFFFFFFF),
+                onSurface: const Color(0xFF111B21),
+                onSurfaceVariant: const Color(0xFF667781),
+                outline: const Color(0xFFE9EDEF),
+                outlineVariant: const Color(0xFFE9EDEF),
+              )
+            : whatsAppScheme.copyWith(
+                primary: const Color(0xFF00A884),
+                onPrimary: Colors.white,
+                primaryContainer: const Color(0xFF005C4B),
+                onPrimaryContainer: const Color(0xFFE9EDEF),
+                secondary: const Color(0xFF00A884),
+                onSecondary: Colors.white,
+                surface: const Color(0xFF111B21),
+                onSurface: const Color(0xFFE9EDEF),
+                onSurfaceVariant: const Color(0xFF8696A0),
+                outline: const Color(0xFF222D34),
+                outlineVariant: const Color(0xFF222D34),
+              ))
+        .copyWith(
+          surface: extraDarkColors['surface'],
+          surfaceBright: extraDarkColors['surfaceBright'],
+          surfaceContainer: extraDarkColors['surfaceContainer'],
+          surfaceContainerHigh: extraDarkColors['surfaceContainerHigh'],
+          surfaceContainerHighest: extraDarkColors['surfaceContainerHighest'],
+          surfaceTint: extraDarkColors['surfaceTint'],
+        );
+    // WhatsApp-kop: donkergroen in licht, leigrijs in donker.
+    final headerColor = brightness == Brightness.light
+        ? const Color(0xFF008069)
+        : const Color(0xFF1F2C34);
+    final onHeaderColor = brightness == Brightness.light
+        ? Colors.white
+        : const Color(0xFFE9EDEF);
     final isColumnMode = FluffyThemes.isColumnMode(context);
     return ThemeData(
       visualDensity: VisualDensity.standard,
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      useSystemColors: true,
+      useSystemColors: false,
       fontFamily: AppSettings.systemFont.value ? 'SystemFont' : null,
       fontFamilyFallback: twemoji == true
           ? ['Twemoji Mozilla', 'SystemFont', 'Roboto']
@@ -112,11 +153,12 @@ abstract class FluffyThemes {
       ),
       appBarTheme: AppBarTheme(
         toolbarHeight: isColumnMode ? 72 : 56,
+        backgroundColor: isColumnMode ? colorScheme.surface : headerColor,
+        foregroundColor: isColumnMode ? null : onHeaderColor,
         shadowColor: isColumnMode
             ? colorScheme.surfaceContainer.withAlpha(128)
             : null,
         surfaceTintColor: isColumnMode ? colorScheme.surface : null,
-        backgroundColor: isColumnMode ? colorScheme.surface : null,
         actionsPadding: isColumnMode
             ? const EdgeInsets.symmetric(horizontal: 16.0)
             : null,
@@ -183,7 +225,7 @@ extension BubbleColorTheme on ThemeData {
   /// een donker teal-groen (#005C4B) in dark mode. Dit staat los van het
   /// Material-You-thema, want het is een bewuste WhatsApp-keuze.
   Color get whatsAppBubbleColor => brightness == Brightness.light
-      ? const Color(0xFFDCF8C6)
+      ? const Color(0xFFD9FDD3)
       : const Color(0xFF005C4B);
 
   /// Tekst op de WhatsApp-groene bubbel. Op het bleke groen is donkere tekst
@@ -257,11 +299,10 @@ extension BubbleColorTheme on ThemeData {
       ? colorScheme.primary
       : const Color(0xFF005C53);
 
-  /// Achtergrond van de ronde verstuurknop. Een gedempte zeegroene tint
-  /// (#1B6E64) in ton-sur-ton stijl, zoals het referentiescreenshot.
-  Color get sendButtonColor => const Color(0xFF1B6E64);
+  /// Achtergrond van de ronde verstuurknop: WhatsApp-groen (#00A884) met een
+  /// wit icoon, zowel voor de microfoon als voor de verstuurpijl.
+  Color get sendButtonColor => const Color(0xFF00A884);
 
-  /// Icoonkleur van de verstuurknop: een donkerdere groentint (#0F3D37) voor
-  /// een subtiele ton-sur-ton stijl op [sendButtonColor].
-  Color get sendButtonIconColor => const Color(0xFF0F3D37);
+  /// Icoonkleur van de verstuurknop: wit op WhatsApp-groen.
+  Color get sendButtonIconColor => Colors.white;
 }

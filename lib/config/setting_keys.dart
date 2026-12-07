@@ -91,7 +91,7 @@ enum AppSettings<T> {
   swipeRightToLeftToReply<bool>('chat.fluffy.swipeRightToLeftToReply', true),
   sendOnEnter<bool>('chat.fluffy.send_on_enter', true),
   fontSizeFactor<double>('chat.fluffy.font_size_factor', 1.0),
-  messageFontSize<double>('chat.fluffy.message_font_size', 16.0),
+  messageFontSize<double>('chat.fluffy.message_font_size', 15.0),
   hideMemberChangesInPublicChats<bool>(
     'chat.fluffy.hide_member_changes_in_public_chats',
     false,

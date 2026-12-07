@@ -381,7 +381,7 @@ class MessageContent extends StatelessWidget {
               hideReply: true,
             );
             // WhatsApp-style line-height: keep text on a tight 1.2 line
-            // height so multi-line messages stay compact, not airy.
+            // so multi-line messages stay compact, not airy.
             final messageStyle = TextStyle(
               color: textColor,
               fontSize: bigEmotes ? fontSize * 5 : fontSize,

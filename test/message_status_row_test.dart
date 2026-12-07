@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat/events/message_status_row.dart';
+import 'package:Pulsly/widgets/whats_app_ticks.dart';
 
 void main() {
   testWidgets('de voettekst past binnen de bubbel', (tester) async {
@@ -55,7 +56,9 @@ void main() {
     await tester.pumpAndSettle();
     final wrapWidth = tester.getSize(find.byType(Wrap)).width;
     final textWidth = tester.getSize(find.text('14:00')).width;
-    final iconWidth = tester.getSize(find.byType(Icon).first).width;
+    // De vinkjes zijn sinds de WhatsApp-stijl geen Material-Icon meer maar
+    // een eigen [WhatsAppTicks]-schildering; meet die breedte.
+    final iconWidth = tester.getSize(find.byType(WhatsAppTicks).first).width;
 
     // De Wrap moet minstens zo breed zijn als de som van zijn kinderen,
     // anders loopt de inhoud naar buiten (en wordt de tijd afgeknipt).

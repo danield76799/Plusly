@@ -3,6 +3,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/utils/date_time_extension.dart';
+import 'package:Pulsly/widgets/whats_app_ticks.dart';
 
 /// Voettekst van een bericht: de tijd, optioneel een bewerkingsicoon en de
 /// afleverstatus (vinkjes).
@@ -38,32 +39,28 @@ class MessageStatusRow extends StatelessWidget {
       children: [
         Text(
           timestamp.localizedMessageTime(context),
-          style: TextStyle(color: color, fontSize: 12),
+          style: TextStyle(color: color, fontSize: 11),
         ),
         if (edited) ...[
           const SizedBox(width: 4),
-          Icon(Icons.edit_outlined, color: color, size: 14),
+          Icon(Icons.edit_outlined, color: color, size: 13),
         ],
         if (ownMessage) ...[
           const SizedBox(width: 4),
-          Icon(
-            status == EventStatus.sending
-                ? Icons.watch_later_outlined
-                : status == EventStatus.error
-                ? Icons.error_outline
-                : hasBeenRead
-                ? Icons.done_all
-                : Icons.check,
-            // WhatsApp-kleuren: één vinkje = grijs (verzonden), twee vinkjes
-            // = blauw (gelezen). Fout = de foutkleur.
-            color:
-                status == EventStatus.sending || status == EventStatus.error
-                ? color
-                : hasBeenRead
-                ? Theme.of(context).readReceiptBlue
-                : Colors.grey,
-            size: 14,
-          ),
+          if (status == EventStatus.sending)
+            Icon(Icons.watch_later_outlined, color: color, size: 12)
+          else if (status == EventStatus.error)
+            Icon(Icons.error_outline, color: color, size: 12)
+          else
+            // WhatsApp-vinkjes: enkel grijs = verzonden, dubbel blauw =
+            // gelezen.
+            WhatsAppTicks(
+              doubleTick: hasBeenRead,
+              color: hasBeenRead
+                  ? Theme.of(context).readReceiptBlue
+                  : Colors.grey,
+              height: 11,
+            ),
         ],
       ],
     );
