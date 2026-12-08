@@ -1247,6 +1247,46 @@ class ChatController extends State<ChatPageWithRoom>
     );
   }
 
+  /// True als [bytes] begint met een Ogg-container ('OggS') waarvan het eerste
+  /// pakket een OpusHead is: precies het formaat van een spraakbericht.
+  static bool _isOggOpus(List<int> bytes) {
+    if (bytes.length < 48) return false;
+    if (bytes[0] != 0x4f ||
+        bytes[1] != 0x67 ||
+        bytes[2] != 0x67 ||
+        bytes[3] != 0x53) {
+      return false;
+    }
+    // 'OpusHead' staat in het eerste paginapakket, binnen de eerste 64 bytes.
+    const opusHead = [0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64];
+    for (var i = 4; i <= 56; i++) {
+      var match = true;
+      for (var j = 0; j < 8; j++) {
+        if (bytes[i + j] != opusHead[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) return true;
+    }
+    return false;
+  }
+
+  /// True als de laatste Ogg-pagina de end-of-stream-vlag (0x04) draagt. Zonder
+  /// die vlag is de stroom afgekapt en behandelen spelers het bestand als
+  /// kapot.
+  static bool _oggHasEndOfStream(List<int> bytes) {
+    for (var i = bytes.length - 27; i >= 0; i--) {
+      if (bytes[i] == 0x4f &&
+          bytes[i + 1] == 0x67 &&
+          bytes[i + 2] == 0x67 &&
+          bytes[i + 3] == 0x53) {
+        return bytes[i + 5] & 0x04 != 0;
+      }
+    }
+    return false;
+  }
+
   Future<void> onVoiceMessageSend(
     String path,
     int duration,
@@ -1263,13 +1303,29 @@ class ChatController extends State<ChatPageWithRoom>
     final bytes = bytesResult.result;
     if (bytes == null) return;
 
-    final mimeType = lookupMimeType(fileName, headerBytes: bytes);
-    final ext = mimeType == null ? null : extensionFromMime(mimeType);
-    if (ext != null) {
-      fileName = 'voice_message_${DateTime.now().millisecondsSinceEpoch}.$ext';
-    }
+    // Een spraakbericht (PTT) móét echte OGG/Opus zijn: WhatsApp speelt alleen
+    // dat formaat af in de spraakspeler. De opname kan op een ander formaat
+    // uitkomen (bijv. AAC/M4A als het toestel geen Opus-encoder meldt) of
+    // afgekapt zijn. Dat als voice message markeren levert in WhatsApp precies
+    // de fout "er iets mis is met het audiobestand" op. Daarom valideren we de
+    // bytes: alleen een complete OGG/Opus-stroom wordt een spraakbericht (met
+    // geforceerde audio/ogg-mime); anders sturen we het als gewone
+    // audio-bijlage — die speelt WhatsApp wél.
+    final isOggOpus = _isOggOpus(bytes);
+    final isCompleteOgg = isOggOpus && _oggHasEndOfStream(bytes);
+    final asVoiceMessage = isCompleteOgg;
 
-    final file = MatrixAudioFile(bytes: bytes, name: fileName);
+    final file = asVoiceMessage
+        ? MatrixAudioFile(
+            bytes: bytes,
+            name: 'voice_message_${DateTime.now().millisecondsSinceEpoch}.ogg',
+            mimeType: 'audio/ogg',
+          )
+        : MatrixAudioFile(bytes: bytes, name: fileName);
+    Logs().i(
+      'VoiceMessage send: oggOpus=$isOggOpus complete=$isCompleteOgg '
+      'asVoice=$asVoiceMessage mime=${file.mimeType} size=${bytes.length}',
+    );
 
     await ForegroundServices.startService('send_files');
     await room
@@ -1278,11 +1334,12 @@ class ChatController extends State<ChatPageWithRoom>
           inReplyTo: replyEvent,
           extraContent: {
             'info': {...file.info, 'duration': duration},
-            'org.matrix.msc3245.voice': {},
-            'org.matrix.msc1767.audio': {
-              'duration': duration,
-              'waveform': waveform,
-            },
+            if (asVoiceMessage) 'org.matrix.msc3245.voice': {},
+            if (asVoiceMessage)
+              'org.matrix.msc1767.audio': {
+                'duration': duration,
+                'waveform': waveform,
+              },
           },
           threadLastEventId: thread?.lastEvent?.eventId,
           threadRootEventId: thread?.rootEvent.eventId,

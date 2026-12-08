@@ -123,6 +123,15 @@ class RecordingViewModelState extends State<RecordingViewModel>
           : await audioRecorder.isEncoderSupported(AudioEncoder.opus)
           ? AudioEncoder.opus
           : AudioEncoder.aacLc;
+      // Opus kent vaste samplerates (8/12/16/24/48 kHz). De MediaCodec-route
+      // van de opname-plugin rondt 44100 netjes af, maar niet elke route doet
+      // dat en een ongeldige rate levert een stroom op die spelers als 'kapot'
+      // bestempelen (WhatsApp: "er iets mis is met het audiobestand").
+      var sampleRate = AppSettings.audioRecordingSamplingRate.value;
+      if (codec == AudioEncoder.opus &&
+          !const {8000, 12000, 16000, 24000, 48000}.contains(sampleRate)) {
+        sampleRate = sampleRate < 32000 ? 24000 : 48000;
+      }
       fileName =
           'voice_message_${DateTime.now().millisecondsSinceEpoch}.${codec.fileExtension}';
       String? path;
@@ -145,7 +154,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
       await audioRecorder.start(
         RecordConfig(
           bitRate: AppSettings.audioRecordingBitRate.value,
-          sampleRate: AppSettings.audioRecordingSamplingRate.value,
+          sampleRate: sampleRate,
           numChannels: AppSettings.audioRecordingNumChannels.value,
           autoGain: AppSettings.audioRecordingAutoGain.value,
           echoCancel: AppSettings.audioRecordingEchoCancel.value,
