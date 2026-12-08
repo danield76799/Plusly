@@ -455,13 +455,31 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
         // Trigger immediate sync when app returns to foreground
         // so new messages appear instantly instead of waiting for next sync cycle
         if (foreground) {
-          unawaited(
-            client.oneShotSync().then((_) {
+          unawaited(() async {
+            // Er kan nog een bevroren/afgestorven long-poll uit de
+            // achtergrondperiode lopen (dode socket; de SDK wacht dan tot de
+            // response-timeout van ±40s). oneShotSync() sluit daarop aan:
+            // 'If there is an active sync already, wait for the active sync
+            // instead'. Een net bericht verscheen daardoor pas nadat dat oude
+            // request eindelijk afbrak — seconden tot een minuut later.
+            //
+            // Oplossing: eerst de vastgelopen sync afbreken, dan een verse
+            // sync met servertimeout 0 zodat de server meteen teruggeeft wat
+            // er nieuw is. Pas daarna de normale sync-loop weer aanzetten.
+            if (client.syncPending) {
+              await client.abortSync();
+            }
+            try {
+              await client
+                  .oneShotSync(timeout: Duration.zero)
+                  .timeout(const Duration(seconds: 10));
               Logs().v('Immediate sync triggered on app resume');
-            }).catchError((e) {
-              Logs().w('Failed to sync on resume', e);
-            }),
-          );
+            } finally {
+              client.backgroundSync = true;
+            }
+          }().catchError((e) {
+            Logs().w('Failed to sync on resume', e);
+          }));
         }
       }
       // Update Android home screen widget when app resumes
