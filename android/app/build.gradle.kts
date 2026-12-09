@@ -75,12 +75,12 @@ android {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // R8 aan: shrinking + optimalisatie + obfuscatie (kleinere APK's
-            // en de Play-"Vermomming"-drempel). De zware pass die eerder OOM
-            // gooide draait nu met -Xmx12g + R8-compat-mode (gradle.properties);
-            // de keep-regels staan in proguard-rules.pro.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 UIT als regressietest: notificaties stopten met de eerste
+            // minified builds (27651/27652) — de ontvanger/push-laag is de
+            // meest gevoelige plek voor minificatie. Pas terugzetten als de
+            // keep-regels bewezen zijn (en de notificaties het weer doen).
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

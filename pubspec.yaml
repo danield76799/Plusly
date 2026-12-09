@@ -40,14 +40,17 @@ dependencies:
   flutter_foreground_task: ^11.0.3
   flutter_highlighter: ^0.1.1
   flutter_linkify: ^6.0.0
-  flutter_local_notifications: ^23.0.2
+  # NOTIFICATIEPAD TERUGGEZET (A/B-test): notificaties stopten met de builds
+  # na 27650. Deze pad-pakketten staan weer op de 27650-versies tot bewezen is
+  # welke de dader is; daarna gecontroleerd terug.
+  flutter_local_notifications: 23.0.2
   flutter_localizations:
     sdk: flutter
   flutter_map: ^8.2.2
   flutter_new_badger: ^2.0.0
   flutter_ringtone_player: ^4.0.0+4
   flutter_rust_bridge: ^2.11.1
-  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage: 10.3.4
   flutter_shortcuts_new: ^2.0.0
   flutter_svg: ^2.0.9
   flutter_typeahead: ## Custom fork from flutter_typeahead since the package is not maintain well.
@@ -89,7 +92,7 @@ dependencies:
   pasteboard: ^0.6.0
   path: ^1.9.0
   path_provider: ^2.1.2
-  permission_handler: ^13.1.1
+  permission_handler: 12.0.3
   pretty_qr_code: ^3.6.0
   pro_image_editor: ^14.28.0
   provider: ^6.0.2
@@ -105,7 +108,7 @@ dependencies:
   sqflite_common_ffi: ^2.3.7+1
   sqlcipher_flutter_libs: ^0.6.8
   synchronized: ^3.3.0
-  unifiedpush: ^6.1.0
+  unifiedpush: 6.2.0
   unifiedpush_ui: ^0.2.0
   universal_html: ^2.3.0
   url_launcher: ^6.3.2
