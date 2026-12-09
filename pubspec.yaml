@@ -19,7 +19,12 @@ dependencies:
   camera: ^0.12.0+1
   chewie: ^1.17.4
   collection: ^1.18.0
+  # De cross_file-knoop: windows_file_picker 2.0.2 (productie-pin in de
+  # file_picker-familie) én desktop_drop 0.9 eisen cross_file ^0.3 resp.
+  # ^0.4 — niet te combineren. cross_file en desktop_drop blijven daarom op
+  # hun huidige majors tot de file_picker-familie weer vrij is.
   cross_file: ^0.3.5+2
+  # cupertino_icons 2.0 wordt door een transitief pakket uitgesloten (^1.x).
   cupertino_icons: ^1.0.9
   desktop_drop: ^0.8.4
   desktop_notifications: ^0.6.3
@@ -56,7 +61,9 @@ dependencies:
   go_router: ^18.1.4
   handy_window: ^0.4.0
   highlight_selectable: ^0.2.1
-  hotkey_manager: ^0.2.3
+  # hotkey_manager 0.4.x vereist Dart-SDK >=3.14; onze toolchain (Flutter
+  # 3.47.7) zit daaronder. 0.3.0 is het haalbare maximum.
+  hotkey_manager: ^0.3.0
   html: ^0.15.4
   html_unescape: ^2.0.0
   http: ^1.6.0
@@ -82,7 +89,7 @@ dependencies:
   pasteboard: ^0.6.0
   path: ^1.9.0
   path_provider: ^2.1.2
-  permission_handler: ^12.0.1
+  permission_handler: ^13.1.1
   pretty_qr_code: ^3.6.0
   pro_image_editor: ^14.28.0
   provider: ^6.0.2
