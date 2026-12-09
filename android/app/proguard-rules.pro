@@ -36,6 +36,10 @@
 -keep class io.flutter.** { *; }
 
 # === FFI / Rust bridge (flutter_rust_bridge) ===
+-keep class com.famedly.** { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
 -keep class io.lndclient.** { *; }
 -keep class com.benjaminabel.** { *; }
 -keep class fr.baml.** { *; }
