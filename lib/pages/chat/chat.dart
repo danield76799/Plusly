@@ -11,6 +11,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:Pulsly/utils/ogg_opus_repair.dart';
 import 'package:matrix/matrix.dart';
 import 'package:mime/mime.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
@@ -1272,21 +1273,6 @@ class ChatController extends State<ChatPageWithRoom>
     return false;
   }
 
-  /// True als de laatste Ogg-pagina de end-of-stream-vlag (0x04) draagt. Zonder
-  /// die vlag is de stroom afgekapt en behandelen spelers het bestand als
-  /// kapot.
-  static bool _oggHasEndOfStream(List<int> bytes) {
-    for (var i = bytes.length - 27; i >= 0; i--) {
-      if (bytes[i] == 0x4f &&
-          bytes[i + 1] == 0x67 &&
-          bytes[i + 2] == 0x67 &&
-          bytes[i + 3] == 0x53) {
-        return bytes[i + 5] & 0x04 != 0;
-      }
-    }
-    return false;
-  }
-
   Future<void> onVoiceMessageSend(
     String path,
     int duration,
@@ -1303,29 +1289,48 @@ class ChatController extends State<ChatPageWithRoom>
     final bytes = bytesResult.result;
     if (bytes == null) return;
 
-    // Een spraakbericht (PTT) móét echte OGG/Opus zijn: WhatsApp speelt alleen
-    // dat formaat af in de spraakspeler. De opname kan op een ander formaat
-    // uitkomen (bijv. AAC/M4A als het toestel geen Opus-encoder meldt) of
-    // afgekapt zijn. Dat als voice message markeren levert in WhatsApp precies
-    // de fout "er iets mis is met het audiobestand" op. Daarom valideren we de
-    // bytes: alleen een complete OGG/Opus-stroom wordt een spraakbericht (met
-    // geforceerde audio/ogg-mime); anders sturen we het als gewone
-    // audio-bijlage — die speelt WhatsApp wél.
-    final isOggOpus = _isOggOpus(bytes);
-    final isCompleteOgg = isOggOpus && _oggHasEndOfStream(bytes);
-    final asVoiceMessage = isCompleteOgg;
+    // Een spraakbericht (PTT) móét een complete OGG/Opus-stroom zijn: WhatsApp
+    // speelt alleen dat formaat in de spraakspeler. Androids opname-schrijver
+    // (OggWriter) levert echter structureel stromen zonder einde-stroomsvlag
+    // en met schat-granules — spelers wijzen dat af als "er iets mis is met
+    // het audiobestand". Daarom herbouwen we de container vóór verzenden tot
+    // een RFC-7845-conforme stroom (OggOpusRepair). Alles wat geen Ogg/Opus
+    // is (bijv. de AAC-terugval) gaat als gewone audio-bijlage.
+    List<int> sendBytes = bytes;
+    var sendDuration = duration;
+    var asVoiceMessage = false;
+    if (_isOggOpus(bytes)) {
+      try {
+        final fix = OggOpusRepair.repair(bytes);
+        sendBytes = fix.bytes;
+        sendDuration = fix.durationMs;
+        asVoiceMessage = true;
+        Logs().i(
+          'VoiceMessage send: herbouwd=true '
+          'ogg-in=${bytes.length} ogg-uit=${fix.bytes.length} '
+          'duur=${fix.durationMs}ms preSkip=${fix.preSkip}',
+        );
+      } catch (e, s) {
+        Logs().w(
+          'VoiceMessage send: herbouwen mislukt, verval op origineel',
+          e,
+          s,
+        );
+      }
+    }
+    if (!asVoiceMessage) {
+      Logs().i(
+        'VoiceMessage send: geen Ogg/Opus, gewone audio size=${bytes.length}',
+      );
+    }
 
     final file = asVoiceMessage
         ? MatrixAudioFile(
-            bytes: bytes,
+            bytes: Uint8List.fromList(sendBytes),
             name: 'voice_message_${DateTime.now().millisecondsSinceEpoch}.ogg',
             mimeType: 'audio/ogg',
           )
         : MatrixAudioFile(bytes: bytes, name: fileName);
-    Logs().i(
-      'VoiceMessage send: oggOpus=$isOggOpus complete=$isCompleteOgg '
-      'asVoice=$asVoiceMessage mime=${file.mimeType} size=${bytes.length}',
-    );
 
     await ForegroundServices.startService('send_files');
     await room
@@ -1333,11 +1338,11 @@ class ChatController extends State<ChatPageWithRoom>
           file,
           inReplyTo: replyEvent,
           extraContent: {
-            'info': {...file.info, 'duration': duration},
+            'info': {...file.info, 'duration': sendDuration},
             if (asVoiceMessage) 'org.matrix.msc3245.voice': {},
             if (asVoiceMessage)
               'org.matrix.msc1767.audio': {
-                'duration': duration,
+                'duration': sendDuration,
                 'waveform': waveform,
               },
           },
