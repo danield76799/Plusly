@@ -1349,9 +1349,16 @@ class ChatController extends State<ChatPageWithRoom>
           threadLastEventId: thread?.lastEvent?.eventId,
           threadRootEventId: thread?.rootEvent.eventId,
         )
-        .catchError((e) {
+        .catchError((e, s) {
+          Logs().e('VoiceMessage send mislukt', e, s);
           scaffoldMessenger.showSnackBar(
-            SnackBar(content: Text((e as Object).toLocalizedString(context))),
+            SnackBar(
+              content: Text(
+                '${(e as Object).toLocalizedString(context)}\n$e',
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           );
           return null;
         })
@@ -1409,9 +1416,16 @@ class ChatController extends State<ChatPageWithRoom>
           threadLastEventId: thread?.lastEvent?.eventId,
           threadRootEventId: thread?.rootEvent.eventId,
         )
-        .catchError((e) {
+        .catchError((e, s) {
+          Logs().e('VoiceMessage send mislukt', e, s);
           scaffoldMessenger.showSnackBar(
-            SnackBar(content: Text((e as Object).toLocalizedString(context))),
+            SnackBar(
+              content: Text(
+                '${(e as Object).toLocalizedString(context)}\n$e',
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           );
           return null;
         })

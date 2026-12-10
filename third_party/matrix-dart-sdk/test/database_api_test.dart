@@ -1,0 +1,725 @@
+// SPDX-FileCopyrightText: 2019, 2020 Famedly GmbH
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:matrix/matrix.dart';
+import 'package:test/test.dart';
+
+import 'fake_database.dart';
+
+String createLargeString(String character, int desiredSize) {
+  final buffer = StringBuffer();
+
+  while (buffer.length < desiredSize) {
+    buffer.write(character);
+  }
+
+  return buffer.toString();
+}
+
+void main() {
+  final databaseBuilders = {'Matrix SDK Database': getMatrixSdkDatabase};
+
+  for (final databaseBuilder in databaseBuilders.entries) {
+    group('Test ${databaseBuilder.key}', tags: 'olm', () {
+      late DatabaseApi database;
+      late int toDeviceQueueIndex;
+
+      test('Setup', () async {
+        database = await databaseBuilder.value();
+      });
+      test('transaction', () async {
+        var counter = 0;
+        await database.transaction(() async {
+          expect(counter++, 0);
+          await database.transaction(() async {
+            expect(counter++, 1);
+            await Future.delayed(Duration(milliseconds: 50));
+            expect(counter++, 2);
+          });
+          expect(counter++, 3);
+        });
+      });
+      test('insertIntoToDeviceQueue', () async {
+        toDeviceQueueIndex = await database.insertIntoToDeviceQueue(
+          'm.test',
+          'txnId',
+          '{"foo":"bar"}',
+        );
+      });
+      test('getToDeviceEventQueue', () async {
+        final toDeviceQueue = await database.getToDeviceEventQueue();
+        expect(toDeviceQueue.first.type, 'm.test');
+      });
+      test('deleteFromToDeviceQueue', () async {
+        await database.deleteFromToDeviceQueue(toDeviceQueueIndex);
+        final toDeviceQueue = await database.getToDeviceEventQueue();
+        expect(toDeviceQueue.isEmpty, true);
+      });
+      test('storeFile and deleteFile', () async {
+        await database.storeFile(
+          Uri.parse('mxc://test'),
+          Uint8List.fromList([0]),
+          0,
+        );
+        final file = await database.getFile(Uri.parse('mxc://test'));
+        expect(file != null, database.supportsFileStoring);
+
+        final result = await database.deleteFile(Uri.parse('mxc://test'));
+        expect(result, database.supportsFileStoring);
+        if (result) {
+          final file = await database.getFile(Uri.parse('mxc://test'));
+          expect(file, null);
+        }
+      });
+      test('getFile', () async {
+        await database.getFile(Uri.parse('mxc://test'));
+      });
+      test('deleteOldFiles', () async {
+        await database.deleteOldFiles(1);
+        final file = await database.getFile(Uri.parse('mxc://test'));
+        expect(file == null, true);
+      });
+      test('storeRoomUpdate', () async {
+        final roomUpdate = JoinedRoomUpdate.fromJson({
+          'highlight_count': 0,
+          'notification_count': 0,
+          'limited_timeline': false,
+          'membership': Membership.join,
+        });
+        final client = Client(
+          'testclient',
+          database: await getMatrixSdkDatabase(),
+        );
+        await database.storeRoomUpdate('!testroom', roomUpdate, null, client);
+        final rooms = await database.getRoomList(client);
+        expect(rooms.single.id, '!testroom');
+      });
+      test('getSingleRoom', () async {
+        final room = await database.getSingleRoom(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+          '!testroom',
+        );
+        expect(room?.id, '!testroom');
+      });
+      test('storeLatestReceiptState', () async {
+        await database.storeLatestReceiptState(
+          '!testroom',
+          LatestReceiptState(
+            global: LatestReceiptStateForTimeline(
+              latestOwnReceipt: LatestReceiptStateData(
+                '\$1234',
+                DateTime.now().millisecondsSinceEpoch,
+              ),
+              ownPrivate: null,
+              ownPublic: null,
+              otherUsers: {},
+            ),
+          ),
+        );
+        final room = await database.getSingleRoom(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+          '!testroom',
+        );
+        expect(room?.id, '!testroom');
+        expect(room!.receiptState.global.latestOwnReceipt!.eventId, '\$1234');
+        final rooms = await database.getRoomList(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+        );
+        expect(rooms.single.id, '!testroom');
+        expect(
+          rooms.single.receiptState.global.latestOwnReceipt!.eventId,
+          '\$1234',
+        );
+      });
+      test('getRoomList', () async {
+        final list = await database.getRoomList(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+        );
+        expect(list.single.id, '!testroom');
+      });
+      test('setRoomPrevBatch', () async {
+        final client = Client(
+          'testclient',
+          database: await getMatrixSdkDatabase(),
+        );
+        await database.setRoomPrevBatch('1234', '!testroom', client);
+        final rooms = await database.getRoomList(client);
+        expect(rooms.single.prev_batch, '1234');
+      });
+      test('forgetRoom', () async {
+        await database.forgetRoom('!testroom');
+        final rooms = await database.getRoomList(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+        );
+        expect(rooms.isEmpty, true);
+      });
+      test('getClient', () async {
+        await database.getClient('name');
+      });
+      test('insertClient', () async {
+        final now = DateTime.now();
+        await database.insertClient(
+          'name',
+          'homeserverUrl',
+          'token',
+          now,
+          'refresh_token',
+          'userId',
+          'deviceId',
+          'deviceName',
+          'prevBatch',
+          'olmAccount',
+          'abcd1234',
+        );
+
+        final client = await database.getClient('name');
+        expect(client?['token'], 'token');
+        expect(
+          client?['token_expires_at'],
+          now.millisecondsSinceEpoch.toString(),
+        );
+      });
+      test('updateClient', () async {
+        await database.updateClient(
+          'homeserverUrl',
+          'token_different',
+          DateTime.now(),
+          'refresh_token',
+          'userId',
+          'deviceId',
+          'deviceName',
+          'prevBatch',
+          'olmAccount',
+          'abcd1234',
+        );
+        final client = await database.getClient('name');
+        expect(client?['token'], 'token_different');
+      });
+      test('updateClientKeys', () async {
+        await database.updateClientKeys('olmAccount2');
+        final client = await database.getClient('name');
+        expect(client?['olm_account'], 'olmAccount2');
+      });
+      test('storeSyncFilterId', () async {
+        await database.storeSyncFilterId('1234');
+        final client = await database.getClient('name');
+        expect(client?['sync_filter_id'], '1234');
+      });
+      test('getAccountData', () async {
+        await database.getAccountData();
+      });
+      test('storeAccountData', () async {
+        await database.storeAccountData('m.test', {'foo': 'bar'});
+        final events = await database.getAccountData();
+        expect(events.values.single.type, 'm.test');
+
+        await database.storeAccountData('m.abc+de', {'foo': 'bar'});
+        final events2 = await database.getAccountData();
+        expect(
+          events2.values.any((element) => element.type == 'm.abc+de'),
+          true,
+        );
+      });
+      test('Database can write and read 5MB data', () async {
+        final hugeDataObject = {'foo': createLargeString('A', 5 * 1000 * 1000)};
+
+        await database.storeAccountData('m.huge_data_test', hugeDataObject);
+
+        final events = await database.getAccountData();
+
+        expect(
+          events.values.any((data) => data.type == 'm.huge_data_test'),
+          true,
+        );
+      });
+      test('storeEventUpdate', () async {
+        await database.storeEventUpdate(
+          '!testroom:example.com',
+          MatrixEvent.fromJson({
+            'type': EventTypes.Message,
+            'content': {
+              'body': '* edit 3',
+              'msgtype': 'm.text',
+              'm.new_content': {'body': 'edit 3', 'msgtype': 'm.text'},
+              'm.relates_to': {
+                'event_id': '\$source',
+                'rel_type': RelationshipTypes.edit,
+              },
+            },
+            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+            'event_id': '\$event:example.com',
+            'sender': '@bob:example.org',
+          }),
+          EventUpdateType.timeline,
+          Client('testclient', database: await getMatrixSdkDatabase()),
+        );
+      });
+      test('storeEventUpdate (state)', () async {
+        const roomid = '!testrooma:example.com';
+        final client = Client(
+          'testclient',
+          database: await getMatrixSdkDatabase(),
+        );
+
+        await database.storeRoomUpdate(
+          roomid,
+          JoinedRoomUpdate(),
+          null,
+          client,
+        );
+
+        await database.storeRoomAccountData(
+          roomid,
+          BasicEvent(content: {'foo': 'bar'}, type: 'm.test'),
+        );
+
+        await database.storeEventUpdate(
+          roomid,
+          MatrixEvent.fromJson({
+            'type': EventTypes.RoomName,
+            'content': {'name': 'start'},
+            'event_id': '\$eventstart:example.com',
+            'sender': '@bob:example.org',
+            'state_key': '',
+            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+          }),
+          EventUpdateType.timeline,
+          client,
+        );
+
+        var room = await database.getSingleRoom(client, roomid);
+
+        expect(room, isNotNull);
+
+        expect(room?.name, 'start');
+
+        expect(room?.roomAccountData['m.test']?.content, {'foo': 'bar'});
+
+        await database.storeEventUpdate(
+          roomid,
+          MatrixEvent.fromJson({
+            'type': EventTypes.RoomName,
+            'content': {'name': 'update'},
+            'event_id': '\$eventupdate:example.com',
+            'sender': '@bob:example.org',
+            'state_key': '',
+            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+          }),
+          EventUpdateType.timeline,
+          client,
+        );
+
+        room = await database.getSingleRoom(client, roomid);
+
+        expect(room?.name, 'update');
+
+        await database.storeEventUpdate(
+          roomid,
+          MatrixEvent.fromJson({
+            'type': EventTypes.RoomName,
+            'content': {'name': 'update2'},
+            'event_id': '\$eventupdate2:example.com',
+            'sender': '@bob:example.org',
+            'state_key': '',
+            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+          }),
+          EventUpdateType.state,
+          client,
+        );
+
+        room = await database.getSingleRoom(client, roomid);
+
+        expect(room?.name, 'update2');
+
+        await database.storeEventUpdate(
+          roomid,
+          StrippedStateEvent.fromJson({
+            'type': EventTypes.RoomName,
+            'content': {'name': 'update3'},
+            'event_id': '\$eventupdate3:example.com',
+            'sender': '@bob:example.org',
+            'state_key': '',
+          }),
+          EventUpdateType.inviteState,
+          client,
+        );
+
+        room = await database.getSingleRoom(client, roomid);
+
+        expect(room?.name, 'update3');
+
+        await database.storeEventUpdate(
+          roomid,
+          MatrixEvent.fromJson({
+            'type': EventTypes.RoomName,
+            'content': {'name': 'notupdate'},
+            'event_id': '\$eventnotupdate:example.com',
+            'sender': '@bob:example.org',
+            'state_key': '',
+            'origin_server_ts': DateTime.now().millisecondsSinceEpoch,
+          }),
+          EventUpdateType.history,
+          client,
+        );
+
+        room = await database.getSingleRoom(client, roomid);
+
+        expect(room?.name, 'update3');
+      });
+      test('getEventById', () async {
+        final event = await database.getEventById(
+          '\$event:example.com',
+          Room(
+            id: '!testroom:example.com',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(event?.type, EventTypes.Message);
+      });
+      test('getEventList', () async {
+        final events = await database.getEventList(
+          Room(
+            id: '!testroom:example.com',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(events.single.type, EventTypes.Message);
+      });
+      test('getUser', () async {
+        final user = await database.getUser(
+          '@bob:example.org',
+          Room(
+            id: '!testroom:example.com',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(user, null);
+      });
+      test('getUsers', () async {
+        final users = await database.getUsers(
+          Room(
+            id: '!testroom:example.com',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(users.isEmpty, true);
+      });
+      test('removeEvent', () async {
+        await database.removeEvent(
+          '\$event:example.com',
+          '!testroom:example.com',
+        );
+        final event = await database.getEventById(
+          '\$event:example.com',
+          Room(
+            id: '!testroom:example.com',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(event, null);
+      });
+      test('getAllInboundGroupSessions', () async {
+        final result = await database.getAllInboundGroupSessions();
+        expect(result.isEmpty, true);
+      });
+      test('getInboundGroupSession', () async {
+        await database.getInboundGroupSession(
+          '!testroom:example.com',
+          'sessionId',
+        );
+      });
+      test('getInboundGroupSessionsToUpload', () async {
+        await database.getInboundGroupSessionsToUpload();
+      });
+      test('storeInboundGroupSession', () async {
+        await database.storeInboundGroupSession(
+          '!testroom:example.com',
+          'sessionId',
+          'pickle',
+          '{"foo":"bar"}',
+          '{}',
+          '{}',
+          'senderKey',
+          '{}',
+        );
+        final session = await database.getInboundGroupSession(
+          '!testroom:example.com',
+          'sessionId',
+        );
+        expect(jsonDecode(session!.content)['foo'], 'bar');
+      });
+      test('markInboundGroupSessionAsUploaded', () async {
+        await database.markInboundGroupSessionAsUploaded(
+          '!testroom:example.com',
+          'sessionId',
+        );
+      });
+      test('markInboundGroupSessionsAsNeedingUpload', () async {
+        await database.markInboundGroupSessionsAsNeedingUpload();
+      });
+      test('updateInboundGroupSessionAllowedAtIndex', () async {
+        await database.updateInboundGroupSessionAllowedAtIndex(
+          '{}',
+          '!testroom:example.com',
+          'sessionId',
+        );
+      });
+      test('updateInboundGroupSessionIndexes', () async {
+        await database.updateInboundGroupSessionIndexes(
+          '{}',
+          '!testroom:example.com',
+          'sessionId',
+        );
+      });
+      test('getSSSSCache', () async {
+        final cache = await database.getSSSSCache('type');
+        expect(cache, null);
+      });
+      test('storeSSSSCache', () async {
+        await database.storeSSSSCache('type', 'keyId', 'ciphertext', '{}');
+        final cache = (await database.getSSSSCache('type'))!;
+        expect(cache.type, 'type');
+        expect(cache.keyId, 'keyId');
+        expect(cache.ciphertext, 'ciphertext');
+        expect(cache.content, '{}');
+      });
+      test('getOlmSessions', () async {
+        final olm = await database.getOlmSessions('identityKey', 'userId');
+        expect(olm.isEmpty, true);
+      });
+      test('getAllOlmSessions', () async {
+        var sessions = await database.getAllOlmSessions();
+        expect(sessions.isEmpty, true);
+        await database.storeOlmSession('identityKey', 'sessionId', 'pickle', 0);
+        await database.storeOlmSession(
+          'identityKey',
+          'sessionId2',
+          'pickle',
+          0,
+        );
+        sessions = await database.getAllOlmSessions();
+        expect(sessions, {
+          'identityKey': {
+            'sessionId': {
+              'identity_key': 'identityKey',
+              'pickle': 'pickle',
+              'session_id': 'sessionId',
+              'last_received': 0,
+            },
+            'sessionId2': {
+              'identity_key': 'identityKey',
+              'pickle': 'pickle',
+              'session_id': 'sessionId2',
+              'last_received': 0,
+            },
+          },
+        });
+      });
+      test('getOlmSessionsForDevices', () async {
+        final olm = await database.getOlmSessionsForDevices([
+          'identityKeys',
+        ], 'userId');
+        expect(olm.isEmpty, true);
+      });
+      test('storeOlmSession', () async {
+        await database.storeOlmSession('identityKey', 'sessionId', 'pickle', 0);
+        final olm = await database.getOlmSessions('identityKey', 'userId');
+        expect(olm.isNotEmpty, true);
+      });
+      test('getOutboundGroupSession', () async {
+        final session = await database.getOutboundGroupSession(
+          '!testroom:example.com',
+          '@alice:example.com',
+        );
+        expect(session, null);
+      });
+      test('storeOutboundGroupSession', () async {
+        await database.storeOutboundGroupSession(
+          '!testroom:example.com',
+          'pickle',
+          '{}',
+          0,
+        );
+        final session = await database.getOutboundGroupSession(
+          '!testroom:example.com',
+          '@alice:example.com',
+        );
+        expect(session?.devices.isEmpty, true);
+      });
+      test('getLastSentMessageUserDeviceKey', () async {
+        final list = await database.getLastSentMessageUserDeviceKey(
+          'userId',
+          'deviceId',
+        );
+        expect(list.isEmpty, true);
+      });
+      test('getUnimportantRoomEventStatesForRoom', () async {
+        final events = await database.getUnimportantRoomEventStatesForRoom(
+          ['events'],
+          Room(
+            id: '!mep',
+            client: Client(
+              'testclient',
+              database: await getMatrixSdkDatabase(),
+            ),
+          ),
+        );
+        expect(events.isEmpty, true);
+      });
+      test('getUserDeviceKeys', () async {
+        await database.getUserDeviceKeys(
+          Client('testclient', database: await getMatrixSdkDatabase()),
+        );
+      });
+      test('storeUserCrossSigningKey', () async {
+        await database.storeUserCrossSigningKey(
+          '@alice:example.com',
+          'publicKey',
+          '{}',
+          false,
+          false,
+        );
+      });
+      test('setVerifiedUserCrossSigningKey', () async {
+        await database.setVerifiedUserCrossSigningKey(
+          true,
+          '@alice:example.com',
+          'publicKey',
+          trustOnFirstUseSince: DateTime(2000),
+        );
+      });
+      test('setBlockedUserCrossSigningKey', () async {
+        await database.setBlockedUserCrossSigningKey(
+          true,
+          '@alice:example.com',
+          'publicKey',
+        );
+      });
+      test('removeUserCrossSigningKey', () async {
+        await database.removeUserCrossSigningKey(
+          '@alice:example.com',
+          'publicKey',
+        );
+      });
+      test('storeUserDeviceKeysInfo', () async {
+        await database.storeUserDeviceKeysInfo('@alice:example.com', true);
+      });
+      test('storeUserDeviceKeysInfo', () async {
+        var cache = await database.getCustomCacheObject('test');
+        expect(cache, null);
+        await database.cacheCustomObject('test', {'foo': 'bar', 'num': 42});
+        cache = await database.getCustomCacheObject('test');
+        expect(cache!.content, {'foo': 'bar', 'num': 42});
+
+        await database.clearCache();
+        cache = await database.getCustomCacheObject('test');
+        expect(cache, null);
+      });
+      test('storeUserDeviceKey', () async {
+        await database.storeUserDeviceKey(
+          '@alice:example.com',
+          'deviceId',
+          '{}',
+          false,
+          false,
+          0,
+        );
+      });
+      test('setVerifiedUserDeviceKey', () async {
+        await database.setVerifiedUserDeviceKey(
+          true,
+          '@alice:example.com',
+          'deviceId',
+        );
+      });
+      test('setBlockedUserDeviceKey', () async {
+        await database.setBlockedUserDeviceKey(
+          true,
+          '@alice:example.com',
+          'deviceId',
+        );
+      });
+      test('getStorePresences', () async {
+        const userId = '@alice:example.com';
+        final presence = CachedPresence(
+          PresenceType.online,
+          100,
+          'test message',
+          true,
+          '@alice:example.com',
+        );
+        await database.storePresence(userId, presence);
+        final storedPresence = await database.getPresence(userId);
+        expect(presence.toJson(), storedPresence?.toJson());
+      });
+      test('storeUserProfile', () async {
+        final profile1 = await database.getUserProfile('@alice:example.com');
+        expect(profile1, null);
+
+        await database.storeUserProfile(
+          '@alice:example.com',
+          CachedProfileInformation.fromProfile(
+            ProfileInformation(
+              avatarUrl: Uri.parse('mxc://test'),
+              displayname: 'Alice M',
+            ),
+            outdated: false,
+            updated: DateTime.now(),
+          ),
+        );
+        final profile2 = await database.getUserProfile('@alice:example.com');
+        expect(profile2?.displayname, 'Alice M');
+        expect(profile2?.outdated, false);
+        await database.markUserProfileAsOutdated('@alice:example.com');
+
+        final profile3 = await database.getUserProfile('@alice:example.com');
+        expect(profile3?.displayname, 'Alice M');
+        expect(profile3?.outdated, true);
+      });
+
+      // Clearing up from here
+      test('clearSSSSCache', () async {
+        await database.clearSSSSCache();
+      });
+      test('clearCache', () async {
+        await database.clearCache();
+      });
+      test('clear', () async {
+        await database.clear();
+      });
+      test('Close', () async {
+        await database.close();
+      });
+      test('Delete', () async {
+        final database = await getMatrixSdkDatabase();
+        await database.storeAccountData('m.test.data', {'foo': 'bar'});
+        await database.delete();
+
+        // Check if previously stored data is gone:
+        final reopenedDatabase = await getMatrixSdkDatabase();
+        final dump = await reopenedDatabase.getAccountData();
+        expect(dump.isEmpty, true);
+      });
+    });
+  }
+}

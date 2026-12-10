@@ -220,6 +220,12 @@ dependency_overrides:
   flutter_vodozemac:
     path: third_party/flutter_vodozemac
   material_color_utilities: 0.13.0
+  # matrix-SDK (ExteraApp-fork) als lokale patch: `storeFile` (de mediacache
+  # na een upload) mag nooit een verzending breken — de map van
+  # getTemporaryDirectory() kan door Android gewist zijn. Zie
+  # third_party/matrix-dart-sdk, diff t.o.v. upstream @ 1bb1be69.
+  matrix:
+    path: third_party/matrix-dart-sdk
   record_linux: ^2.1.3
   unifiedpush_android: 3.4.1
   windows_file_picker: 2.0.2

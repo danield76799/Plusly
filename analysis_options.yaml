@@ -18,6 +18,8 @@ analyzer:
     package_names: ignore
     text_direction_code_point_in_literal: ignore
   exclude:
+    # Vendor-code (lokale matrix-SDK-patch) telt niet mee voor onze analyse.
+    - third_party/**
     - lib/generated_plugin_registrant.dart
     - lib/l10n/*.dart
     - build/**
