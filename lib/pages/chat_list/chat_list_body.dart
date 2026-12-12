@@ -26,7 +26,6 @@ import 'package:Pulsly/widgets/mini_audio_player.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'chat_list_header.dart';
-import 'package:Pulsly/pages/chat_list/stories_header.dart';
 
 class ChatListViewBody extends StatelessWidget {
   final ChatListController controller;
@@ -260,9 +259,6 @@ class ChatListViewBody extends StatelessWidget {
                       Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          StoriesHeader(
-                            filter: controller.searchController.text,
-                          ),
                           Stack(
                             alignment: Alignment.center,
                             children: [
@@ -398,17 +394,6 @@ class ChatListViewBody extends StatelessWidget {
                             if (!compact && isPinned && i == 0)
                               _ChatListSectionHeader(
                                 label: L10n.of(context).pinned,
-                              ),
-                            // Verhalenstrook ná de favorieten (vastgepind):
-                            // die blijven bovenaan staan.
-                            if (!controller.isSearchMode &&
-                                !isPinned &&
-                                (i == 0 || vorigeWasPinned))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: StoriesHeader(
-                                  filter: controller.searchController.text,
-                                ),
                               ),
                             if (!compact &&
                                 !isPinned &&
