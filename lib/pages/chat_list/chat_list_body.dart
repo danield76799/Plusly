@@ -26,6 +26,7 @@ import 'package:Pulsly/widgets/mini_audio_player.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'chat_list_header.dart';
+import 'package:Pulsly/pages/chat_list/stories_header.dart';
 
 class ChatListViewBody extends StatelessWidget {
   final ChatListController controller;
@@ -139,6 +140,12 @@ class ChatListViewBody extends StatelessWidget {
                         builder: (_) =>
                             const BridgeNetworkDiagnoseSheet(),
                       ),
+                    ),
+                  ),
+                if (!controller.isSearchMode)
+                  SliverToBoxAdapter(
+                    child: StoriesHeader(
+                      filter: controller.searchController.text,
                     ),
                   ),
                 SliverList(

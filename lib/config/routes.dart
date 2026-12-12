@@ -20,7 +20,10 @@ import 'package:Pulsly/pages/chat_search/chat_search_page.dart';
 import 'package:Pulsly/pages/chat_thread/thread.dart';
 import 'package:Pulsly/pages/chat_threads/chat_threads.dart';
 import 'package:Pulsly/pages/chat_widgets/chat_widgets.dart';
+import 'package:Pulsly/pages/add_story/add_story.dart';
 import 'package:Pulsly/pages/demo/demo_page.dart';
+import 'package:Pulsly/pages/settings_stories/settings_stories.dart';
+import 'package:Pulsly/pages/story/story_page.dart';
 import 'package:Pulsly/pages/device_settings/device_settings.dart';
 import 'package:Pulsly/pages/explore_rooms/explore_rooms.dart';
 import 'package:Pulsly/pages/intro/intro_page.dart';
@@ -88,6 +91,21 @@ abstract class AppRoutes {
       path: '/demo',
       pageBuilder: (context, state) =>
           defaultPageBuilder(context, state, const DemoPage()),
+    ),
+    GoRoute(
+      path: '/stories/create',
+      pageBuilder: (context, state) =>
+          defaultPageBuilder(context, state, const AddStoryPage()),
+    ),
+    GoRoute(
+      path: '/stories/:roomid',
+      pageBuilder: (context, state) =>
+          defaultPageBuilder(context, state, const StoryPage()),
+    ),
+    GoRoute(
+      path: '/settings/stories',
+      pageBuilder: (context, state) =>
+          defaultPageBuilder(context, state, const SettingsStories()),
     ),
     GoRoute(
       path: '/home',

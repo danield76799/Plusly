@@ -349,6 +349,17 @@ class SettingsView extends StatelessWidget {
                             ),
                             onTap: () => check_updates.checkForUpdates(context),
                           ),
+                          ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: theme.colorScheme.tertiary,
+                              child: Icon(
+                                Icons.auto_awesome_motion,
+                                color: theme.colorScheme.onTertiary,
+                              ),
+                            ),
+                            title: Text(L10n.of(context).whoCanSeeMyStories),
+                            onTap: () => context.go('/settings/stories'),
+                          ),
                         ],
                       ),
                     ),

@@ -64,6 +64,9 @@ class Matrix extends StatefulWidget {
 }
 
 class MatrixState extends State<Matrix> with WidgetsBindingObserver {
+  /// Te versturen inhoud via de share-flow (bijv. een verhaal doorsturen vanuit
+  /// de viewer). Wordt door de kamerlijst opgepikt en verzonden.
+  Map<String, dynamic>? shareContent;
   int _activeClient = -1;
   String? activeBundle;
 

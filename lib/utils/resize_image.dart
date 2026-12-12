@@ -1,8 +1,13 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:cross_file/cross_file.dart';
 import 'package:image/image.dart' as img;
 import 'package:matrix/matrix.dart';
 import 'package:mime/mime.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_compress/video_compress.dart';
+
+import 'package:Pulsly/utils/platform_infos.dart';
 
 /// Helper class to resize images before upload
 class ImageResizer {
@@ -82,5 +87,51 @@ class ImageResizer {
       // If resize fails, return null to let caller handle it
       return null;
     }
+  }
+}
+
+/// Video-hulpjes voor de verhaal- en verzendstromen (uit FluffyChat
+/// overgenomen): comprimeer de video en maak er een thumb bij.
+extension MatrixFileVideoExtension on MatrixFile {
+  Future<MatrixVideoFile> resizeVideo() async {
+    final tmpDir = await getTemporaryDirectory();
+    final tmpFile = File('${tmpDir.path}/$name');
+    MediaInfo? mediaInfo;
+    await tmpFile.writeAsBytes(bytes);
+    try {
+      // Gooit bijv. een fout op Android SDK < 18; dan valt de originele
+      // video terug.
+      mediaInfo = await VideoCompress.compressVideo(tmpFile.path);
+    } catch (e, s) {
+      Logs().w('Video comprimeren mislukt', e, s);
+    }
+    return MatrixVideoFile(
+      bytes: (await mediaInfo?.file?.readAsBytes()) ?? bytes,
+      name: name,
+      mimeType: mimeType,
+      width: mediaInfo?.width,
+      height: mediaInfo?.height,
+      duration: mediaInfo?.duration?.round(),
+    );
+  }
+
+  Future<MatrixImageFile?> getVideoThumbnail() async {
+    if (!PlatformInfos.isMobile) return null;
+    final tmpDir = await getTemporaryDirectory();
+    final tmpFile = File('${tmpDir.path}/$name');
+    if (await tmpFile.exists() == false) {
+      await tmpFile.writeAsBytes(bytes);
+    }
+    try {
+      final thumb = await VideoCompress.getByteThumbnail(tmpFile.path);
+      if (thumb == null) return null;
+      return MatrixImageFile(
+        bytes: thumb,
+        name: name,
+      );
+    } catch (e, s) {
+      Logs().w('Video-thumbnail maken mislukt', e, s);
+    }
+    return null;
   }
 }
