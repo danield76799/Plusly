@@ -107,22 +107,56 @@ class StoriesHeader extends StatelessWidget {
       ?ownStoryRoom,
       ...client.storiesRooms..remove(ownStoryRoom),
     ];
+    String nameOf(Room room) => room
+        .unsafeGetUserFromMemoryOrFallback(room.creatorId ?? 'Unknown')
+        .calcDisplayname();
+    final visible = stories
+        .where(
+          (room) => nameOf(room).toLowerCase().contains(filter.toLowerCase()),
+        )
+        .toList();
+    if (visible.isEmpty) {
+      // Nooit een lege band: bij zoeken zonder resultaat verbergen we de
+      // strook; zonder verhalen tonen we één compacte plaatsen-tegel zodat
+      // het eerste verhaal altijd bereikbaar blijft.
+      if (filter.isNotEmpty || ownStoryRoom != null) {
+        return const SizedBox.shrink();
+      }
+      final meId = client.userID;
+      return SizedBox(
+        height: 96,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: _StoryButton(
+              profile: Profile(
+                displayName: meId?.localpart ?? '',
+                avatarUrl: null,
+                userId: meId?.toString() ?? '',
+              ),
+              heroTag: 'stories_new',
+              hasPosts: false,
+              showEditFab: true,
+              onPressed: () => _addToStoryAction(context),
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: 96,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         scrollDirection: Axis.horizontal,
-        itemCount: stories.length,
+        itemCount: visible.length,
         itemBuilder: (context, i) {
-          final room = stories[i];
+          final room = visible[i];
           final creator = room
               .unsafeGetUserFromMemoryOrFallback(room.creatorId ?? 'Unknown');
           final userId = room.creatorId;
           final displayname = creator.calcDisplayname();
           final avatarUrl = creator.avatarUrl;
-          if (!displayname.toLowerCase().contains(filter.toLowerCase())) {
-            return const SizedBox.shrink();
-          }
           return _StoryButton(
             profile: Profile(
               displayName: displayname,
