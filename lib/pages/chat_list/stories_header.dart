@@ -23,7 +23,7 @@ class StoriesHeader extends StatelessWidget {
   const StoriesHeader({required this.filter, super.key});
 
   void _addToStoryAction(BuildContext context) =>
-      context.go('/stories/create');
+      context.push('/stories/create');
 
   void _goToStoryAction(BuildContext context, String roomId) async {
     final room = Matrix.of(context).client.getRoomById(roomId);
@@ -35,7 +35,7 @@ class StoriesHeader extends StatelessWidget {
       );
       if (result.error != null) return;
     }
-    context.go('/stories/$roomId');
+    context.push('/stories/$roomId');
   }
 
   void _contextualActions(BuildContext context, Room room) async {

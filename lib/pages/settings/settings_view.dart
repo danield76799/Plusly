@@ -358,7 +358,7 @@ class SettingsView extends StatelessWidget {
                               ),
                             ),
                             title: Text(L10n.of(context).whoCanSeeMyStories),
-                            onTap: () => context.go('/settings/stories'),
+                            onTap: () => context.push('/settings/stories'),
                           ),
                         ],
                       ),

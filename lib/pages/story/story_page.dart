@@ -231,7 +231,7 @@ class StoryPageController extends State<StoryPage> {
   void skip() {
     if (index + 1 >= max) {
       if (isOwnStory) {
-        context.go('/stories/create');
+        context.push('/stories/create');
       } else {
         context.go('/rooms');
       }
@@ -286,28 +286,41 @@ class StoryPageController extends State<StoryPage> {
     final event = currentEvent;
     if (event == null) return;
     _modalOpened = true;
-    if (await showOkCancelAlertDialog(
-          context: context,
-          title: L10n.of(context).deleteMessage,
-          message: L10n.of(context).areYouSure,
-          okLabel: L10n.of(context).yes,
-          cancelLabel: L10n.of(context).cancel,
-        ) !=
-        OkCancelResult.ok) {
-      return;
-    }
-    await showFutureLoadingDialog(
-      context: context,
-      future: event.redactEvent,
-    );
-    setState(() {
-      events.remove(event);
+    try {
+      if (await showOkCancelAlertDialog(
+            context: context,
+            title: L10n.of(context).deleteMessage,
+            message: L10n.of(context).areYouSure,
+            okLabel: L10n.of(context).yes,
+            cancelLabel: L10n.of(context).cancel,
+          ) !=
+          OkCancelResult.ok) {
+        return;
+      }
+      final result = await showFutureLoadingDialog(
+        context: context,
+        future: event.redactEvent,
+      );
+      if (result.error != null) {
+        Logs().e('Verhaal verwijderen mislukt', result.error);
+        return;
+      }
+      setState(() {
+        events.remove(event);
+        // Voorkom een index buiten de lijst (verhaal was het laatste).
+        index = events.isEmpty ? 0 : events.length - 1;
+      });
+      // Kijker sluiten wanneer er niets meer over is.
+      if (events.isEmpty && mounted) context.pop();
+    } finally {
+      // Altijd ontgrendelen: anders werkt er nergens meer iets.
       _modalOpened = false;
-    });
+    }
   }
 
   void _report() async {
     _modalOpened = true;
+    try {
     final event = currentEvent;
     if (event == null) return;
     final score = await showModalActionPopup<int>(
@@ -347,11 +360,13 @@ class StoryPageController extends State<StoryPage> {
             data: {'score': score, 'reason': reason},
           ),
     );
-    _modalOpened = false;
     if (result.error != null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(L10n.of(context).contentHasBeenReported)),
     );
+    } finally {
+      _modalOpened = false;
+    }
   }
 
   Future<MatrixFile> downloadAndDecryptAttachment(
@@ -497,7 +512,8 @@ class StoryPageController extends State<StoryPage> {
               .startDirectChat(),
         );
         if (roomIdResult.error != null) return;
-        context.go('/rooms/${roomIdResult.result!}');
+        // De kijker vervangen door de chat: terug gaat dan naar de lijst.
+        context.pushReplacement('/rooms/${roomIdResult.result!}');
         break;
     }
   }
