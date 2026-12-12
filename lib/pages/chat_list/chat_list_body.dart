@@ -142,12 +142,6 @@ class ChatListViewBody extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (!controller.isSearchMode)
-                  SliverToBoxAdapter(
-                    child: StoriesHeader(
-                      filter: controller.searchController.text,
-                    ),
-                  ),
                 SliverList(
                   delegate: SliverChildListDelegate([
                     if (controller.isSearchMode) ...[
@@ -266,6 +260,9 @@ class ChatListViewBody extends StatelessWidget {
                       Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          StoriesHeader(
+                            filter: controller.searchController.text,
+                          ),
                           Stack(
                             alignment: Alignment.center,
                             children: [
@@ -401,6 +398,17 @@ class ChatListViewBody extends StatelessWidget {
                             if (!compact && isPinned && i == 0)
                               _ChatListSectionHeader(
                                 label: L10n.of(context).pinned,
+                              ),
+                            // Verhalenstrook ná de favorieten (vastgepind):
+                            // die blijven bovenaan staan.
+                            if (!controller.isSearchMode &&
+                                !isPinned &&
+                                (i == 0 || vorigeWasPinned))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: StoriesHeader(
+                                  filter: controller.searchController.text,
+                                ),
                               ),
                             if (!compact &&
                                 !isPinned &&

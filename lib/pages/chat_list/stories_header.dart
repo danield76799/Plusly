@@ -117,31 +117,20 @@ class StoriesHeader extends StatelessWidget {
         .toList();
     if (visible.isEmpty) {
       // Nooit een lege band: bij zoeken zonder resultaat verbergen we de
-      // strook; zonder verhalen tonen we één compacte plaatsen-tegel zodat
-      // het eerste verhaal altijd bereikbaar blijft.
+      // strook. Zonder verhalen één slanke rij — het eerste verhaal blijft
+      // bereikbaar, maar de strook is niet prominent in beeld.
       if (filter.isNotEmpty || ownStoryRoom != null) {
         return const SizedBox.shrink();
       }
-      final meId = client.userID;
-      return SizedBox(
-        height: 96,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: _StoryButton(
-              profile: Profile(
-                displayName: meId?.localpart ?? '',
-                avatarUrl: null,
-                userId: meId?.toString() ?? '',
-              ),
-              heroTag: 'stories_new',
-              hasPosts: false,
-              showEditFab: true,
-              onPressed: () => _addToStoryAction(context),
-            ),
-          ),
+      return ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        leading: const CircleAvatar(
+          radius: 16,
+          child: Icon(Icons.add, size: 18),
         ),
+        title: Text(L10n.of(context).addToStory),
+        onTap: () => _addToStoryAction(context),
       );
     }
     return SizedBox(
