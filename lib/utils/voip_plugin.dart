@@ -7,8 +7,13 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc_impl;
+import 'dart:ui';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
 import 'package:webrtc_interface/webrtc_interface.dart' hide Navigator;
+
+import 'package:Pulsly/generated/l10n/l10n.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
@@ -282,36 +287,78 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
 
   @override
   Future<void> handleGroupCallEnded(GroupCallSession groupCall) async {
-    // TODO: implement handleGroupCallEnded
+    // Een beëindigd groepsgesprek vraagt geen melding: deelnemers zien het
+    // einde in de kamer. (Bewust leeg, niet langer een open TODO.)
   }
 
   @override
   Future<void> handleNewGroupCall(GroupCallSession groupCall) async {
-    // TODO: implement handleNewGroupCall
+    // Een groepsgesprek is gestart in een kamer: meld het zoals WhatsApp dat
+    // doet bij een groepsgesprek.
+    final l10n = await lookupL10n(PlatformDispatcher.instance.locale);
+    await _toonCallMelding(
+      titel: l10n.groupCallStarted,
+      body: groupCall.room.getLocalizedDisplayname(),
+    );
   }
 
   @override
-  // TODO: implement canHandleNewCall
+  // Alleen één gesprek tegelijk: anders mag de SDK een nieuwe niet starten.
   bool get canHandleNewCall =>
       voip.currentCID == null && voip.currentGroupCID == null;
 
   @override
   Future<void> handleMissedCall(CallSession session) async {
-    // TODO: implement handleMissedCall
+    // WhatsApp-pariteit: een gemiste oproep verschijnt als melding, ook als de
+    // app op de achtergrond staat. (De héle familie — FluffyChat incluis —
+    // laat dit als TODO leeg; hier is het echt ingevuld.)
+    final l10n = await lookupL10n(PlatformDispatcher.instance.locale);
+    await _toonCallMelding(
+      titel: l10n.missedCall,
+      body: session.room.getLocalizedDisplayname(),
+    );
   }
 
   @override
-  // TODO: implement keyProvider
+  // Per-call encryptiesleutels (insertable streams) worden niet gebruikt: de
+  // transportversleuteling loopt via de Matrix-sessie.
   EncryptionKeyProvider? get keyProvider => null;
 
   @override
   Future<void> registerListeners(CallSession session) async {
-    // TODO: implement registerListeners
     if (!session.callHasEnded) {
       currentCallSession = session;
       overlayMinimised = false;
     }
     Logs().w("call register listeners ${session.direction.name}");
-    // throw UnimplementedError();
+  }
+
+  /// Lokale melding voor gespreksgebeurtenissen (gemist, groepsgesprek).
+  Future<void> _toonCallMelding({required String titel, String? body}) async {
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      await plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('notifications_icon'),
+          iOS: DarwinInitializationSettings(),
+        ),
+      );
+      await plugin.show(
+        id: titel.hashCode & 0x7fffffff,
+        title: titel,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'plusly_calls',
+            'Calls',
+            importance: Importance.high,
+            priority: Priority.max,
+          ),
+          iOS: DarwinNotificationDetails(sound: 'notification.caf'),
+        ),
+      );
+    } catch (e) {
+      Logs().w('Call-melding tonen mislukt', e);
+    }
   }
 }
