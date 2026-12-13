@@ -8,6 +8,7 @@ import 'package:matrix/matrix.dart';
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/report_content.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
 import 'package:Pulsly/services/favorites_service.dart';
 import 'package:Pulsly/pages/download_manager/download_manager.dart';
@@ -689,6 +690,21 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                             ),
                             const ListDivider(),
                           ],
+                          _buildMenuItem(
+                            event: event,
+                            icon: Icons.outlined_flag,
+                            label: L10n.of(context).reportMessage,
+                            onPressed: () {
+                              final ctx = controller.context;
+                              controller.closeMessageMenu();
+                              showReportFlow(
+                                ctx,
+                                roomId: event.room.id,
+                                eventId: event.eventId,
+                              );
+                            },
+                          ),
+                          const ListDivider(),
                           if (event.redacted) ...[
                             _buildMenuItem(
                               event: event,

@@ -7,6 +7,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/report_content.dart';
 import 'package:Pulsly/pages/chat_list/chat_list_item.dart';
 import 'package:Pulsly/pages/profile/profile.dart';
 import 'package:Pulsly/utils/date_time_extension.dart';
@@ -363,6 +364,47 @@ class ProfileView extends StatelessWidget {
                                           controller.onCallTap();
                                         },
                                       ),
+                                    _buildActionButton(
+                                      context: context,
+                                      icon: Icons.outlined_flag,
+                                      label: L10n.of(context).reportUser,
+                                      onPressed: () {
+                                        final ctx = controller.context;
+                                        String? roomId;
+                                        String? eventId;
+                                        for (final room in client.rooms) {
+                                          final member = room.getState(
+                                            EventTypes.RoomMember,
+                                            profile.userId,
+                                          );
+                                          // De SDK bewaart hier soms een
+                                          // ingekort event zonder id; alleen
+                                          // een volledig Event heeft een
+                                          // eventId om te rapporteren.
+                                          if (member is Event) {
+                                            roomId = room.id;
+                                            eventId = member.eventId;
+                                            break;
+                                          }
+                                        }
+                                        if (roomId == null || eventId == null) {
+                                          ScaffoldMessenger.of(ctx).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                L10n.of(ctx).nothingFound,
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        showReportFlow(
+                                          ctx,
+                                          roomId: roomId,
+                                          eventId: eventId,
+                                          title: L10n.of(ctx).reportUser,
+                                        );
+                                      },
+                                    ),
                                     _buildActionButton(
                                       context: context,
                                       icon: Icons.block,
