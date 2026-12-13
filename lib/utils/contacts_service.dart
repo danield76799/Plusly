@@ -69,6 +69,17 @@ class ContactsService {
     }
   }
 
+  /// Of de contacttoestemming nu verleend is (zonder opnieuw te vragen).
+  static Future<bool> hasPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return (await Permission.contacts.status).isGranted;
+    } catch (e) {
+      debugPrint('ContactsService: toestand mislukt: $e');
+      return false;
+    }
+  }
+
   /// Bewaart een contact in het telefoonboek van het toestel.
   ///
   /// Geeft true terug als het contact is opgeslagen.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/contacts_service.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// WhatsApp-achtige contactkiezer: zoek in je eigen telefoonboek en
 /// kies wie je wilt delen.
@@ -18,6 +19,7 @@ class ContactPickerScreen extends StatefulWidget {
 class _ContactPickerScreenState extends State<ContactPickerScreen> {
   List<DeviceContact> _contacten = const [];
   bool _bezig = true;
+  bool _toestemmingGeweigerd = false;
   String _zoekterm = '';
 
   @override
@@ -28,9 +30,11 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
 
   Future<void> _laad() async {
     final contacten = await ContactsService.loadContacts();
+    final toegestaan = await ContactsService.hasPermission();
     if (!mounted) return;
     setState(() {
       _contacten = contacten;
+      _toestemmingGeweigerd = !toegestaan;
       _bezig = false;
     });
   }
@@ -76,10 +80,24 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        l10n.contactsEmpty,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _toestemmingGeweigerd
+                                ? l10n.contactenToestemmingGeweigerd
+                                : l10n.contactsEmpty,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          if (_toestemmingGeweigerd) ...[
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: openAppSettings,
+                              child: Text(l10n.contactenInstellingenOpenen),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   )

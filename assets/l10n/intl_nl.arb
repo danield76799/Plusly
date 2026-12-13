@@ -4264,5 +4264,7 @@
   "demoNotice": "Je bekijkt een demo. Berichten worden niet verzonden.",
   "demoChatNotice": "Demo-modus: berichten blijven op dit toestel.",
   "missedCall": "Gemiste oproep",
-  "groupCallStarted": "Groepsgesprek gestart"
+  "groupCallStarted": "Groepsgesprek gestart",
+  "contactenToestemmingGeweigerd": "Contacten lezen is geweigerd. Sta het toe in de instellingen van je telefoon.",
+  "contactenInstellingenOpenen": "Open instellingen"
 }

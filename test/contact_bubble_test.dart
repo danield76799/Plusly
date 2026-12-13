@@ -139,7 +139,7 @@ void main() {
   group('de verzonden inhoud', () {
     test('heeft de vorm die andere Matrix-clients lezen', () {
       final code = File(
-        'lib/pages/chat/send_contact_dialog.dart',
+        'lib/utils/contact_inhoud.dart',
       ).readAsStringSync();
       expect(
         code.contains("'msgtype': contactMessageType"),

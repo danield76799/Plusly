@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
-import 'package:Pulsly/pages/chat/events/contact_bubble.dart';
+import 'package:Pulsly/utils/contact_inhoud.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
 
@@ -87,28 +87,27 @@ class SendContactDialogState extends State<SendContactDialog> {
       _fout = null;
     });
 
-    final contact = <String, dynamic>{
-      'display_name': naam,
-      if (_matrixIdController.text.trim().isNotEmpty)
-        'matrix_id': _matrixIdController.text.trim(),
-      if (_telefoonController.text.trim().isNotEmpty)
-        'phone': _telefoonController.text.trim(),
-      if (_emailController.text.trim().isNotEmpty)
-        'email': _emailController.text.trim(),
-    };
-
-    await showFutureLoadingDialog(
+    final resultaat = await showFutureLoadingDialog(
       context: context,
       future: () => widget.room.sendEvent(
-        {
-          'msgtype': contactMessageType,
-          'body': naam,
-          'm.contact': contact,
-        },
+        bouwContactInhoud(
+          naam: naam,
+          matrixId: _matrixIdController.text,
+          telefoon: _telefoonController.text,
+          email: _emailController.text,
+        ),
         type: EventTypes.Message,
       ),
     );
     if (!mounted) return;
+    if (resultaat.error != null) {
+      // Niet stil sluiten: de gebruiker moet zien dat het mislukt is.
+      setState(() {
+        _isSending = false;
+        _fout = L10n.of(context).couldNotBeSent;
+      });
+      return;
+    }
     Navigator.of(context, rootNavigator: false).pop();
   }
 
