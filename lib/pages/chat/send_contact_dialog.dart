@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/bridge_utils.dart';
 import 'package:Pulsly/utils/contact_inhoud.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
@@ -87,17 +90,44 @@ class SendContactDialogState extends State<SendContactDialog> {
       _fout = null;
     });
 
+    // Bruggen (WhatsApp, Telegram) kunnen `m.contact` niet omzetten: het
+    // bericht strandt dan ("unsupported message type m.contact"). Voor
+    // gebrugde kamers sturen we daarom een vCard-bestand — dát zet de brug
+    // wél om naar een contactkaart. Echte Matrix-kamers houden het rijke
+    // m.contact-bericht.
+    final gebrugd = getBridgeType(widget.room) != null;
     final resultaat = await showFutureLoadingDialog(
       context: context,
-      future: () => widget.room.sendEvent(
-        bouwContactInhoud(
-          naam: naam,
-          matrixId: _matrixIdController.text,
-          telefoon: _telefoonController.text,
-          email: _emailController.text,
-        ),
-        type: EventTypes.Message,
-      ),
+      future: () async {
+        if (gebrugd) {
+          await widget.room.sendFileEvent(
+            MatrixFile(
+              bytes: Uint8List.fromList(
+                utf8.encode(
+                  bouwVcard(
+                    naam: naam,
+                    matrixId: _matrixIdController.text,
+                    telefoon: _telefoonController.text,
+                    email: _emailController.text,
+                  ),
+                ),
+              ),
+              name: vcardBestandsnaam(naam),
+              mimeType: 'text/vcard',
+            ),
+          );
+        } else {
+          await widget.room.sendEvent(
+            bouwContactInhoud(
+              naam: naam,
+              matrixId: _matrixIdController.text,
+              telefoon: _telefoonController.text,
+              email: _emailController.text,
+            ),
+            type: EventTypes.Message,
+          );
+        }
+      },
     );
     if (!mounted) return;
     if (resultaat.error != null) {
