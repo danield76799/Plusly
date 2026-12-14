@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart';
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/app_emojis.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
+import 'package:Pulsly/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import '../../config/themes.dart';
 
 class ReactionsPicker extends StatelessWidget {
@@ -94,6 +95,20 @@ class ReactionsPicker extends StatelessWidget {
                   ),
                   onTap: () =>
                       controller.pickEmojiReactionAction(allReactionEvents),
+                  onLongPress: () async {
+                    // Vrije tekst-reactie (WhatsApp-stijl): de gebruiker typt
+                    // een woord of korte zin als reactietoets.
+                    final tekst = await showTextInputDialog(
+                      context: context,
+                      title: 'Vrije reactie',
+                      hintText: 'Bijv. oké, grappig, bel me…',
+                      okLabel: 'Reageer',
+                      cancelLabel: 'Annuleer',
+                    );
+                    if (tekst != null && tekst.trim().isNotEmpty) {
+                      controller.sendEmojiAction(tekst.trim());
+                    }
+                  },
                 ),
               ],
             );

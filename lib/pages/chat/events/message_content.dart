@@ -372,10 +372,10 @@ class MessageContent extends StatelessWidget {
                 fontSize: fontSize,
               );
             }
-            final bigEmotes =
-                event.onlyEmotes &&
-                event.numberEmotes > 0 &&
-                event.numberEmotes <= 3;
+            // WhatsApp-stijl: een bericht dat ALLEEN uit emoji's bestaat
+            // (ongeacht hoeveel) wordt groot getoond. De SDK telt emotes
+            // al; de bovengrens van 3 liet "🎉🎉🎉🎉" klein — die weg.
+            final bigEmotes = event.onlyEmotes && event.numberEmotes > 0;
             final messageText = event.calcLocalizedBodyFallback(
               MatrixLocals(L10n.of(context)),
               hideReply: true,

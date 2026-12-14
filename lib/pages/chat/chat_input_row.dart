@@ -293,7 +293,25 @@ class ChatInputRow extends StatelessWidget {
                                         minWidth: 38,
                                         minHeight: 44,
                                       ),
-                                      prefixIcon: Row(
+                                      // WhatsApp-volgorde: emoji LINKS,
+                                      // attachment (paperclip) RECHTS.
+                                      prefixIcon: SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: IconButton(
+                                          tooltip: L10n.of(context).emojis,
+                                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                          iconSize: 22,
+                                          padding: EdgeInsets.zero,
+                                          icon: Icon(
+                                            controller.showEmojiPicker
+                                                ? Icons.emoji_emotions
+                                                : Icons.emoji_emotions_outlined,
+                                          ),
+                                          onPressed: controller.emojiPickerAction,
+                                        ),
+                                      ),
+                                      suffixIcon: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
@@ -304,32 +322,16 @@ class ChatInputRow extends StatelessWidget {
                                             icon: const Icon(Icons.attach_file),
                                             onPressed: () => _showAttachmentGrid(context, controller),
                                           ),
-                                          SizedBox(
-                                            width: 44,
-                                            height: 44,
-                                            child: IconButton(
-                                              tooltip: L10n.of(context).emojis,
-                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                              iconSize: 22,
-                                              padding: EdgeInsets.zero,
-                                              icon: Icon(
-                                                controller.showEmojiPicker
-                                                    ? Icons.emoji_emotions
-                                                    : Icons.emoji_emotions_outlined,
-                                              ),
-                                              onPressed: controller.emojiPickerAction,
-                                            ),
+                                          IconButton(
+                                            tooltip: L10n.of(context).openCamera,
+                                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                            iconSize: 22,
+                                            padding: EdgeInsets.zero,
+                                            icon: const Icon(Icons.camera_alt_outlined),
+                                            onPressed: () => controller
+                                                .onAddPopupMenuButtonSelected('camera'),
                                           ),
                                         ],
-                                      ),
-                                      suffixIcon: IconButton(
-                                        tooltip: L10n.of(context).openCamera,
-                                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                        iconSize: 22,
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(Icons.camera_alt_outlined),
-                                        onPressed: () => controller
-                                            .onAddPopupMenuButtonSelected('camera'),
                                       ),
                                     ),
                                     onChanged: controller.onInputBarChanged,
