@@ -30,7 +30,6 @@ This part is useful, if you want to implement your own translation back-end.
 Although `engine` and `sourceLanguage` parameters aren't configurable yet, this may change in future.
 
 #### Path params
-- **engine**. `ecs.extera.xyz` back-end does not support this anymore, but available engines were: `google`, `deepl` and `neural` (translations using LLMs).
 - **sourceLanguage**. Translation source language. Client app always passes `auto`.
 - **targetLanguage**. Translation target language. This can't be `auto`.
 

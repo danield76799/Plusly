@@ -3553,7 +3553,7 @@
   "advancedConfigurations": "Configurazioni avanzate",
   "aiAutoFallbackInfo": "Fallback automatico: Groq - Cerebras - Ollama. Se il provider scelto fallisce, si usa automaticamente il successivo.",
   "allSenders": "Tutti i mittenti",
-  "appIntro": "Benvenuto in Plusly, un fork di FluffyChat ed ExteraNext migliorato per un'esperienza Matrix piu fluida. Un'app di chat decentralizzata per [matrix]. Maggiori informazioni su https://matrix.org/",
+  "appIntro": "Benvenuto in Plusly, un fork di FluffyChat migliorato per un'esperienza Matrix piu fluida. Un'app di chat decentralizzata per [matrix]. Maggiori informazioni su https://matrix.org/",
   "approve": "Approva",
   "audioMessage": "Messaggio audio",
   "autoLoadMedia": "Anteprima media",

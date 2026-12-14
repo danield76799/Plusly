@@ -8,7 +8,7 @@ String getDownloadsDirectory() {
   } else if (PlatformInfos.isLinux) {
     return "${Platform.environment['HOME']}/Downloads/Plusly";
   } else if (PlatformInfos.isWindows) {
-    return "${Platform.environment['USERPROFILE']}\\Downloads\\Extera";
+    return "${Platform.environment['USERPROFILE']}\\Downloads\\Plusly";
   }
 
   return "";
