@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:Pulsly/config/themes.dart';
+import 'package:Pulsly/utils/date_time_extension.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat_search/chat_search_files_tab.dart';
 import 'package:Pulsly/pages/chat_search/chat_search_images_tab.dart';
@@ -67,6 +68,20 @@ class ChatSearchView extends StatelessWidget {
                         borderSide: BorderSide.none,
                         borderRadius: BorderRadius.circular(99),
                       ),
+                      suffixIcon: controller.searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear),
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).clearButtonTooltip,
+                              onPressed: () {
+                                controller.searchController.clear();
+                                if (controller.tabController.index == 0) {
+                                  controller.restartSearch();
+                                }
+                              },
+                            ),
                       hintStyle: TextStyle(
                         color: theme.colorScheme.onSecondaryContainer,
                         fontWeight: FontWeight.normal,
@@ -96,7 +111,7 @@ class ChatSearchView extends StatelessWidget {
                         const SizedBox(width: 8),
                         _FilterChip(
                           label: controller.filterFromDate != null
-                              ? 'From: ${_formatDate(controller.filterFromDate!)}'
+                              ? 'From: ${_formatDate(context, controller.filterFromDate!)}'
                               : 'From date',
                           icon: Icons.calendar_today_outlined,
                           onPressed: () => _showDatePicker(
@@ -114,7 +129,7 @@ class ChatSearchView extends StatelessWidget {
                         const SizedBox(width: 8),
                         _FilterChip(
                           label: controller.filterToDate != null
-                              ? 'To: ${_formatDate(controller.filterToDate!)}'
+                              ? 'To: ${_formatDate(context, controller.filterToDate!)}'
                               : 'To date',
                           icon: Icons.calendar_today_outlined,
                           onPressed: () => _showDatePicker(
@@ -189,7 +204,8 @@ class ChatSearchView extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
+  String _formatDate(BuildContext context, DateTime d) =>
+      d.localizedDate(context);
 
   Future<void> _showSenderPicker(
     BuildContext context,

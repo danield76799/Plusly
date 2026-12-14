@@ -4267,5 +4267,7 @@
   "missedCall": "Missed call",
   "groupCallStarted": "Group call started",
   "contactenToestemmingGeweigerd": "Reading contacts was denied. Allow it in your phone settings.",
-  "contactenInstellingenOpenen": "Open settings"
+  "contactenInstellingenOpenen": "Open settings",
+  "searchInAllChatsHint": "Search all chats…",
+  "globalMessageSearch": "Messages in all chats"
 }

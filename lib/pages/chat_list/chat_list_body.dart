@@ -26,6 +26,10 @@ import 'package:Pulsly/widgets/mini_audio_player.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'chat_list_header.dart';
+import 'package:Pulsly/pages/chat_search/chat_search_message_tab.dart';
+import 'package:Pulsly/utils/date_time_extension.dart';
+import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:go_router/go_router.dart';
 
 class ChatListViewBody extends StatelessWidget {
   final ChatListController controller;
@@ -188,6 +192,25 @@ class ChatListViewBody extends StatelessWidget {
                         PublicRoomsHorizontalList(publicRooms: publicSpaces),
                       ],
                       if (controller.searchScope == SearchScope.local) ...[
+                        // Globale berichtzoekresultaten (server-API, alle
+                        // chats tegelijk). Zonder dit blok werden de
+                        // resultaten wel gezocht maar nooit getoond.
+                        if (controller.allMessagesSearchResult != null &&
+                            controller.allMessagesSearchResult!.isNotEmpty) ...[
+                          Padding(
+                            padding: const .all(8),
+                            child: SearchTitle(
+                              title: L10n.of(context).globalMessageSearch,
+                              icon: const Icon(Icons.manage_search_outlined),
+                            ),
+                          ),
+                          ...controller.allMessagesSearchResult!.map(
+                            (event) => _GlobalMessageSearchTile(
+                              event: event,
+                              query: controller.searchController.text.trim(),
+                            ),
+                          ),
+                        ],
                         Padding(
                           padding: const .all(8),
                           child: SearchTitle(
@@ -510,6 +533,55 @@ class _SearchItem extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Resultaat van de globale berichtzoekopdracht (alle chats tegelijk).
+///
+/// Toont kamernaam + afzender + gemarkeerde tekst; tik opent de kamer op het
+/// bericht (zelfde als in de chat-zoekpagina).
+class _GlobalMessageSearchTile extends StatelessWidget {
+  final Event event;
+  final String query;
+
+  const _GlobalMessageSearchTile({required this.event, required this.query});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final client = Matrix.of(context).client;
+    final room = client.getRoomById(event.roomId ?? '');
+    final kamerNaam = room == null
+        ? (event.roomId ?? '')
+        : room.getLocalizedDisplayname(MatrixLocals(l10n));
+    final sender = event.senderFromMemoryOrFallback;
+    final afzender = sender.calcDisplayname(i18n: MatrixLocals(l10n));
+    final body = event
+        .calcLocalizedBodyFallback(
+          plaintextBody: true,
+          removeMarkdown: true,
+          MatrixLocals(l10n),
+        )
+        .trim();
+    final eventUri = Uri(
+      pathSegments: ['rooms', event.roomId ?? ''],
+      queryParameters: {'event': event.eventId},
+    );
+
+    return ListTile(
+      onTap: () => context.go('/$eventUri'),
+      leading: Avatar(mxContent: sender.avatarUrl, name: afzender, size: 32),
+      title: Text(kamerNaam, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$afzender · ${event.originServerTs.localizedTimeShort(context)}',
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
+          BodyWithHighlight(text: body, query: query, maxLines: 3),
+        ],
+      ),
+      trailing: const Icon(Icons.chevron_right_outlined),
+    );
+  }
 }
 
 /// Kleine sectiekop boven de vastgepinde en recente chats.

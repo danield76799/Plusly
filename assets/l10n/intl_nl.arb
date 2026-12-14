@@ -4266,5 +4266,7 @@
   "missedCall": "Gemiste oproep",
   "groupCallStarted": "Groepsgesprek gestart",
   "contactenToestemmingGeweigerd": "Contacten lezen is geweigerd. Sta het toe in de instellingen van je telefoon.",
-  "contactenInstellingenOpenen": "Open instellingen"
+  "contactenInstellingenOpenen": "Open instellingen",
+  "searchInAllChatsHint": "Zoek in alle chats…",
+  "globalMessageSearch": "Berichten in alle chats"
 }

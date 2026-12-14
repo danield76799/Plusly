@@ -31,6 +31,7 @@ import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'package:Pulsly/widgets/future_loading_snackbar.dart';
 import 'package:Pulsly/widgets/share_scaffold_dialog.dart';
+import 'package:Pulsly/utils/all_chats_search.dart';
 import '../../../utils/account_bundles.dart';
 import '../../config/setting_keys.dart';
 import '../../utils/bridge_utils.dart';
@@ -512,13 +513,40 @@ class ChatListController extends State<ChatList>
     });
   }
 
+  /// Kamernaam voor een globaal zoekresultaat: zonder deze label zie je
+  /// in de lijst alleen de berichttekst, niet in welk gesprek het stond.
+  String roomNaamVoorZoekresultaat(Event event) {
+    final client = Matrix.of(context).client;
+    final room = client.getRoomById(event.roomId ?? '');
+    if (room == null) return '';
+    final l10n = L10n.of(context);
+    return room.getLocalizedDisplayname(MatrixLocals(l10n));
+  }
+
+
   Future<List<sdk.Event>> _searchAllMessages(String query) async {
     if (query.isEmpty) return [];
     final client = Matrix.of(context).client;
     final lowerQuery = query.toLowerCase();
+
+    // Eerst de server-zoekopdracht: die doorzoekt de VOLLEDIGE geschiedenis
+    // (ook van kamers die nog niet geladen zijn) en decrypt de resultaten.
+    try {
+      final serverResult = await searchAllRoomMessages(
+        client,
+        query,
+        rooms: client.rooms.where((r) => !r.isSpace).map((r) => r.id).toList(),
+      );
+      if (serverResult.events.isNotEmpty) return serverResult.events;
+    } catch (e, s) {
+      // Serverzoekopdracht niet beschikbaar (bijv. geen sync-ondersteuning) —
+      // val terug op de lokale speurtocht hieronder.
+      Logs().w('Server berichtzoek mislukt, val terug op lokaal', e, s);
+    }
+
     final results = <sdk.Event>[];
     final rooms = client.rooms.where((room) => !room.isSpace).toList();
-    
+
     // Use cached timelines when available, load in parallel batches
     const batchSize = 5;
     for (var i = 0; i < rooms.length; i += batchSize) {
@@ -546,6 +574,7 @@ class ChatListController extends State<ChatList>
       }
       if (results.length >= 100) break;
     }
+    results.sort((a, b) => b.originServerTs.compareTo(a.originServerTs));
     return results;
   }
 

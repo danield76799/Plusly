@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:matrix/matrix.dart';
@@ -37,6 +39,9 @@ class ChatSearchController extends State<ChatSearchPage>
   bool filesEndReached = false;
 
   bool isLoading = false;
+
+  /// Debounce-timer voor live zoeken (typen → even wachten → zoeken).
+  Timer? _zoekTimer;
   DateTime? searchedUntil;
 
   // Search filters
@@ -227,10 +232,26 @@ class ChatSearchController extends State<ChatSearchPage>
     super.initState();
     tabController = TabController(initialIndex: 0, length: 4, vsync: this);
     tabController.addListener(_onTabChanged);
+    // Live zoeken: bij elke Änderung even wachten (400 ms) en dan opnieuw.
+    searchController.addListener(_onZoektermGewijzigd);
+  }
+
+  void _onZoektermGewijzigd() {
+    // Alleen de berichtertab heeft een zoekveld; in de andere tabs is het
+    // veld disabled en déclencheert dit geen herzoekronde.
+    if (tabController.index != 0) return;
+    _zoekTimer?.cancel();
+    _zoekTimer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && searchController.text.trim().isNotEmpty) {
+        restartSearch();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _zoekTimer?.cancel();
+    searchController.removeListener(_onZoektermGewijzigd);
     tabController.removeListener(_onTabChanged);
     tabController.dispose();
     searchController.dispose();

@@ -82,6 +82,13 @@ extension DateTimeExtension on DateTime {
     ).format(this);
   }
 
+  /// Volledige gelokaliseerde datum (bijv. "8 november 2026" / "Nov 8, 2026").
+  /// Wordt o.a. gebruikt in de datumfilters van de chat-zoekpagina — daar mag
+  /// geen losse d-m-j-interpolatie staan, alleen deze gelokaliseerde vorm.
+  String localizedDate(BuildContext context) => DateFormat.yMMMd(
+        Localizations.localeOf(context).languageCode,
+      ).format(this);
+
   /// Returns [localizedTimeOfDay()] if the ChatTime is today, the name of the week
   /// day if the ChatTime is this week and a date string else.
   String localizedTimeShort(BuildContext context) {
