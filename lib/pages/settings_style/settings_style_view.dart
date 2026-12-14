@@ -224,7 +224,7 @@ class SettingsStyleView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Bericht-layout keuze (Extera Next): Plusly-bubbels /
+                    // Bericht-layout keuze: Plusly-bubbels /
                     // Klassieke bubbels / Modern
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),

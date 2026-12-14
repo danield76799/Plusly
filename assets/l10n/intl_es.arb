@@ -3535,7 +3535,7 @@
   "anonymousPoll": "Anónima",
   "answer": "Respuesta",
   "answerCall": "Contestar",
-  "appIntro": "Bienvenido a Plusly, un fork de FluffyChat y ExteraNext mejorado para una experiencia Matrix más fluida. Una app de chat descentralizada para [matrix]. Más información en https://matrix.org/",
+  "appIntro": "Bienvenido a Plusly, un fork de FluffyChat mejorado para una experiencia Matrix más fluida. Una app de chat descentralizada para [matrix]. Más información en https://matrix.org/",
   "approve": "Aceptar",
   "atLeastTwoAnswersRequired": "Se requieren al menos 2 respuestas",
   "attribution": "Atribución",

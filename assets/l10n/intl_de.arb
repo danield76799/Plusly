@@ -992,7 +992,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "inviteText": "{username} hat Dich zu Extera eingeladen. \n1. Gehe auf plusly.im und installiere die App \n2. Melde Dich in der App an \n3. Öffne den Einladungslink: \n {link}",
+  "inviteText": "{username} hat Dich zu Plusly eingeladen. \n1. Gehe auf plusly.im und installiere die App \n2. Melde Dich in der App an \n3. Öffne den Einladungslink: \n {link}",
   "@inviteText": {
     "type": "String",
     "placeholders": {
@@ -1164,7 +1164,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "newMessageInFluffyChat": "💬 Neue Nachricht in Extera",
+  "newMessageInFluffyChat": "💬 Neue Nachricht in Plusly",
   "@newMessageInFluffyChat": {
     "type": "String",
     "placeholders": {}
@@ -1779,7 +1779,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "title": "Extera",
+  "title": "Plusly",
   "@title": {
     "description": "Title for the application",
     "type": "String",
@@ -2360,7 +2360,7 @@
   "@storeInSecureStorageDescription": {},
   "storeInAppleKeyChain": "Im Apple KeyChain speichern",
   "@storeInAppleKeyChain": {},
-  "indexedDbErrorLong": "Die Nachrichtenspeicherung ist im privaten Modus standardmäßig leider nicht aktiviert.\nBitte besuche\n- about:config\n- Setze dom.indexedDB.privateBrowsing.enabled auf true\nAndernfalls ist es nicht möglich, Extera auszuführen.",
+  "indexedDbErrorLong": "Die Nachrichtenspeicherung ist im privaten Modus standardmäßig leider nicht aktiviert.\nBitte besuche\n- about:config\n- Setze dom.indexedDB.privateBrowsing.enabled auf true\nAndernfalls ist es nicht möglich, Plusly auszuführen.",
   "@indexedDbErrorLong": {},
   "confirmMatrixId": "Bitte bestätigen deine Matrix-ID, um dein Konto zu löschen.",
   "@confirmMatrixId": {},
@@ -2393,11 +2393,11 @@
   "@callingPermissions": {},
   "callingAccount": "Anrufkonto",
   "@callingAccount": {},
-  "callingAccountDetails": "Ermöglicht Extera, die native Android-Dialer-App zu verwenden.",
+  "callingAccountDetails": "Ermöglicht Plusly, die native Android-Dialer-App zu verwenden.",
   "@callingAccountDetails": {},
   "appearOnTop": "Oben erscheinen",
   "@appearOnTop": {},
-  "otherCallingPermissions": "Mikrofon, Kamera und andere Extera-Berechtigungen",
+  "otherCallingPermissions": "Mikrofon, Kamera und andere Plusly-Berechtigungen",
   "@otherCallingPermissions": {},
   "whyIsThisMessageEncrypted": "Warum ist diese Nachricht nicht lesbar?",
   "@whyIsThisMessageEncrypted": {},
@@ -3127,7 +3127,7 @@
   "@setWallpaper": {},
   "opacity": "Deckkraft:",
   "@opacity": {},
-  "welcomeText": "Hey Hey 👋 Das ist Extera. Du kannst sich bei jedem Homeserver anmelden, der mit https://matrix.org kompatibel ist. Und dann mit jedem chatten. Das hier ist ein riesiges dezentrales Nachrichtennetzwerk!",
+  "welcomeText": "Hey Hey 👋 Das ist Plusly. Du kannst sich bei jedem Homeserver anmelden, der mit https://matrix.org kompatibel ist. Und dann mit jedem chatten. Das hier ist ein riesiges dezentrales Nachrichtennetzwerk!",
   "@welcomeText": {},
   "blur": "Verwischen:",
   "@blur": {},
@@ -3187,7 +3187,7 @@
   "@supportPage": {},
   "serverInformation": "Server-Informationen:",
   "@serverInformation": {},
-  "appIntroduction": "Mit Extera kannst du über verschiedene Messenger hinweg mit deinen Freunden chatten. Erfahre mehr dazu auf https://matrix.org oder tippe einfach auf *Fortfahren*.",
+  "appIntroduction": "Mit Plusly kannst du über verschiedene Messenger hinweg mit deinen Freunden chatten. Erfahre mehr dazu auf https://matrix.org oder tippe einfach auf *Fortfahren*.",
   "@appIntroduction": {},
   "newChatRequest": "📩 Neue Chat-Anfrage",
   "@newChatRequest": {},

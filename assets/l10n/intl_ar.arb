@@ -645,7 +645,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "inviteText": "دعاك {username} إلى Extera.\n1. قم بزيارة موقع plusly.im وقم بتثبيت التطبيق\n2. قم بإنشاءحساب أو تسجيل الدخول\n3. افتح رابط الدعوة:\n {link}",
+  "inviteText": "دعاك {username} إلى Plusly.\n1. قم بزيارة موقع plusly.im وقم بتثبيت التطبيق\n2. قم بإنشاءحساب أو تسجيل الدخول\n3. افتح رابط الدعوة:\n {link}",
   "@inviteText": {
     "type": "String",
     "placeholders": {
@@ -787,7 +787,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "newMessageInFluffyChat": "💬 رسالة جديدة في Extera",
+  "newMessageInFluffyChat": "💬 رسالة جديدة في Plusly",
   "@newMessageInFluffyChat": {
     "type": "String",
     "placeholders": {}
@@ -2345,7 +2345,7 @@
   "@screenSharingTitle": {},
   "appearOnTop": "يظهر في الأعلى",
   "@appearOnTop": {},
-  "otherCallingPermissions": "الميكروفون والكاميرا وأذونات Extera الأخرى",
+  "otherCallingPermissions": "الميكروفون والكاميرا وأذونات Plusly الأخرى",
   "@otherCallingPermissions": {},
   "enterSpace": "أدخل المساحة",
   "@enterSpace": {},
@@ -2399,7 +2399,7 @@
   "@widgetUrlError": {},
   "indexedDbErrorTitle": "مشاكل الوضع الخاص",
   "@indexedDbErrorTitle": {},
-  "indexedDbErrorLong": "للأسف ، لم يتم تمكين تخزين الرسائل في الوضع الخاص افتراضيا.\nيرجى زيارة\n - حول:التكوين\n - تعيين dom.indexedDB.privateBrowsing.enabled إلى true\nخلاف ذلك ، لا يمكن تشغيل Extera.",
+  "indexedDbErrorLong": "للأسف ، لم يتم تمكين تخزين الرسائل في الوضع الخاص افتراضيا.\nيرجى زيارة\n - حول:التكوين\n - تعيين dom.indexedDB.privateBrowsing.enabled إلى true\nخلاف ذلك ، لا يمكن تشغيل Plusly.",
   "@indexedDbErrorLong": {},
   "switchToAccount": "التبديل إلى الحساب {number}",
   "@switchToAccount": {
@@ -2452,7 +2452,7 @@
   "@callingPermissions": {},
   "callingAccount": "الاتصال بالحساب",
   "@callingAccount": {},
-  "callingAccountDetails": "يسمح لـ Extera باستخدام تطبيق android Dialer الأصلي.",
+  "callingAccountDetails": "يسمح لـ Plusly باستخدام تطبيق android Dialer الأصلي.",
   "@callingAccountDetails": {},
   "appearOnTopDetails": "يسمح للتطبيق بالظهور في الأعلى (ليست هناك حاجة إذا قمت بالفعل بإعداد Fluffychat كحساب اتصال)",
   "@appearOnTopDetails": {},
@@ -3118,7 +3118,7 @@
   "@noticeChatBackupDeviceVerification": {},
   "continueText": "استمرار",
   "@continueText": {},
-  "welcomeText": "مرحبًا، 👋 معك Extera. يمكنك تسجيل الدخول إلى أي خادم منزلي، وهو متوافق مع https://matrix.org. ثم دردش مع أي شخص. إنها شبكة مراسلة لا مركزية ضخمة!",
+  "welcomeText": "مرحبًا، 👋 معك Plusly. يمكنك تسجيل الدخول إلى أي خادم منزلي، وهو متوافق مع https://matrix.org. ثم دردش مع أي شخص. إنها شبكة مراسلة لا مركزية ضخمة!",
   "@welcomeText": {},
   "blur": "الضبابية:",
   "@blur": {},

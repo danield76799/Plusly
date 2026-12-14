@@ -2216,7 +2216,7 @@
   "answerCall": "उत्तर दें",
   "answeredTheCall": "{senderName} ने कॉल का उत्तर दिया",
   "anyoneCanJoin": "कोई भी शामिल हो सकता है",
-  "appIntro": "Plusly में आपका स्वागत है - FluffyChat और ExteraNext का एक फोर्क, एक सहज Matrix अनुभव के लिए बेहतर। [matrix] के लिए एक विकेंद्रीकृत चैट ऐप। https://matrix.org/ पर और जानें",
+  "appIntro": "Plusly में आपका स्वागत है - FluffyChat और का एक फोर्क, एक सहज Matrix अनुभव के लिए बेहतर। [matrix] के लिए एक विकेंद्रीकृत चैट ऐप। https://matrix.org/ पर और जानें",
   "appIntroduction": "Plusly Matrix नेटवर्क के लिए एक क्लाइंट है। https://matrix.org पर और जानें या *जारी रखें* पर टैप करें।",
   "appLock": "ऐप लॉक",
   "appLockDescription": "उपयोग न करते समय पिन कोड से ऐप लॉक करें",

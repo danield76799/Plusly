@@ -8,11 +8,11 @@ import 'message_bubble.dart';
 import 'message_bubble_legacy.dart';
 import 'message_modern.dart';
 
-/// Bericht-layouts, overgenomen van Extera Next:
+/// Bericht-layouts, overgenomen van Plusly:
 /// - bubbles: Plusly's eigen bubble-stijl (standaard, WhatsApp-achtig met
 ///   staarten en clusters)
 /// - bubblesLegacy: klassieke FluffyChat-bubbels
-/// - modern: Extera modern layout (center-aligned, compacte status-row)
+/// - modern: Discord modern layout (center-aligned, compacte status-row)
 enum MessageLayout { modern, bubbles, bubblesLegacy }
 
 class Message extends StatelessWidget {
