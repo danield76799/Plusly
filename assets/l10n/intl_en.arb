@@ -4264,8 +4264,6 @@
   "demoMode": "Plusly demo",
   "demoNotice": "You are viewing a demo. Messages are not sent.",
   "demoChatNotice": "Demo mode: messages stay on this device.",
-  "missedCall": "Missed call",
-  "groupCallStarted": "Group call started",
   "contactenToestemmingGeweigerd": "Reading contacts was denied. Allow it in your phone settings.",
   "contactenInstellingenOpenen": "Open settings",
   "searchInAllChatsHint": "Search all chats…",
