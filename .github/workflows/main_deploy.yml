@@ -97,6 +97,12 @@ jobs:
       - name: Generate localization
         run: flutter gen-l10n
 
+      - name: Install Linux native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-3-dev libx11-dev libxi-dev
+
       - name: Analyze code
         run: flutter analyze
 
