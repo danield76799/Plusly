@@ -15,6 +15,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'events/audio_player.dart';
@@ -228,7 +229,13 @@ class RecordingViewModelState extends State<RecordingViewModel>
       if (cameraController!.value.isRecordingVideo) {
         try {
           await cameraController!.stopVideoRecording();
-        } catch (_) {}
+        } catch (e, s) {
+          AppLogger.warning(
+            'Video-opname stoppen bij opruimen mislukt',
+            e,
+            s,
+          );
+        }
       }
       await cameraController!.dispose();
       cameraController = null;
@@ -260,7 +267,13 @@ class RecordingViewModelState extends State<RecordingViewModel>
         // Stop recording and dispose old controller safely
         try {
           await oldController.stopVideoRecording();
-        } catch (_) {}
+        } catch (e, s) {
+          AppLogger.warning(
+            'Video-opname stoppen bij wisselen camera mislukt',
+            e,
+            s,
+          );
+        }
         await oldController.dispose();
 
         // Create and initialize new controller

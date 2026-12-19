@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart' as pp;
 import 'package:flutter/material.dart';
 
 import '../config/setting_keys.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 
 /// Beschikbare ingebouwde chatachtergronden. `none` betekent: geen
 /// achtergrond (de normale effense achtergrond).
@@ -113,7 +114,13 @@ Future<void> setWallpaperForRoom(String roomId, io.File file) async {
     try {
       final oldFile = io.File(previous);
       if (await oldFile.exists()) await oldFile.delete();
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning(
+        'Oud chatachtergrondbestand verwijderen mislukt',
+        e,
+        s,
+      );
+    }
   }
 }
 

@@ -9,6 +9,7 @@ import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/app_text_scale.dart';
 import 'package:Pulsly/utils/file_selector.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
@@ -201,7 +202,9 @@ class SettingsStyleController extends State<SettingsStyle> {
       try {
         final file = File(currentPath);
         if (await file.exists()) await file.delete();
-      } catch (_) {}
+      } catch (e, s) {
+        AppLogger.warning('Oud chatbehang verwijderen mislukt', e, s);
+      }
     }
     await AppSettings.wallpaperPath.setItem('');
     await AppSettings.wallpaperOpacity.setItem(0.9);

@@ -2,6 +2,8 @@ import 'dart:isolate';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:Pulsly/utils/app_logger.dart';
+
 /// Diagnoselog voor push-afhandeling.
 ///
 /// WAAROM TWEE RINGEN: lifecycle-events komen tientallen keren per push
@@ -158,7 +160,9 @@ class PushEventLog {
         ..._pushEvents.map((e) => _encode(e, 'p')),
         ..._lifecycleEvents.map((e) => _encode(e, 'l')),
       ]);
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('PushEventLog opslaan mislukt', e, s);
+    }
   }
 
   /// Sorteert op tijdstip, houdt de nieuwste [cap] over en zet die in [doel].
@@ -237,7 +241,9 @@ class PushEventLog {
         if (d == null) continue;
         (d.ring == 'l' ? _lifecycleEvents : _pushEvents).add(d.map);
       }
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('PushEventLog laden mislukt', e, s);
+    }
   }
 }
 

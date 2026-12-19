@@ -9,6 +9,7 @@ import 'package:video_compress/video_compress.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 
@@ -166,7 +167,13 @@ class _VideoNoteRecordingDialogState extends State<VideoNoteRecordingDialog>
         if (oldController.value.isRecordingVideo) {
           try {
             await oldController.stopVideoRecording();
-          } catch (_) {}
+          } catch (e, s) {
+            AppLogger.warning(
+              'Video-opname stoppen bij wisselen camera mislukt',
+              e,
+              s,
+            );
+          }
         }
         await oldController.dispose();
       }
@@ -254,7 +261,9 @@ class _VideoNoteRecordingDialogState extends State<VideoNoteRecordingDialog>
       if (_cameraController!.value.isRecordingVideo) {
         try {
           _cameraController!.stopVideoRecording();
-        } catch (_) {}
+        } catch (e, s) {
+          AppLogger.warning('Video-opname stoppen bij sluiten mislukt', e, s);
+        }
       }
       _cameraController!.dispose();
       _cameraController = null;

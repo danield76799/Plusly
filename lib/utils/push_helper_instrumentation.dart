@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:Pulsly/config/app_config.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/push_event_log.dart';
 
 /// Push-instrumentatie die FluffyChat wél heeft en Plusly miste:
@@ -42,6 +43,8 @@ class PushHelperInstrumentation {
         DateTime.now().millisecondsSinceEpoch,
       );
       PushEventLog().add('push_timestamp', {'client': clientName});
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('Push-timestamp opslaan mislukt', e, s);
+    }
   }
 }

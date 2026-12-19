@@ -13,6 +13,7 @@ import 'package:Pulsly/utils/scheduled_message_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:Pulsly/config/app_config.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/client_manager.dart';
 import 'package:Pulsly/utils/foreground_services.dart';
 import 'package:Pulsly/utils/notification_background_handler.dart';
@@ -161,7 +162,9 @@ Future<void> _initializeApp() async {
       'startup_state': '${lifecycleState ?? 'null'}',
       'branch': isBackgroundFetch ? 'background' : 'foreground',
     });
-  } catch (_) {}
+  } catch (e, s) {
+    AppLogger.warning('PushEventLog init bij opstarten mislukt', e, s);
+  }
 
   // Opruimen zodra we weten dat dit een foreground-start is. We doen dit
   // vóór ClientManager.getClients() zodat een eventuele achtergebleven
@@ -216,7 +219,9 @@ Future<void> _initializeApp() async {
         'ms': '${DateTime.now().difference(initStart).inMilliseconds}',
         'service': 'lazy',
       });
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('PushEventLog init_done mislukt', e, s);
+    }
 
     // Do not send online presences when app is in background fetch mode.
     for (final client in clients) {

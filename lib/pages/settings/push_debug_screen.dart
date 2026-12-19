@@ -7,6 +7,7 @@ import 'package:unifiedpush/unifiedpush.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/config/app_config.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/push_event_log.dart';
 import 'package:Pulsly/utils/room_unread_extension.dart';
@@ -185,7 +186,9 @@ class _PushDebugScreenState extends State<PushDebugScreen> {
           }
         }
       }
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('Crashlog lezen mislukt', e, s);
+    }
 
     final eventLog = PushEventLog();
     await eventLog.load();
@@ -317,7 +320,9 @@ class _PushDebugScreenState extends State<PushDebugScreen> {
       } else {
         logs.add('[na-meting] nog geen na-metingen (verschijnt 3s na een push)');
       }
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('Push-na-metingen lezen mislukt', e, s);
+    }
 
     setState(() {
       _logs = logs;

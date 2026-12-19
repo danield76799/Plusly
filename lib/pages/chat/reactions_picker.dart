@@ -5,6 +5,7 @@ import 'package:matrix/matrix.dart';
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/app_emojis.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import '../../config/themes.dart';
 
@@ -49,7 +50,13 @@ class ReactionsPicker extends StatelessWidget {
             for (final event in allReactionEvents) {
               try {
                 emojis.remove(event.content.tryGetMap('m.relates_to')!['key']);
-              } catch (_) {}
+              } catch (e, s) {
+                AppLogger.debug(
+                  'Reactie-sleutel kon niet worden gelezen',
+                  e,
+                  s,
+                );
+              }
             }
             return Row(
               children: [

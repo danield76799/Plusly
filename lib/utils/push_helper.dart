@@ -13,6 +13,7 @@ import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/app_config.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/client_download_content_extension.dart';
@@ -697,7 +698,13 @@ class PushHelper {
               'actief': nogActief ? 'ja' : 'nee',
               'totaal': '${later.length}',
             });
-          } catch (_) {}
+          } catch (e, s) {
+            AppLogger.debug(
+              'PushEventLog push_active_later toevoegen mislukt',
+              e,
+              s,
+            );
+          }
         }),
       );
     }

@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:Pulsly/utils/app_logger.dart';
+
 Future<Uint8List?> getImageFromClipboardLinux() async {
   final cmds = [
     ['wl-paste', '-t', 'image/png'],
@@ -24,7 +26,9 @@ Future<Uint8List?> getImageFromClipboardLinux() async {
       // if (result.stdout is String && (result.stdout as String).isNotEmpty) {
       //   return Uint8List.fromList((result.stdout as String).codeUnits);
       // }
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.debug('Klembord lezen via platformcommando mislukt', e, s);
+    }
   }
   return null;
 }

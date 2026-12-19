@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_html/html.dart' as html;
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/chat_widget_service.dart';
 import 'package:Pulsly/utils/client_manager.dart';
 import 'package:Pulsly/utils/init_with_restore.dart';
@@ -426,7 +427,9 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     Logs().v('AppLifecycleState = $state');
     try {
       PushEventLog().add('lifecycle', {'state': state.name});
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('PushEventLog levenscyclus toevoegen mislukt', e, s);
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       // Bij het naar de achtergrond gaan moet de cache van de originele

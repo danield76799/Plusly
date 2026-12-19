@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/utils/client_download_content_extension.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
 class MxcImage extends StatefulWidget {
@@ -67,7 +68,9 @@ class MxcImage extends StatefulWidget {
       if (data.bytes.isNotEmpty) {
         _imageDataCache.put(cacheKey, data.bytes);
       }
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.debug('Afbeelding voorladen mislukt', e, s);
+    }
   }
 
   /// Preload multiple images into the shared cache.

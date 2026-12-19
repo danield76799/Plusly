@@ -16,6 +16,7 @@ import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/dialer/task_handler.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/voip/video_renderer.dart';
 import 'package:Pulsly/widgets/avatar.dart';
@@ -247,7 +248,9 @@ class CallingView extends State<Calling> {
     try {
       // Enable wakelock (keep screen on)
       unawaited(WakelockPlus.enable());
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('Wakelock inschakelen tijdens gesprek mislukt', e, s);
+    }
   }
 
   void registerListeners() {
@@ -276,7 +279,9 @@ class CallingView extends State<Calling> {
     FlutterForegroundTask.removeTaskDataCallback(onDataReceived);
     try {
       unawaited(WakelockPlus.disable());
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('Wakelock uitschakelen na gesprek mislukt', e, s);
+    }
     hotKeyManager.unregisterAll();
   }
 

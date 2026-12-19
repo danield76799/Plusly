@@ -11,6 +11,8 @@
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:Pulsly/utils/app_logger.dart';
+
 class ShareEventLog {
   static final ShareEventLog _instance = ShareEventLog._internal();
   factory ShareEventLog() => _instance;
@@ -45,7 +47,9 @@ class ShareEventLog {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_key);
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('ShareEventLog wissen mislukt', e, s);
+    }
   }
 
   Future<void> ensureLoaded() async {
@@ -63,7 +67,9 @@ class ShareEventLog {
       _regels
         ..clear()
         ..addAll(raw);
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('ShareEventLog laden mislukt', e, s);
+    }
   }
 
   Future<void> _persist() async {
@@ -78,6 +84,8 @@ class ShareEventLog {
           ? samen.sublist(samen.length - _cap)
           : samen;
       await prefs.setStringList(_key, bewaard);
-    } catch (_) {}
+    } catch (e, s) {
+      AppLogger.warning('ShareEventLog opslaan mislukt', e, s);
+    }
   }
 }
