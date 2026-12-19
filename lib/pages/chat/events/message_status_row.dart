@@ -53,13 +53,21 @@ class MessageStatusRow extends StatelessWidget {
             Icon(Icons.error_outline, color: color, size: 12)
           else
             // WhatsApp-vinkjes: enkel grijs = verzonden, dubbel blauw =
-            // gelezen.
-            WhatsAppTicks(
-              doubleTick: hasBeenRead,
-              color: hasBeenRead
-                  ? Theme.of(context).readReceiptBlue
-                  : Colors.grey,
-              height: 11,
+            // gelezen. De kleurovergang wordt zacht geanimeerd.
+            TweenAnimationBuilder<Color?>(
+              tween: ColorTween(
+                end: hasBeenRead
+                    ? Theme.of(context).readReceiptBlue
+                    : Colors.grey,
+              ),
+              duration: MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
+              builder: (context, color, _) => WhatsAppTicks(
+                doubleTick: hasBeenRead,
+                color: color ?? Colors.grey,
+                height: 11,
+              ),
             ),
         ],
       ],

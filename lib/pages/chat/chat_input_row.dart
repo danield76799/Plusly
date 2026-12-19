@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:matrix/matrix.dart';
 
@@ -376,7 +377,10 @@ class ChatInputRow extends StatelessWidget {
                                   );
                                 }
                               : controller.sendController.text.isNotEmpty
-                                  ? controller.send
+                                  ? () {
+                                      HapticFeedback.lightImpact();
+                                      controller.send();
+                                    }
                                   : null,
                           onLongPress: PlatformInfos.platformCanRecord &&
                               controller.sendController.text.isEmpty

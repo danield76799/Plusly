@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:matrix/matrix.dart';
@@ -168,20 +169,47 @@ class _Reaction extends StatelessWidget {
       ],
     );
 
-    return InkWell(
-      onTap: () => onTap != null ? onTap!() : null,
-      onLongPress: () => onLongPress != null ? onLongPress!() : null,
-      onSecondaryTap: () => onLongPress != null
-          ? onLongPress!()
-          : null, // It is better to make it a seperate option
-      borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
-      child: Container(
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
+    return TweenAnimationBuilder<double>(
+      // Bij een nieuwe reactie of tellerwijziging kort "poppen", zoals de
+      // reactie-chips in WhatsApp.
+      key: ValueKey('$reactionKey-$count'),
+      tween: Tween(begin: 0.85, end: 1.0),
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) => Transform.scale(
+        scale: scale,
+        child: child,
+      ),
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        onLongPress: onLongPress == null
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                onLongPress!();
+              },
+        onSecondaryTap: onLongPress == null
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                onLongPress!();
+              },
+        borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
+        child: Container(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(AppConfig.borderRadius / 2),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: content,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: content,
       ),
     );
   }
