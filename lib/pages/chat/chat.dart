@@ -57,6 +57,8 @@ import 'package:Pulsly/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:Pulsly/widgets/emoji_picker.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'package:Pulsly/pages/chat/chat_room_actions.dart';
+import 'package:Pulsly/pages/chat/chat_scroll_date_controller.dart';
+import 'package:Pulsly/pages/chat/chat_selection_controller.dart';
 import 'package:Pulsly/widgets/future_loading_snackbar.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'package:Pulsly/widgets/share_scaffold_dialog.dart';
@@ -233,7 +235,8 @@ class ChatController extends State<ChatPageWithRoom>
   void saveSelectedEvent(BuildContext context) =>
       selectedEvents.single.saveFile(context);
 
-  List<Event> selectedEvents = [];
+  final ChatSelectionController _selection = ChatSelectionController();
+  List<Event> get selectedEvents => _selection.events;
 
   final Set<String> unfolded = {};
 
@@ -260,9 +263,19 @@ class ChatController extends State<ChatPageWithRoom>
   /// (of er is geen scrollpositie) en de chip verdwijnt.
   final ValueNotifier<DateTime?> floatingDateNotifier =
       ValueNotifier<DateTime?>(null);
-  int? _floatingDateEventIndex;
 
-  bool get selectMode => selectedEvents.isNotEmpty;
+  late final ChatScrollDateController _scrollDateController =
+      ChatScrollDateController(
+        scrollController: scrollController,
+        scrolledUp: _scrolledUp,
+        floatingDate: floatingDateNotifier,
+        onReachedTop: setReadMarker,
+        currentTimeline: () => timeline,
+        showThreadRoots: () => showThreadRoots == true,
+        inThread: () => thread != null,
+      );
+
+  bool get selectMode => _selection.isActive;
 
   final int _loadHistoryCount = 200;
 
@@ -297,7 +310,7 @@ class ChatController extends State<ChatPageWithRoom>
     final userId = room
         .getState(EventTypes.RoomMember, room.client.userID!)
         ?.senderId;
-    if (!mounted) return;
+    if (!context.mounted) return;
     context.go('/rooms/settings/security/ignorelist', extra: userId);
   }
 
@@ -315,7 +328,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (timeline == null || timeline!.isRequestingHistory) return;
     Logs().v('Requesting history...');
     await timeline?.requestHistory(historyCount: _loadHistoryCount);
-    if (mounted) _updateScrollController();
+    if (context.mounted) _scrollDateController.update();
   }
 
   bool _requestingFuture = false;
@@ -332,7 +345,7 @@ class ChatController extends State<ChatPageWithRoom>
 
     await timeline.requestFuture(historyCount: _loadHistoryCount);
 
-    if (!mounted) {
+    if (!context.mounted) {
       _requestingFuture = false;
       return;
     }
@@ -344,7 +357,7 @@ class ChatController extends State<ChatPageWithRoom>
       );
       if (anchorIndex > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !scrollController.hasClients) return;
+          if (!context.mounted || !scrollController.hasClients) return;
           scrollController.scrollToIndex(
             anchorIndex + 1, // index 0 is the typing indicator
             preferPosition: AutoScrollPosition.begin,
@@ -358,111 +371,7 @@ class ChatController extends State<ChatPageWithRoom>
       setReadMarker(eventId: mostRecentEvent.eventId);
     }
     _requestingFuture = false;
-    if (mounted) _updateScrollController();
-  }
-
-  void _updateScrollController() {
-    if (!mounted) {
-      return;
-    }
-    if (!scrollController.hasClients) return;
-    if (scrollController.position.pixels > 0 && !_scrolledUp.value) {
-      _scrolledUp.value = true;
-    } else if (scrollController.position.pixels <= 0 && _scrolledUp.value) {
-      _scrolledUp.value = false;
-      setReadMarker();
-    }
-    _updateFloatingDateIndicator();
-  }
-
-  /// Bereken de dag voor de drijvende datum-chip.
-  ///
-  /// Werkt op de GEFILTERDE lijst (dus hetzelfde beeld als de SliverList) en
-  /// hergebruikt de AutoScrollTag-caches zodat we geen item-extents hoeven te
-  /// raden: voor elke zichtbare event kunnen we de gerenderde RenderBox
-  /// bevragen en checken of hij met de viewport-snede overlap heeft.
-  void _updateFloatingDateIndicator() {
-    final tl = timeline;
-    if (tl == null || !mounted) return;
-    if (!scrollController.hasClients) return;
-    final position = scrollController.position;
-    if (!position.hasPixels) {
-      _clearFloatingDateIndicator();
-      return;
-    }
-
-    // Bovenaan (nieuwste berichten) is er niets te indiceren.
-    if (position.pixels <= position.minScrollExtent) {
-      _clearFloatingDateIndicator();
-      return;
-    }
-
-    final events = showThreadRoots == true
-        ? tl.events.filterThreadRoots().filterByVisibleInGui()
-        : tl.events
-            .filterByThreaded(thread != null)
-            .filterByVisibleInGui();
-    if (events.length < 2) {
-      _clearFloatingDateIndicator();
-      return;
-    }
-
-    final eventsKeyMap = <String, int>{};
-    for (var i = 0; i < events.length; i++) {
-      eventsKeyMap[events[i].eventId] = i;
-    }
-
-    // Snel pad: de vorige index werkt nog, dus bewaar die.
-    final cachedIndex = _floatingDateEventIndex;
-    if (cachedIndex != null &&
-        cachedIndex < events.length &&
-        _isEventVisibleInScroll(events[cachedIndex].eventId, eventsKeyMap)) {
-      _applyFloatingDate(events[cachedIndex].originServerTs);
-      return;
-    }
-
-    for (var i = 0; i < events.length; i++) {
-      if (!_isEventVisibleInScroll(events[i].eventId, eventsKeyMap)) continue;
-      _floatingDateEventIndex = i;
-      _applyFloatingDate(events[i].originServerTs);
-      return;
-    }
-    _clearFloatingDateIndicator();
-  }
-
-  bool _isEventVisibleInScroll(String eventId, Map<String, int> eventsKeyMap) {
-    final eventIndex = eventsKeyMap[eventId];
-    if (eventIndex == null) return false;
-    // AutoScrollTag index == eventIndex (vóór findChildIndexCallback de +1
-    // voor de "typen"-regel toepast). Zie comment daar.
-    final tagState = scrollController.tagMap[eventIndex];
-    final tagContext = tagState?.context;
-    if (tagContext == null) return false;
-    final renderBox = tagContext.findRenderObject() as RenderBox?; // ignore: avoid_as
-    if (renderBox == null || !renderBox.attached) return false;
-    final scrollRenderBox =
-        scrollController.position.context.storageContext.findRenderObject()
-            as RenderBox?; // ignore: avoid_as
-    if (scrollRenderBox == null) return false;
-    final viewportTop = scrollRenderBox.localToGlobal(Offset.zero).dy;
-    final viewportBottom =
-        viewportTop + scrollController.position.viewportDimension;
-    final widgetTop = renderBox.localToGlobal(Offset.zero).dy;
-    final widgetBottom = widgetTop + renderBox.size.height;
-    return widgetBottom > viewportTop && widgetTop < viewportBottom;
-  }
-
-  void _applyFloatingDate(DateTime date) {
-    if (floatingDateNotifier.value != date) {
-      floatingDateNotifier.value = date;
-    }
-  }
-
-  void _clearFloatingDateIndicator() {
-    _floatingDateEventIndex = null;
-    if (floatingDateNotifier.value != null) {
-      floatingDateNotifier.value = null;
-    }
+    if (context.mounted) _scrollDateController.update();
   }
 
   void _loadDraft() async {
@@ -473,7 +382,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void _shareItems([_]) {
-    if (!mounted) return;
+    if (!context.mounted) return;
     final shareItems = widget.shareItems;
     if (shareItems == null || shareItems.isEmpty) return;
 
@@ -520,20 +429,17 @@ class ChatController extends State<ChatPageWithRoom>
         .map((item) => item.value)
         .toList();
     if (files.isEmpty) return;
-    if (!mounted) return;
     if (!context.mounted) return;
-    if (context.mounted) {
-      showAdaptiveDialog(
-        context: context,
-        builder: (c) => SendFileDialog(
-          files: files,
-          room: room,
-          thread: thread,
-          outerContext: context,
-          replyEvent: replyEvent,
-        ),
-      );
-    }
+    showAdaptiveDialog(
+      context: context,
+      builder: (c) => SendFileDialog(
+        files: files,
+        room: room,
+        thread: thread,
+        outerContext: context,
+        replyEvent: replyEvent,
+      ),
+    );
   }
 
   KeyEventResult _shiftEnterKeyHandling(FocusNode node, KeyEvent evt) {
@@ -554,7 +460,7 @@ class ChatController extends State<ChatPageWithRoom>
       onKeyEvent: AppSettings.sendOnEnter.value ? _shiftEnterKeyHandling : null,
     );
 
-    scrollController.addListener(_updateScrollController);
+    scrollController.addListener(_scrollDateController.update);
     inputFocus.addListener(_inputFocusListener);
 
     _loadDraft();
@@ -643,7 +549,7 @@ class ChatController extends State<ChatPageWithRoom>
         // unread messages were never marked as read when the marker was
         // already inside the loaded timeline.
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setReadMarker();
+          if (context.mounted) setReadMarker();
         });
         return;
       } else if (readMarkerEventId.isNotEmpty) {
@@ -652,9 +558,9 @@ class ChatController extends State<ChatPageWithRoom>
 
       setReadMarker();
 
-      if (!mounted) return;
+      if (!context.mounted) return;
     } catch (e, s) {
-      if (mounted) {
+      if (context.mounted) {
         ErrorReporter(
           context,
           'Unable to load timeline',
@@ -680,13 +586,13 @@ class ChatController extends State<ChatPageWithRoom>
   // echo after send), so the list rebuilds without a manual tick counter.
   @override
   void updateView() {
-    if (!mounted) return;
+    if (!context.mounted) return;
     Logs().d('[EchoDiag] updateView() — setState fires; timeline.events.length = ${timeline?.events.length ?? "null"}');
     setState(() {});
   }
 
   Future<void> updateThreads() async {
-    if (timeline?.events == null || !mounted) return;
+    if (timeline?.events == null || !context.mounted) return;
     final lastEvent = timeline?.events[timeline!.events.length - 1];
 
     if (lastEvent == null) return;
@@ -697,7 +603,7 @@ class ChatController extends State<ChatPageWithRoom>
         lastEvent.relationshipEventId!,
         room.client,
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (thread != null) {
         setState(() {
           threads?[lastEvent.eventId] = thread;
@@ -730,14 +636,14 @@ class ChatController extends State<ChatPageWithRoom>
       );
     } catch (e, s) {
       Logs().w('Unable to load timeline on event ID $eventContextId', e, s);
-      if (!mounted) return;
+      if (!context.mounted) return;
       timeline = await room.getTimeline(
         onUpdate: updateView,
         onNewEvent: updateView,
         onInsert: _insert,
         onChange: (_) => updateView(),
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (e is TimeoutException || e is IOException) {
         _showScrollUpMaterialBanner(eventContextId!);
       }
@@ -766,14 +672,14 @@ class ChatController extends State<ChatPageWithRoom>
         e,
         s,
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       timeline = await thread!.getTimeline(
         onUpdate: updateView,
         onNewEvent: updateView,
         onInsert: _insert,
         onChange: (_) => updateView(),
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (e is TimeoutException || e is IOException) {
         _showScrollUpMaterialBanner(eventContextId!);
       }
@@ -866,10 +772,10 @@ class ChatController extends State<ChatPageWithRoom>
   void dispose() {
     typingCoolDown?.cancel();
     typingTimeout?.cancel();
-    scrollController.removeListener(_updateScrollController);
+    scrollController.removeListener(_scrollDateController.update);
     scrollController.dispose();
+    _scrollDateController.dispose();
     _scrolledUp.dispose();
-    _clearFloatingDateIndicator();
     floatingDateNotifier.dispose();
     timeline?.cancelSubscriptions();
     timeline = null;
@@ -930,7 +836,7 @@ class ChatController extends State<ChatPageWithRoom>
         okLabel: 'Inplannen',
         cancelLabel: 'Annuleren',
       );
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (confirmed == OkCancelResult.ok) {
         try {
           await ScheduledMessageManager.schedule(
@@ -939,13 +845,13 @@ class ChatController extends State<ChatPageWithRoom>
             content: parsed.message,
             when: parsed.when,
           );
-          if (mounted) {
+          if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Gepland voor ${parsed.when}')),
             );
           }
         } catch (e) {
-          if (mounted) {
+          if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('Inplannen mislukt: $e')),
             );
@@ -954,7 +860,7 @@ class ChatController extends State<ChatPageWithRoom>
       }
       sendController.clear();
       _clearComposer();
-      if (mounted) setState(() {});
+      if (context.mounted) setState(() {});
       return; // don't send now
     }
     // ---
@@ -986,7 +892,7 @@ class ChatController extends State<ChatPageWithRoom>
     FocusScope.of(context).requestFocus(inputFocus);
     _storeInputTimeoutTimer?.cancel();
     await AppSettings.store.remove('draft_$roomId');
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     final parseCommands = true;
     final commandMatch = RegExp(r'^\\/(\w+)').firstMatch(text);
@@ -1037,7 +943,7 @@ class ChatController extends State<ChatPageWithRoom>
     unawaited(
       sendFuture.then(
         (_) {
-          if (mounted) {
+          if (context.mounted) {
             updateView();
             scrollDownAfterSend();
             // Mark the room as read after sending. scrollDownAfterSend only
@@ -1051,7 +957,7 @@ class ChatController extends State<ChatPageWithRoom>
         },
         onError: (e) {
           Logs().e('Failed to send message', e);
-          if (mounted) {
+          if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(L10n.of(context).errorSendingMessage)),
             );
@@ -1077,7 +983,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   void sendFileAction({FileType type = .any}) async {
     final files = await selectFiles(context, allowMultiple: true, type: type);
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (files.isEmpty) {
       Logs().v("Returning in sendFileAction, bc files.isEmpty==true");
       return;
@@ -1105,7 +1011,7 @@ class ChatController extends State<ChatPageWithRoom>
   void scrollDownAfterSend() {
     updateView();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final sc = scrollController;
       if (!sc.hasClients) return;
       // Only auto-scroll if the user is already near the bottom.
@@ -1116,7 +1022,7 @@ class ChatController extends State<ChatPageWithRoom>
   void sendImageFromClipBoard(Uint8List? image) async {
     if (PlatformInfos.isLinux) {
       final pastedImage = await getImageFromClipboardLinux();
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (pastedImage == null) return;
       await showAdaptiveDialog(
         context: context,
@@ -1167,7 +1073,7 @@ class ChatController extends State<ChatPageWithRoom>
       maxHeight: 1200,
       imageQuality: 70,
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (file == null) return;
 
     await showAdaptiveDialog(
@@ -1193,7 +1099,7 @@ class ChatController extends State<ChatPageWithRoom>
     );
     if (files.isEmpty) return;
 
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showAdaptiveDialog(
       context: context,
       useRootNavigator: false,
@@ -1218,7 +1124,7 @@ class ChatController extends State<ChatPageWithRoom>
       source: ImageSource.camera,
       maxDuration: const Duration(minutes: 1),
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (file == null) return;
 
     await showAdaptiveDialog(
@@ -1337,15 +1243,17 @@ class ChatController extends State<ChatPageWithRoom>
         )
         .catchError((e, s) {
           Logs().e('VoiceMessage send mislukt', e, s);
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                '${(e as Object).toLocalizedString(context)}\n$e',
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
+          if (context.mounted) {
+            scaffoldMessenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  '${(e as Object).toLocalizedString(context)}\n$e',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          );
+            );
+          }
           return null;
         })
         .whenComplete(() => ForegroundServices.stopService('send_files'));
@@ -1404,15 +1312,17 @@ class ChatController extends State<ChatPageWithRoom>
         )
         .catchError((e, s) {
           Logs().e('VoiceMessage send mislukt', e, s);
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                '${(e as Object).toLocalizedString(context)}\n$e',
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
+          if (context.mounted) {
+            scaffoldMessenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  '${(e as Object).toLocalizedString(context)}\n$e',
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          );
+            );
+          }
           return null;
         })
         .whenComplete(() => ForegroundServices.stopService('send_files'));
@@ -1461,7 +1371,7 @@ class ChatController extends State<ChatPageWithRoom>
     final contact = await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<DeviceContact>(builder: (_) => const ContactPickerScreen()),
     );
-    if (contact == null || !mounted) return;
+    if (contact == null || !context.mounted) return;
     await showAdaptiveDialog(
       context: context,
       useRootNavigator: false,
@@ -1505,7 +1415,7 @@ class ChatController extends State<ChatPageWithRoom>
     Clipboard.setData(ClipboardData(text: _getSelectedEventString()));
     setState(() {
       showEmojiPicker = false;
-      selectedEvents.clear();
+      _selection.clear();
     });
     // Bevestiging: zonder snackbar weet je niet of het kopiëren lukte.
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1526,14 +1436,14 @@ class ChatController extends State<ChatPageWithRoom>
         SnackBar(content: Text(L10n.of(context).copiedToClipboard)),
       );
       showEmojiPicker = false;
-      selectedEvents.clear();
+      _selection.clear();
     });
   }
 
   void recoverEventAction({Event? event}) async {
     final mx = Matrix.of(context);
     if (!await mx.client.isSynapseAdministrator()) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).errorRecoveringMessageNoAdmin)),
       );
@@ -1551,6 +1461,7 @@ class ChatController extends State<ChatPageWithRoom>
       (rep) => rep['room_id'] == roomId && rep['event_id'] == event!.eventId,
     );
     final recoveredEvent = await mx.client.getReportedEvent(report['id']);
+    if (!context.mounted) return;
 
     if (recoveredEvent == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1591,11 +1502,13 @@ class ChatController extends State<ChatPageWithRoom>
             : AppSettings.translationTargetLanguage.value,
       );
     } catch (e) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).errorTranslatingMessage)),
       );
       return;
     }
+    if (!context.mounted) return;
     if (event.isRichMessage) {
       content['formatted_body'] = text;
     } else {
@@ -1630,6 +1543,7 @@ class ChatController extends State<ChatPageWithRoom>
       cancelLabel: L10n.of(context).cancel,
       hintText: L10n.of(context).reason,
     );
+    if (!context.mounted) return;
     if (reason == null || reason.isEmpty) return;
     final result = await showFutureLoadingDialog(
       context: context,
@@ -1642,7 +1556,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (result.error != null) return;
     setState(() {
       showEmojiPicker = false;
-      selectedEvents.clear();
+      _selection.clear();
     });
   }
 
@@ -1656,8 +1570,9 @@ class ChatController extends State<ChatPageWithRoom>
       for (final event in selectedEvents) {
         await event.cancelSend();
       }
-      setState(selectedEvents.clear);
+      setState(_selection.clear);
     } catch (e, s) {
+      if (!context.mounted) return;
       ErrorReporter(
         context,
         'Error while delete error events action',
@@ -1680,7 +1595,7 @@ class ChatController extends State<ChatPageWithRoom>
     }
 
     context.go('/rooms/$roomId/threads/${event.eventId}');
-    selectedEvents.clear();
+    _selection.clear();
   }
 
   void endPollAction({Event? event}) async {
@@ -1712,6 +1627,7 @@ class ChatController extends State<ChatPageWithRoom>
           )
         : null;
     if (reasonInput == null) return;
+    if (!context.mounted) return;
     final reason = reasonInput.isEmpty ? null : reasonInput;
     for (final event in events) {
       await showFutureLoadingDialog(
@@ -1739,10 +1655,11 @@ class ChatController extends State<ChatPageWithRoom>
           }
         },
       );
+      if (!context.mounted) return;
     }
     setState(() {
       showEmojiPicker = false;
-      selectedEvents.clear();
+      _selection.clear();
     });
   }
 
@@ -1804,8 +1721,8 @@ class ChatController extends State<ChatPageWithRoom>
             .toList(),
       ),
     );
-    if (!mounted) return;
-    setState(() => selectedEvents.clear());
+    if (!context.mounted) return;
+    setState(() => _selection.clear());
   }
 
   void sendAgainAction({Event? event}) {
@@ -1820,13 +1737,13 @@ class ChatController extends State<ChatPageWithRoom>
     if (allEditEvents != null) {
       allEditEvents.sendAgain();
     }
-    setState(() => selectedEvents.clear());
+    setState(() => _selection.clear());
   }
 
   void replyAction({Event? replyTo}) {
     setState(() {
       replyEvent = replyTo ?? selectedEvents.first;
-      selectedEvents.clear();
+      _selection.clear();
     });
     inputFocus.requestFocus();
   }
@@ -1864,7 +1781,7 @@ class ChatController extends State<ChatPageWithRoom>
       });
       await loadTimelineFuture;
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         scrollToEventId(eventId, position: position);
       });
       return;
@@ -1879,7 +1796,7 @@ class ChatController extends State<ChatPageWithRoom>
       duration: FluffyThemes.animationDuration,
       preferPosition: position,
     );
-    _updateScrollController();
+    _scrollDateController.update();
   }
 
   void scrollDown() async {
@@ -2038,7 +1955,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   void sendEmojiAction(String? emoji) async {
     final events = List<Event>.from(selectedEvents);
-    setState(() => selectedEvents.clear());
+    setState(() => _selection.clear());
     for (final event in events) {
       await room.sendReaction(event.eventId, emoji!);
       // Add to recent emojis — fire-and-forget
@@ -2053,7 +1970,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void clearSelectedEvents() => setState(() {
-    selectedEvents.clear();
+    _selection.clear();
     showEmojiPicker = false;
   });
 
@@ -2083,7 +2000,7 @@ class ChatController extends State<ChatPageWithRoom>
             withSenderNamePrefix: false,
             hideReply: true,
           );
-      selectedEvents.clear();
+      _selection.clear();
     });
     inputFocus.requestFocus();
   }
@@ -2114,7 +2031,7 @@ class ChatController extends State<ChatPageWithRoom>
       },
     );
     if (result.error != null) return;
-    if (!mounted) return;
+    if (!context.mounted) return;
     context.go('/rooms/${result.result!}');
 
     await showFutureLoadingDialog(context: context, future: room.leave);
@@ -2165,12 +2082,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void onMultiSelect(Event event) {
-    if (selectedEvents.contains(event)) {
-      setState(() => selectedEvents.remove(event));
-    } else {
-      setState(() => selectedEvents.add(event));
-    }
-    selectedEvents.sort((a, b) => a.originServerTs.compareTo(b.originServerTs));
+    setState(() => _selection.toggle(event));
   }
 
   void showReadReceipts({Event? event}) {
@@ -2221,7 +2133,7 @@ class ChatController extends State<ChatPageWithRoom>
     final messages = (await ScheduledMessageManager.loadAll())
         .where((m) => m.roomId == room.id && !m.sent)
         .toList();
-    if (!mounted) return;
+    if (!context.mounted) return;
     await showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
@@ -2260,7 +2172,7 @@ class ChatController extends State<ChatPageWithRoom>
                         onPressed: () async {
                           await ScheduledMessageManager.cancel(m.id);
                           if (ctx.mounted) Navigator.pop(ctx);
-                          if (mounted) setState(() {});
+                          if (context.mounted) setState(() {});
                         },
                       ),
                     );
@@ -2289,15 +2201,15 @@ class ChatController extends State<ChatPageWithRoom>
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
     );
-    if (date == null || !mounted) return;
+    if (date == null || !context.mounted) return;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 5))),
     );
-    if (time == null || !mounted) return;
+    if (time == null || !context.mounted) return;
     final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     if (when.isBefore(DateTime.now())) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Kies een toekomstig tijdstip.')),
         );
@@ -2314,14 +2226,14 @@ class ChatController extends State<ChatPageWithRoom>
       sendController.clear();
       _clearComposer();
       await AppSettings.store.remove('draft_$roomId');
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Gepland voor ${when.day}-${when.month} ${when.hour}:${when.minute.toString().padLeft(2, '0')}')),
         );
-        if (mounted) setState(() {});
+        if (context.mounted) setState(() {});
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Inplannen mislukt: $e')),
         );
@@ -2380,6 +2292,7 @@ class ChatController extends State<ChatPageWithRoom>
       cancelLabel: L10n.of(context).cancel,
     );
     if (response == OkCancelResult.ok) {
+      if (!context.mounted) return;
       final events = room.pinnedEventIds
         ..removeWhere((oldEvent) => oldEvent == eventId);
       showFutureLoadingDialog(
@@ -2445,7 +2358,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (shouldSendTypingNotifications(room.client, roomId)) {
       typingCoolDown?.cancel();
       typingCoolDown = Timer(const Duration(seconds: 2), () {
-        if (!mounted) return;
+        if (!context.mounted) return;
         typingCoolDown = null;
         currentlyTyping = false;
         room.setTyping(false);
@@ -2480,6 +2393,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (PlatformInfos.isAndroid) {
       DeviceInfoPlugin().androidInfo.then((value) {
         if (value.version.sdkInt < 21) {
+          if (!context.mounted) return;
           Navigator.pop(context);
           showOkAlertDialog(
             context: context,
@@ -2509,12 +2423,14 @@ class ChatController extends State<ChatPageWithRoom>
       ],
     );
     if (callType == null) return;
+    if (!context.mounted) return;
 
     final voipPlugin = Matrix.of(context).voipPlugin;
     try {
       final session = await voipPlugin!.voip.inviteToCall(room, callType);
       voipPlugin.addCallingOverlay(session.callId, session);
     } catch (e) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
