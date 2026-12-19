@@ -102,6 +102,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
     room.client.getConfig(); // Preload server file configuration.
     if (PlatformInfos.isAndroid) {
       final info = await DeviceInfoPlugin().androidInfo;
+      if (!mounted) return;
       if (info.version.sdkInt < 19) {
         showOkAlertDialog(
           context: context,
@@ -142,6 +143,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
       }
 
       final result = await audioRecorder.hasPermission();
+      if (!mounted) return;
       if (result != true) {
         showOkAlertDialog(
           context: context,
@@ -168,6 +170,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
       _subscribeAudio();
     } catch (e, s) {
       Logs().w('Unable to start voice message recording', e, s);
+      if (!mounted) return;
       showOkAlertDialog(
         context: context,
         title: L10n.of(context).oopsSomethingWentWrong,
@@ -320,6 +323,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
     room.client.getConfig(); // Preload server file configuration.
     if (PlatformInfos.isAndroid) {
       final info = await DeviceInfoPlugin().androidInfo;
+      if (!mounted) return;
       if (info.version.sdkInt < 21) {
         showOkAlertDialog(
           context: context,
@@ -333,6 +337,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
 
     try {
       await _initCamera();
+      if (!mounted) return;
       if (!_isCameraInitialized || cameraController == null) {
         showOkAlertDialog(
           context: context,
@@ -352,6 +357,7 @@ class RecordingViewModelState extends State<RecordingViewModel>
       _subscribeVideo();
     } catch (e, s) {
       Logs().w('Unable to start video note recording', e, s);
+      if (!mounted) return;
       showOkAlertDialog(
         context: context,
         title: L10n.of(context).oopsSomethingWentWrong,

@@ -30,10 +30,10 @@ void main() {
 
       expect(loaded, isNotNull);
       expect(loaded!.length, 3);
-      expect(loaded[0]['id'], '!room1:server');
-      expect(loaded[0]['name'], 'Room 1');
+      expect(loaded[0].id, '!room1:server');
+      expect(loaded[0].name, 'Room 1');
       // lastMessage is leeg omdat lastEvent null is in de mock
-      expect(loaded[0]['lastMessage'], '');
+      expect(loaded[0].lastMessage, '');
     });
 
     test('saveRooms slaat maximaal 20 rooms op', () async {
@@ -57,7 +57,7 @@ void main() {
       final loaded = await ChatListCacheService.loadRooms();
 
       expect(loaded!.length, 2);
-      expect(loaded.any((r) => r['id'] == '!space:server'), isFalse);
+      expect(loaded.any((r) => r.id == '!space:server'), isFalse);
     });
 
     test('clear verwijdert opgeslagen data', () async {
@@ -93,13 +93,13 @@ void main() {
       await ChatListCacheService.saveRooms(rooms);
       final loaded = (await ChatListCacheService.loadRooms())!.first;
 
-      expect(loaded['id'], '!test:server');
-      expect(loaded['name'], 'Test Room');
-      expect(loaded['unread'], isTrue);
-      expect(loaded['notificationCount'], 3);
-      expect(loaded['isDirectChat'], isTrue);
-      expect(loaded['isFavourite'], isTrue);
-      expect(loaded['isMuted'], isTrue);
+      expect(loaded.id, '!test:server');
+      expect(loaded.name, 'Test Room');
+      expect(loaded.unread, isTrue);
+      expect(loaded.notificationCount, 3);
+      expect(loaded.isDirectChat, isTrue);
+      expect(loaded.isFavourite, isTrue);
+      expect(loaded.isMuted, isTrue);
     });
   });
 }

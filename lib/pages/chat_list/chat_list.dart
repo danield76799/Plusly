@@ -439,6 +439,7 @@ class ChatListController extends State<ChatList>
           ? null
           : L10n.of(context).invalidServerName,
     );
+    if (!mounted) return;
     if (newServer == null) return;
     Matrix.of(context).store.setString(_serverStoreNamespace, newServer);
     setState(() {
@@ -501,9 +502,11 @@ class ChatListController extends State<ChatList>
       }
     } catch (e, s) {
       Logs().w('Searching has crashed', e, s);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+      }
     }
     if (!isSearchMode) return;
     setState(() {
@@ -640,7 +643,7 @@ class ChatListController extends State<ChatList>
     final room = Matrix.of(context).client.getRoomById(spaceId);
     if (room == null) return;
     await room.postLoad();
-    if (mounted) {
+    if (context.mounted) {
       context.push('/rooms/$spaceId/details');
     }
   }
@@ -904,8 +907,8 @@ class ChatListController extends State<ChatList>
   void _preloadChats() {
     // Preload chat timelines in background — instant opens.
     // preloadRooms sorts by most recent and limits to 40.
+    final client = Matrix.of(context).client;
     Future.microtask(() async {
-      final client = Matrix.of(context).client;
       final rooms = client.rooms
           .where((r) => r.isDirectChat || !r.isSpace)
           .toList();
@@ -980,6 +983,7 @@ class ChatListController extends State<ChatList>
     if (!mounted) return;
     // Vraag het maar één keer, ook als de gebruiker 'Later' kiest.
     await AppSettings.askedForScreenWake.setItem(true);
+    if (!mounted) return;
     if (allowed) return;
     final l10n = L10n.of(context);
     await showDialog<void>(
@@ -1418,6 +1422,7 @@ class ChatListController extends State<ChatList>
               )
               .toList(),
         );
+        if (!mounted) return;
         if (space == null) return;
         await showFutureLoadingSnackbar(
           context: context,
@@ -1574,6 +1579,7 @@ class ChatListController extends State<ChatList>
           ),
       ],
     );
+    if (!mounted) return;
     if (action == null) return;
     switch (action) {
       case EditBundleAction.addToBundle:
@@ -1582,6 +1588,7 @@ class ChatListController extends State<ChatList>
           title: l10n.bundleName,
           hintText: l10n.bundleName,
         );
+        if (!mounted) return;
         if (bundle == null || bundle.isEmpty) return;
         await showFutureLoadingSnackbar(
           context: context,
@@ -1589,6 +1596,7 @@ class ChatListController extends State<ChatList>
         );
         break;
       case EditBundleAction.removeFromBundle:
+        if (!mounted) return;
         await showFutureLoadingSnackbar(
           context: context,
           future: () => client.removeFromAccountBundle(activeBundle!),

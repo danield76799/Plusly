@@ -56,6 +56,7 @@ import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart
 import 'package:Pulsly/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:Pulsly/widgets/emoji_picker.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
+import 'package:Pulsly/pages/chat/chat_room_actions.dart';
 import 'package:Pulsly/widgets/future_loading_snackbar.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'package:Pulsly/widgets/share_scaffold_dialog.dart';
@@ -285,22 +286,11 @@ class ChatController extends State<ChatPageWithRoom>
   Future<void> saveLocalRecentEmojis() async => _saveLocalRecentEmojis();
 
   void acceptInvite() async {
-    final result = await showFutureLoadingDialog(
-      context: context,
-      future: () async {
-        final waitForRoom = room.client.waitForRoomInSync(room.id, join: true);
-        await room.join();
-        await waitForRoom;
-      },
-      exceptionContext: ExceptionContext.joinRoom,
-    );
-    if (result.error != null) return;
+    await ChatRoomActions.acceptInvite(context, room);
   }
 
   void declineInvite() async {
-    await showFutureLoadingDialog(context: context, future: room.leave);
-    if (!mounted) return;
-    context.go('/rooms');
+    await ChatRoomActions.declineInvite(context, room);
   }
 
   void ignoreInvite() async {
@@ -312,26 +302,11 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void recreateChat() async {
-    final room = this.room;
-    final userId = room.directChatMatrixID;
-    if (userId == null) {
-      throw Exception(
-        'Try to recreate a room with is not a DM room. This should not be possible from the UI!',
-      );
-    }
-    await showFutureLoadingDialog(
-      context: context,
-      future: () => room.invite(userId),
-    );
+    await ChatRoomActions.recreateChat(context, room);
   }
 
   void leaveChat() async {
-    final success = await showFutureLoadingDialog(
-      context: context,
-      future: room.leave,
-    );
-    if (success.error != null) return;
-    context.go('/rooms');
+    await ChatRoomActions.leaveChat(context, room);
   }
 
   EmojiPickerType emojiPickerType = EmojiPickerType.keyboard;
@@ -679,7 +654,12 @@ class ChatController extends State<ChatPageWithRoom>
 
       if (!mounted) return;
     } catch (e, s) {
-      ErrorReporter(context, 'Unable to load timeline').onErrorCallback(e, s);
+      if (mounted) {
+        ErrorReporter(
+          context,
+          'Unable to load timeline',
+        ).onErrorCallback(e, s);
+      }
       rethrow;
     }
   }
@@ -950,6 +930,7 @@ class ChatController extends State<ChatPageWithRoom>
         okLabel: 'Inplannen',
         cancelLabel: 'Annuleren',
       );
+      if (!mounted) return;
       if (confirmed == OkCancelResult.ok) {
         try {
           await ScheduledMessageManager.schedule(
@@ -1005,6 +986,7 @@ class ChatController extends State<ChatPageWithRoom>
     FocusScope.of(context).requestFocus(inputFocus);
     _storeInputTimeoutTimer?.cancel();
     await AppSettings.store.remove('draft_$roomId');
+    if (!mounted) return;
 
     final parseCommands = true;
     final commandMatch = RegExp(r'^\\/(\w+)').firstMatch(text);
@@ -1095,6 +1077,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   void sendFileAction({FileType type = .any}) async {
     final files = await selectFiles(context, allowMultiple: true, type: type);
+    if (!mounted) return;
     if (files.isEmpty) {
       Logs().v("Returning in sendFileAction, bc files.isEmpty==true");
       return;
@@ -1133,6 +1116,7 @@ class ChatController extends State<ChatPageWithRoom>
   void sendImageFromClipBoard(Uint8List? image) async {
     if (PlatformInfos.isLinux) {
       final pastedImage = await getImageFromClipboardLinux();
+      if (!mounted) return;
       if (pastedImage == null) return;
       await showAdaptiveDialog(
         context: context,
@@ -1183,6 +1167,7 @@ class ChatController extends State<ChatPageWithRoom>
       maxHeight: 1200,
       imageQuality: 70,
     );
+    if (!mounted) return;
     if (file == null) return;
 
     await showAdaptiveDialog(
@@ -1233,6 +1218,7 @@ class ChatController extends State<ChatPageWithRoom>
       source: ImageSource.camera,
       maxDuration: const Duration(minutes: 1),
     );
+    if (!mounted) return;
     if (file == null) return;
 
     await showAdaptiveDialog(
@@ -1547,6 +1533,7 @@ class ChatController extends State<ChatPageWithRoom>
   void recoverEventAction({Event? event}) async {
     final mx = Matrix.of(context);
     if (!await mx.client.isSynapseAdministrator()) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).errorRecoveringMessageNoAdmin)),
       );

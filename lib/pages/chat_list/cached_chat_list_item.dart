@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'package:Pulsly/widgets/avatar.dart';
+import 'package:Pulsly/models/cached_room.dart';
 import 'package:Pulsly/utils/date_time_extension.dart';
+import 'package:Pulsly/widgets/avatar.dart';
 
 /// Displays a chat list item from cached data while the Matrix SDK is still
 /// loading. Visually matches [ChatListItem] but uses the cached snapshot.
 class CachedChatListItem extends StatelessWidget {
-  final Map<String, dynamic> room;
+  final CachedRoom room;
   final void Function()? onTap;
 
   const CachedChatListItem({
@@ -18,31 +19,23 @@ class CachedChatListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = (room['name'] as String?)?.isNotEmpty == true
-        ? room['name'] as String
-        : '...';
-    final lastMessage = room['lastMessage'] as String? ?? '';
-    final avatarUrl = room['avatarUrl'] as String?;
-    final timestamp = room['lastTimestamp'] as int?;
-    final unread = room['unread'] as bool? ?? false;
-    final notificationCount = (room['notificationCount'] as num?)?.toInt() ?? 0;
-    final isMuted = room['isMuted'] as bool? ?? false;
-    final isFavourite = room['isFavourite'] as bool? ?? false;
+    final timestamp = room.lastTimestamp > 0 ? room.lastTimestamp : null;
 
     return ListTile(
       visualDensity: const VisualDensity(vertical: -0.5),
       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
       onTap: onTap,
       leading: Avatar(
-        mxContent: avatarUrl != null ? Uri.tryParse(avatarUrl) : null,
+        mxContent:
+            room.avatarUrl != null ? Uri.tryParse(room.avatarUrl!) : null,
         size: Avatar.defaultSize,
-        name: name,
+        name: room.name,
       ),
       title: Row(
         children: [
           Expanded(
             child: Text(
-              name,
+              room.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -52,15 +45,15 @@ class CachedChatListItem extends StatelessWidget {
               ),
             ),
           ),
-          if (isMuted)
+          if (room.isMuted)
             const Padding(
               padding: EdgeInsets.only(left: 4.0),
               child: Icon(Icons.notifications_off_outlined, size: 16),
             ),
-          if (isFavourite)
+          if (room.isFavourite)
             Padding(
               padding: EdgeInsets.only(
-                right: notificationCount > 0 ? 4.0 : 0.0,
+                right: room.notificationCount > 0 ? 4.0 : 0.0,
               ),
               child: Icon(
                 Icons.push_pin,
@@ -86,7 +79,7 @@ class CachedChatListItem extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              lastMessage,
+              room.lastMessage,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -94,8 +87,11 @@ class CachedChatListItem extends StatelessWidget {
               ),
             ),
           ),
-          if (notificationCount > 0 || unread)
-            UnreadBadge(count: notificationCount, unread: unread),
+          if (room.notificationCount > 0 || room.unread)
+            UnreadBadge(
+              count: room.notificationCount,
+              unread: room.unread,
+            ),
         ],
       ),
     );

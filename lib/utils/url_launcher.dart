@@ -59,6 +59,7 @@ class UrlLauncher {
       cancelLabel: L10n.of(context).cancel,
     );
     if (consent != OkCancelResult.ok) return;
+    if (!context.mounted) return;
     //}
 
     if (!{'https', 'http'}.contains(uri.scheme)) {
@@ -231,6 +232,7 @@ class UrlLauncher {
             }),
       );
       if (profileResult.result == null) return;
+      if (!context.mounted) return;
       showProfile(
         context: context,
         profile: profileResult.result!,
@@ -258,6 +260,7 @@ class UrlLauncher {
         }
       }
 
+      if (!context.mounted) return;
       if (action == 'join') {
         if (room != null && room.membership == Membership.join) {
           // Already joined, just open
@@ -272,6 +275,7 @@ class UrlLauncher {
                 ).joinRoomByLinkConfirmation(roomIdOrAlias),
               ) ==
               OkCancelResult.ok) {
+            if (!context.mounted) return;
             final joinId = roomId ?? roomIdOrAlias;
             final response = await showFutureLoadingDialog(
               context: context,
@@ -281,11 +285,13 @@ class UrlLauncher {
               ),
             );
             if (response.error != null) return;
+            if (!context.mounted) return;
             // Wait for sync
             await showFutureLoadingDialog(
               context: context,
               future: () => Future.delayed(const Duration(seconds: 2)),
             );
+            if (!context.mounted) return;
             _navigateToRoom(response.result!, eventId);
           }
         }
@@ -305,6 +311,7 @@ class UrlLauncher {
               useRootNavigator: false,
               builder: (c) => PublicRoomDialog(roomAlias: roomIdOrAlias),
             );
+            if (!context.mounted) return;
           } else {
             // Room ID not found locally, offer to join
             if (await showOkCancelAlertDialog(
@@ -315,6 +322,7 @@ class UrlLauncher {
                   ).joinRoomByLinkConfirmation(roomIdOrAlias),
                 ) ==
                 OkCancelResult.ok) {
+              if (!context.mounted) return;
               final response = await showFutureLoadingDialog(
                 context: context,
                 future: () => matrix.client.joinRoom(
@@ -323,10 +331,12 @@ class UrlLauncher {
                 ),
               );
               if (response.error != null) return;
+              if (!context.mounted) return;
               await showFutureLoadingDialog(
                 context: context,
                 future: () => Future.delayed(const Duration(seconds: 2)),
               );
+              if (!context.mounted) return;
               _navigateToRoom(response.result!, eventId);
             }
           }
@@ -395,6 +405,7 @@ class UrlLauncher {
           future: () => matrix.client.getRoomIdByAlias(roomIdOrAlias),
         );
         final result = response.result;
+        if (!context.mounted) return;
         if (result != null) {
           roomId = result.roomId;
           servers.addAll(result.servers!);
@@ -423,6 +434,7 @@ class UrlLauncher {
           builder: (c) =>
               PublicRoomDialog(roomAlias: identityParts.primaryIdentifier),
         );
+        if (!context.mounted) return;
       }
       if (roomIdOrAlias.sigil == '!') {
         if (await showOkCancelAlertDialog(
@@ -431,6 +443,7 @@ class UrlLauncher {
               title: 'Join room $roomIdOrAlias',
             ) ==
             OkCancelResult.ok) {
+          if (!context.mounted) return;
           roomId = roomIdOrAlias;
           final response = await showFutureLoadingDialog(
             context: context,
@@ -440,11 +453,13 @@ class UrlLauncher {
             ),
           );
           if (response.error != null) return;
+          if (!context.mounted) return;
           // wait for two seconds so that it probably came down /sync
           await showFutureLoadingDialog(
             context: context,
             future: () => Future.delayed(const Duration(seconds: 2)),
           );
+          if (!context.mounted) return;
           if (event != null) {
             context.go(
               Uri(
@@ -468,6 +483,8 @@ class UrlLauncher {
               return Profile(userId: userId);
             }),
       );
+      if (profileResult.result == null) return;
+      if (!context.mounted) return;
       showProfile(
         context: context,
         profile: profileResult.result!,

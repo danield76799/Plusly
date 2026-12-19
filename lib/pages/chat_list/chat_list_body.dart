@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/models/cached_room.dart';
 import 'package:Pulsly/pages/chat_list/chat_list.dart';
 import 'package:Pulsly/pages/chat_list/cached_chat_list_item.dart';
 import 'package:Pulsly/pages/chat_list/chat_list_item.dart';
@@ -324,7 +325,7 @@ class ChatListViewBody extends StatelessWidget {
                   ]),
                 ),
                 if (client.prevBatch == null)
-                  FutureBuilder<List<Map<String, dynamic>>?>(
+                  FutureBuilder<List<CachedRoom>?>(
                     future: ChatListCacheService.loadRooms(),
                     builder: (context, cacheSnapshot) {
                       final cachedRooms = cacheSnapshot.data;

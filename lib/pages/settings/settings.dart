@@ -103,6 +103,7 @@ class SettingsController extends State<Settings> {
 
   void setAboutAction() async {
     final about = await aboutFuture;
+    if (!mounted) return;
     final input = await showTextInputDialog(
       useRootNavigator: false,
       context: context,
@@ -115,6 +116,7 @@ class SettingsController extends State<Settings> {
       maxLength: 256,
       maxLines: 1,
     );
+    if (!mounted) return;
     if (input == null) return;
     final matrix = Matrix.of(context);
     final success = await showFutureLoadingDialog(
@@ -125,6 +127,7 @@ class SettingsController extends State<Settings> {
         {'xyz.extera.about': input},
       ),
     );
+    if (!mounted) return;
     if (success.error == null) {
       updateAbout();
     }
@@ -137,6 +140,7 @@ class SettingsController extends State<Settings> {
 
   void setDisplaynameAction() async {
     final profile = await profileFuture;
+    if (!mounted) return;
     final input = await showTextInputDialog(
       useRootNavigator: false,
       context: context,
@@ -146,6 +150,7 @@ class SettingsController extends State<Settings> {
       initialText:
           profile?.displayName ?? Matrix.of(context).client.userID!.localpart,
     );
+    if (!mounted) return;
     if (input == null) return;
     final matrix = Matrix.of(context);
     final success = await showFutureLoadingDialog(
@@ -156,6 +161,7 @@ class SettingsController extends State<Settings> {
         {'displayname': input},
       ),
     );
+    if (!mounted) return;
     if (success.error == null) {
       updateProfile();
     }
@@ -174,6 +180,7 @@ class SettingsController extends State<Settings> {
         OkCancelResult.ok) {
       return;
     }
+    if (!mounted) return;
     final matrix = Matrix.of(context);
     await showFutureLoadingDialog(
       context: context,
@@ -191,6 +198,7 @@ class SettingsController extends State<Settings> {
 
   void setAvatarAction() async {
     final profile = await profileFuture;
+    if (!mounted) return;
     final actions = [
       if (PlatformInfos.isMobile)
         AdaptiveModalAction(
@@ -220,6 +228,7 @@ class SettingsController extends State<Settings> {
             cancelLabel: L10n.of(context).cancel,
             actions: actions,
           );
+    if (!mounted) return;
     if (action == null) return;
     final matrix = Matrix.of(context);
     if (action == AvatarAction.remove) {
@@ -251,10 +260,12 @@ class SettingsController extends State<Settings> {
         name: pickedFile.name,
       );
     }
+    if (!mounted) return;
     final success = await showFutureLoadingDialog(
       context: context,
       future: () => matrix.client.setAvatar(file),
     );
+    if (!mounted) return;
     if (success.error != null) {
       Logs().e('Avatar upload failed', success.error);
       return;
@@ -264,6 +275,7 @@ class SettingsController extends State<Settings> {
 
   void setBannerAction() async {
     final bannerUrl = await bannerFuture;
+    if (!mounted) return;
     final actions = [
       if (PlatformInfos.isMobile)
         AdaptiveModalAction(
@@ -293,6 +305,7 @@ class SettingsController extends State<Settings> {
             cancelLabel: L10n.of(context).cancel,
             actions: actions,
           );
+    if (!mounted) return;
     if (action == null) return;
     final matrix = Matrix.of(context);
     if (action == AvatarAction.remove) {
@@ -327,6 +340,7 @@ class SettingsController extends State<Settings> {
         name: pickedFile.name,
       );
     }
+    if (!mounted) return;
     final success = await showFutureLoadingDialog(
       context: context,
       future: () async {
@@ -368,6 +382,7 @@ class SettingsController extends State<Settings> {
         (client.encryption?.crossSigning.enabled ?? false) == false ||
         !crossSigning;
     final isUnknownSession = client.isUnknownSession;
+    if (!mounted) return;
     setState(() {
       showChatBackupBanner = needsBootstrap || isUnknownSession;
     });
@@ -411,6 +426,7 @@ class SettingsController extends State<Settings> {
       maxLines: 3,
     );
     if (recoveryKey == null || recoveryKey.isEmpty) return;
+    if (!mounted) return;
 
     await showFutureLoadingDialog(
       context: context,

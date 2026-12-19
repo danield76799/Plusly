@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:Pulsly/utils/room_display_avatar.dart';
+import 'package:Pulsly/models/cached_room.dart';
 
 /// Lightweight cache for the chat list so the app can display chats
 /// instantly on startup while the Matrix SDK is still loading/syncing.
@@ -18,21 +18,7 @@ class ChatListCacheService {
       final items = rooms
           .where((r) => r.isDirectChat || !r.isSpace)
           .take(_maxItems)
-          .map((r) {
-            final lastEvent = r.lastEvent;
-            return {
-              'id': r.id,
-              'name': r.getLocalizedDisplayname(),
-              'avatarUrl': roomDisplayAvatar(r)?.toString(),
-              'lastMessage': lastEvent?.body ?? '',
-              'lastTimestamp': (lastEvent?.originServerTs as int?) ?? 0,
-              'unread': r.isUnread,
-              'notificationCount': r.notificationCount,
-              'isDirectChat': r.isDirectChat,
-              'isFavourite': r.isFavourite,
-              'isMuted': r.pushRuleState != PushRuleState.notify,
-            };
-          })
+          .map((r) => CachedRoom.fromRoom(r).toJson())
           .toList();
 
       await prefs.setString(
@@ -44,13 +30,13 @@ class ChatListCacheService {
       );
     } catch (e, stackTrace) {
       // Caching is best-effort; never crash the app.
-      debugPrint('Failed to save chat list cache: $e\\n$stackTrace');
+      debugPrint('Failed to save chat list cache: $e\n$stackTrace');
     }
   }
 
   static const _maxCacheAge = Duration(minutes: 10);
 
-  static Future<List<Map<String, dynamic>>?> loadRooms() async {
+  static Future<List<CachedRoom>?> loadRooms() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_key);
@@ -68,10 +54,14 @@ class ChatListCacheService {
         }
       }
 
-      final rooms = (data['rooms'] as List?)?.cast<Map<String, dynamic>>();
-      return rooms;
+      final rooms = data['rooms'] as List?;
+      if (rooms == null) return null;
+      return rooms
+          .whereType<Map>()
+          .map((item) => CachedRoom.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
     } catch (e, stackTrace) {
-      debugPrint('Failed to load chat list cache: $e\\n$stackTrace');
+      debugPrint('Failed to load chat list cache: $e\n$stackTrace');
       return null;
     }
   }

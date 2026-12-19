@@ -50,12 +50,12 @@ void main() {
 
   test('de opstartcache bewaart dezelfde avatar als de chatlijst', () {
     final bron = File(
-      'lib/services/chat_list_cache_service.dart',
+      'lib/models/cached_room.dart',
     ).readAsStringSync();
 
     expect(
       bron,
-      contains('roomDisplayAvatar(r)'),
+      contains('roomDisplayAvatar(room)'),
       reason:
           'Anders toont de gecachte lijst een letter en de echte lijst een '
           'foto — of andersom',

@@ -159,6 +159,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
       context: context,
       future: () => room.client.getCapabilities(),
     );
+    if (!mounted) return;
     final capabilities = capabilitiesResult.result;
     if (capabilities == null) return;
     final newVersion = await showModalActionPopup<String>(
@@ -176,6 +177,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
           )
           .toList(),
     );
+    if (!mounted) return;
     if (newVersion == null ||
         OkCancelResult.cancel ==
             await showOkCancelAlertDialog(
@@ -189,6 +191,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
             )) {
       return;
     }
+    if (!mounted) return;
     final result = await showFutureLoadingDialog(
       context: context,
       future: () => room.client.upgradeRoom(room.id, newVersion),
@@ -211,6 +214,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
       suffixText: domain,
       hintText: L10n.of(context).alias,
     );
+    if (!mounted) return;
     final aliasLocalpart = input?.trim();
     if (aliasLocalpart == null || aliasLocalpart.isEmpty) return;
     final alias = '#$aliasLocalpart:$domain';
@@ -219,6 +223,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
       context: context,
       future: () => room.client.setRoomAlias(alias, room.id),
     );
+    if (!mounted) return;
     if (result.error != null) return;
     setState(() {});
 
@@ -231,6 +236,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
       okLabel: L10n.of(context).yes,
       cancelLabel: L10n.of(context).no,
     );
+    if (!mounted) return;
 
     final altAliases =
         room
@@ -264,6 +270,7 @@ class ChatAccessSettingsController extends State<ChatAccessSettings> {
       context: context,
       future: () => room.client.deleteRoomAlias(alias),
     );
+    if (!mounted) return;
     setState(() {});
   }
 
