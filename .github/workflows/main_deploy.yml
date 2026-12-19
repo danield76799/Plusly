@@ -97,9 +97,11 @@ jobs:
       - name: Generate localization
         run: flutter gen-l10n
 
+      - name: Analyze code
+        run: flutter analyze
+
       - name: Run tests
         run: flutter test
-        continue-on-error: true
 
       - name: Generate assets
         run: |
