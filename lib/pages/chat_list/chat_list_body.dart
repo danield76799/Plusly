@@ -575,7 +575,7 @@ class _GlobalMessageSearchTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('$afzender · ${event.originServerTs.localizedTimeShort(context)}',
-              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline)),
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           BodyWithHighlight(text: body, query: query, maxLines: 3),
         ],
       ),
@@ -604,7 +604,7 @@ class _ChatListSectionHeader extends StatelessWidget {
             height: 1.2,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.1,
-            color: theme.colorScheme.outline,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),

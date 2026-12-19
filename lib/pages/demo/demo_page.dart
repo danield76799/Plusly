@@ -129,7 +129,7 @@ class _DemoPageState extends State<DemoPage> {
                                   fontSize: 12,
                                   color: chat.unread > 0
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.outline,
+                                      : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               if (chat.unread > 0) ...[

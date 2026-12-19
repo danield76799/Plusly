@@ -76,7 +76,7 @@ class CachedChatListItem extends StatelessWidget {
                     .localizedTimeShort(context),
                 style: TextStyle(
                   fontSize: 12,
-                  color: theme.colorScheme.outline,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -90,7 +90,7 @@ class CachedChatListItem extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),

@@ -59,7 +59,7 @@ class Settings3PidView extends StatelessWidget {
                         backgroundColor: theme.colorScheme.surfaceContainerHighest,
                         foregroundColor: identifier.isEmpty
                             ? Colors.orange
-                            : theme.colorScheme.outline,
+                            : theme.colorScheme.onSurfaceVariant,
                         child: Icon(
                           identifier.isEmpty
                               ? Icons.warning_outlined
@@ -81,7 +81,7 @@ class Settings3PidView extends StatelessWidget {
                         itemBuilder: (BuildContext context, int i) => ListTile(
                           leading: CircleAvatar(
                             backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                            foregroundColor: theme.colorScheme.outline,
+                            foregroundColor: theme.colorScheme.onSurfaceVariant,
                             child: Icon(identifier[i].iconData),
                           ),
                           title: Text(identifier[i].address),

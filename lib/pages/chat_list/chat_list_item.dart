@@ -305,7 +305,7 @@ class ChatListItem extends StatelessWidget {
                               room.spaceChildren.length,
                               (room.summary.mJoinedMemberCount ?? 1),
                             ),
-                            style: TextStyle(color: theme.colorScheme.outline),
+                            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           )
@@ -375,7 +375,7 @@ class ChatListItem extends StatelessWidget {
                                       ? Icons.done_all
                                       : Icons.done,
                                       size: 16,
-                                      color: theme.colorScheme.outline,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   Flexible(
                                     child: Text(
@@ -391,7 +391,9 @@ class ChatListItem extends StatelessWidget {
                                             ? theme.colorScheme.onSurface
                                                 .withValues(alpha: 0.9)
                                             : isMuted
-                                                ? theme.colorScheme.outline
+                                                ? theme.colorScheme
+                                                    .onSurfaceVariant
+                                                    .withValues(alpha: 0.9)
                                                 : theme.colorScheme
                                                     .onSurfaceVariant,
                                         decoration:
