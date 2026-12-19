@@ -85,6 +85,7 @@ class DevicesSettingsController extends State<DevicesSettings>
 
     // Check if server has external account management URL
     final wellKnown = await async.Result.capture(client.getWellknown());
+    if (!mounted) return;
     final accountManageUrl = wellKnown.asValue?.value.additionalProperties
         .tryGetMap<String, Object?>('org.matrix.msc2965.authentication')
         ?.tryGet<String>('account');
@@ -115,6 +116,7 @@ class DevicesSettingsController extends State<DevicesSettings>
         OkCancelResult.cancel) {
       return;
     }
+    if (!mounted) return;
     final deviceIds = <String>[];
     for (final userDevice in devices) {
       deviceIds.add(userDevice.deviceId);
@@ -131,6 +133,7 @@ class DevicesSettingsController extends State<DevicesSettings>
   }
 
   void renameDeviceAction(Device device) async {
+    final client = Matrix.of(context).client;
     final displayName = await showTextInputDialog(
       context: context,
       title: L10n.of(context).changeDeviceName,
@@ -138,12 +141,12 @@ class DevicesSettingsController extends State<DevicesSettings>
       cancelLabel: L10n.of(context).cancel,
       hintText: device.displayName,
     );
+    if (!mounted) return;
     if (displayName == null) return;
     final success = await showFutureLoadingDialog(
       context: context,
-      future: () => Matrix.of(
-        context,
-      ).client.updateDevice(device.deviceId, displayName: displayName),
+      future: () =>
+          client.updateDevice(device.deviceId, displayName: displayName),
     );
     if (success.error == null) {
       reload();
@@ -159,11 +162,13 @@ class DevicesSettingsController extends State<DevicesSettings>
       cancelLabel: L10n.of(context).cancel,
     );
     if (consent != OkCancelResult.ok) return;
-    final req = await Matrix.of(context)
-        .client
-        .userDeviceKeys[Matrix.of(context).client.userID!]!
+    if (!mounted) return;
+    final client = Matrix.of(context).client;
+    final req = await client
+        .userDeviceKeys[client.userID!]!
         .deviceKeys[device.deviceId]!
         .startVerification();
+    if (!mounted) return;
     req.onUpdate = () {
       if ({
         KeyVerificationState.error,

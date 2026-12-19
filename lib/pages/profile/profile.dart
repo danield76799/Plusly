@@ -177,6 +177,7 @@ class ProfileController extends State<ProfilePage> {
     if (PlatformInfos.isAndroid) {
       DeviceInfoPlugin().androidInfo.then((value) {
         if (value.version.sdkInt < 21) {
+          if (!mounted) return;
           Navigator.pop(context);
           showOkAlertDialog(
             context: context,
@@ -206,6 +207,7 @@ class ProfileController extends State<ProfilePage> {
       ],
     );
     if (callType == null) return;
+    if (!mounted) return;
 
     final client = Matrix.of(context).client;
     final roomId = client.getDirectChatFromUserId(widget.profile.userId);
@@ -214,9 +216,11 @@ class ProfileController extends State<ProfilePage> {
     final voipPlugin = Matrix.of(context).voipPlugin;
     try {
       final session = await voipPlugin!.voip.inviteToCall(room, callType);
+      if (!mounted) return;
       voipPlugin.addCallingOverlay(session.callId, session);
       context.go('/rooms/$roomId');
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));

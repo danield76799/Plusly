@@ -41,12 +41,14 @@ class SettingsSecurityController extends State<SettingsSecurity> {
       minLines: 1,
       maxLength: 4,
     );
+    if (!mounted) return;
     if (newLock != null) {
       await AppLock.of(context).changePincode(newLock);
     }
   }
 
   void deleteAccountAction() async {
+    final client = Matrix.of(context).client;
     if (await showOkCancelAlertDialog(
           useRootNavigator: false,
           context: context,
@@ -59,7 +61,8 @@ class SettingsSecurityController extends State<SettingsSecurity> {
         OkCancelResult.cancel) {
       return;
     }
-    final supposedMxid = Matrix.of(context).client.userID!;
+    if (!mounted) return;
+    final supposedMxid = client.userID!;
     final mxid = await showTextInputDialog(
       useRootNavigator: false,
       context: context,
@@ -71,6 +74,7 @@ class SettingsSecurityController extends State<SettingsSecurity> {
       okLabel: L10n.of(context).delete,
       cancelLabel: L10n.of(context).cancel,
     );
+    if (!mounted) return;
     if (mxid == null || mxid.isEmpty || mxid != supposedMxid) {
       return;
     }
@@ -87,15 +91,14 @@ class SettingsSecurityController extends State<SettingsSecurity> {
       minLines: 1,
       maxLines: 1,
     );
+    if (!mounted) return;
     if (input == null) return;
     await showFutureLoadingDialog(
       context: context,
-      future: () => Matrix.of(context).client.deactivateAccount(
+      future: () => client.deactivateAccount(
         auth: AuthenticationPassword(
           password: input,
-          identifier: AuthenticationUserIdentifier(
-            user: Matrix.of(context).client.userID!,
-          ),
+          identifier: AuthenticationUserIdentifier(user: client.userID!),
         ),
       ),
     );

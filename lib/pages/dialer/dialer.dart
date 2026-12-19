@@ -365,6 +365,8 @@ class CallingView extends State<Calling> {
   }
 
   void _screenSharing() async {
+    final l10n = L10n.of(context);
+    final roomName = room?.getLocalizedDisplayname() ?? '';
     if (PlatformInfos.isAndroid) {
       FlutterForegroundTask.removeTaskDataCallback(onDataReceived);
       if (!call.screensharingEnabled) {
@@ -372,24 +374,19 @@ class CallingView extends State<Calling> {
           await FlutterForegroundTask.stopService();
         }
         await FlutterForegroundTask.startService(
-          notificationTitle: L10n.of(widget.context).screenSharingTitle,
-          notificationText: L10n.of(
-            widget.context,
-          ).screenSharingDetail(room!.getLocalizedDisplayname()),
+          notificationTitle: l10n.screenSharingTitle,
+          notificationText: l10n.screenSharingDetail(roomName),
           serviceTypes: [
             ForegroundServiceTypes.mediaProjection,
             ForegroundServiceTypes.microphone,
             ForegroundServiceTypes.camera,
           ],
           notificationButtons: [
-            NotificationButton(id: 'mute', text: L10n.of(context).muteMic),
-            NotificationButton(
-              id: 'speaker',
-              text: L10n.of(context).switchSpeaker,
-            ),
+            NotificationButton(id: 'mute', text: l10n.muteMic),
+            NotificationButton(id: 'speaker', text: l10n.switchSpeaker),
             NotificationButton(
               id: 'hangup',
-              text: L10n.of(context).hangUp,
+              text: l10n.hangUp,
               textColor: Colors.red,
             ),
           ],
@@ -398,23 +395,18 @@ class CallingView extends State<Calling> {
       } else {
         await FlutterForegroundTask.stopService();
         await FlutterForegroundTask.startService(
-          notificationTitle: L10n.of(widget.context).ongoingCall,
-          notificationText: L10n.of(
-            widget.context,
-          ).ongoingCallDetail(room!.getLocalizedDisplayname()),
+          notificationTitle: l10n.ongoingCall,
+          notificationText: l10n.ongoingCallDetail(roomName),
           serviceTypes: [
             ForegroundServiceTypes.microphone,
             ForegroundServiceTypes.camera,
           ],
           notificationButtons: [
-            NotificationButton(id: 'mute', text: L10n.of(context).muteMic),
-            NotificationButton(
-              id: 'speaker',
-              text: L10n.of(context).switchSpeaker,
-            ),
+            NotificationButton(id: 'mute', text: l10n.muteMic),
+            NotificationButton(id: 'speaker', text: l10n.switchSpeaker),
             NotificationButton(
               id: 'hangup',
-              text: L10n.of(context).hangUp,
+              text: l10n.hangUp,
               textColor: Colors.red,
             ),
           ],
