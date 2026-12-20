@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter_callkit_incoming/entities/entities.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as webrtc_impl;
@@ -12,8 +14,10 @@ import 'package:webrtc_interface/webrtc_interface.dart' hide Navigator;
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
+import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat_list/chat_list.dart';
 import 'package:Pulsly/pages/dialer/dialer.dart';
+import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import '../widgets/matrix.dart';
 
@@ -26,6 +30,9 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       final wb = WidgetsBinding.instance;
       wb.addObserver(this);
       didChangeAppLifecycleState(wb.lifecycleState);
+      if (PlatformInfos.isMobile) {
+        FlutterCallkitIncoming.onEvent.listen(_handleCallKitEvent);
+      }
     }
   }
   bool background = false;
@@ -33,6 +40,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   bool overlayMinimised = false;
   late VoIP voip;
   OverlayEntry? overlayEntry;
+  final Map<String, CallSession> _callKitSessions = {};
   BuildContext get context => matrix.context;
 
   final ValueNotifier<CallSession?> currentCallNotifier = ValueNotifier(null);
@@ -218,6 +226,132 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     stopRingtone();
   }
 
+  CallKitParams _callKitParams(CallSession call) {
+    final l10n = L10n.of(context);
+    final isVideo = call.type == CallType.kVideo;
+    final room = call.room;
+    final avatar = room.avatar?.toString();
+    return CallKitParams(
+      id: call.callId,
+      extra: {'callId': call.callId},
+      appName: AppConfig.applicationName,
+      nameCaller: room.getLocalizedDisplayname(MatrixLocals(l10n)),
+      avatar: avatar,
+      handle: isVideo ? l10n.videoCall : l10n.voiceCall,
+      type: isVideo ? 1 : 0,
+      duration: 45000,
+      headers: avatar == null
+          ? null
+          : {'authorization': 'Bearer ${client.accessToken}'},
+      missedCallNotification: NotificationParams(
+        showNotification: true,
+        isShowCallback: true,
+        subtitle: l10n.callEnded,
+        callbackText: l10n.callAction,
+      ),
+      android: AndroidParams(
+        textAccept: l10n.accept,
+        textDecline: l10n.decline,
+        ringtonePath: 'system_ringtone_default',
+        incomingCallNotificationChannelName: l10n.incomingCall,
+        missedCallNotificationChannelName: l10n.callEnded,
+        isShowFullLockedScreen: AppSettings.incomingCallsOnLockScreen.value,
+      ),
+      ios: IOSParams(
+        iconName: 'LaunchImage',
+        handleType: 'generic',
+        supportsVideo: isVideo,
+        maximumCallGroups: 1,
+        maximumCallsPerCallGroup: 1,
+        supportsDTMF: false,
+        supportsHolding: false,
+        supportsGrouping: false,
+        supportsUngrouping: false,
+        includesCallsInRecents: true,
+        ringtonePath: 'system_ringtone_default',
+        audioSessionMode: isVideo ? 'videoChat' : 'voiceChat',
+        audioSessionActive: true,
+        audioSessionPreferredSampleRate: 44100.0,
+        audioSessionPreferredIOBufferDuration: 0.005,
+      ),
+    );
+  }
+
+  Future<void> _showCallKitIncoming(CallSession call) async {
+    try {
+      final active = await FlutterCallkitIncoming.activeCalls();
+      if (active.any((c) => c.id == call.callId)) return;
+      await FlutterCallkitIncoming.showCallkitIncoming(_callKitParams(call));
+      Logs().w('[VOIP] CallKit incoming shown for ${call.callId}');
+    } catch (e, s) {
+      Logs().e('CallKit show incoming failed', e, s);
+    }
+  }
+
+  Future<void> _handleCallKitEvent(CallEvent? event) async {
+    switch (event) {
+      case CallEventActionCallAccept():
+        final call = _callKitSessions[event.callKitParams.id] ??
+            (currentCallSession?.callId == event.callKitParams.id
+                ? currentCallSession
+                : null);
+        if (call == null) {
+          Logs().w(
+            '[VOIP] CallKit accept without matching CallSession: '
+            '${event.callKitParams.id}',
+          );
+          return;
+        }
+        Logs().w('[VOIP] CallKit accept ${call.callId}');
+        try {
+          if (PlatformInfos.isAndroid) {
+            FlutterForegroundTask.wakeUpScreen();
+            FlutterForegroundTask.launchApp();
+          }
+          await FlutterCallkitIncoming.setCallConnected(call.callId);
+          await call.answer();
+          currentCallSession = call;
+          overlayMinimised = false;
+          addCallingOverlay(call.callId, call);
+        } catch (e, s) {
+          Logs().e('CallKit accept failed', e, s);
+        }
+      case CallEventActionCallDecline():
+        final call = _callKitSessions[event.callKitParams.id];
+        Logs().w('[VOIP] CallKit decline ${event.callKitParams.id}');
+        try {
+          await call?.reject();
+        } catch (e, s) {
+          Logs().e('CallKit decline failed', e, s);
+        }
+        _callKitSessions.remove(event.callKitParams.id);
+        await FlutterCallkitIncoming.endCall(event.callKitParams.id);
+      case CallEventActionCallTimeout():
+        final call = _callKitSessions[event.id];
+        Logs().w('[VOIP] CallKit timeout ${event.id}');
+        try {
+          await call?.reject();
+        } catch (e, s) {
+          Logs().e('CallKit timeout reject failed', e, s);
+        }
+        _callKitSessions.remove(event.id);
+        await FlutterCallkitIncoming.endCall(event.id);
+      case CallEventActionCallEnded():
+        final id = event.callKitParams.id;
+        final call = _callKitSessions.remove(id);
+        if (call != null && !call.callHasEnded) {
+          try {
+            await call.hangup(reason: CallErrorCode.userHangup);
+          } catch (e, s) {
+            Logs().e('CallKit hangup failed', e, s);
+          }
+        }
+        await FlutterCallkitIncoming.endCall(id);
+      default:
+        break;
+    }
+  }
+
   @override
   Future<void> handleNewCall(CallSession call) async {
     if (call.direction == .kIncoming &&
@@ -232,17 +366,39 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       Logs().w("Ignoring an outgoing call with different device ID");
       return;
     }
+
+    var wasForeground = !background;
     if (PlatformInfos.isAndroid) {
       try {
-        final wasForeground = await FlutterForegroundTask.isAppOnForeground;
+        wasForeground = await FlutterForegroundTask.isAppOnForeground;
 
         await matrix.store.setString(
           'wasForeground',
-          wasForeground == true ? 'true' : 'false',
+          wasForeground ? 'true' : 'false',
         );
         FlutterForegroundTask.setOnLockScreenVisibility(
           AppSettings.incomingCallsOnLockScreen.value,
         );
+      } catch (e) {
+        Logs().e('VOIP foreground check failed $e');
+      }
+    }
+
+    // Inkomend gesprek terwijl de app niet op de voorgrond staat: laat het
+    // systeem-CallKit-scherm zien in plaats van de app naar voren te trekken.
+    // Zo krijgt de gebruiker ook op het vergrendelscherm een echt beltscherm.
+    if (call.direction == CallDirection.kIncoming &&
+        PlatformInfos.isMobile &&
+        !wasForeground) {
+      currentCallSession = call;
+      overlayMinimised = false;
+      _callKitSessions[call.callId] = call;
+      await _showCallKitIncoming(call);
+      return;
+    }
+
+    if (PlatformInfos.isAndroid) {
+      try {
         FlutterForegroundTask.wakeUpScreen();
         FlutterForegroundTask.launchApp();
       } catch (e) {
@@ -257,12 +413,24 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       playCallingSound(call);
       addCallingOverlay(call.callId, call);
     } else {
+      if (!call.callHasEnded) {
+        currentCallSession = call;
+        overlayMinimised = false;
+      }
       addCallingOverlay(call.callId, call);
     }
   }
 
   @override
   Future<void> handleCallEnded(CallSession session) async {
+    _callKitSessions.remove(session.callId);
+    if (!kIsWeb && PlatformInfos.isMobile) {
+      try {
+        await FlutterCallkitIncoming.endCall(session.callId);
+      } catch (e, s) {
+        Logs().e('CallKit endCall cleanup failed', e, s);
+      }
+    }
     if (session.callHasEnded && session.callId == currentCallSession?.callId) {
       currentCallSession = null;
     }
