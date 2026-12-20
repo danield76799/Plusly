@@ -45,6 +45,7 @@ class PublicRoomDialog extends StatelessWidget {
         return roomId;
       },
     );
+    if (!context.mounted) return;
     final roomId = result.result;
     if (roomId == null) return;
     if (knock && client.getRoomById(roomId) == null) {
@@ -72,12 +73,13 @@ class PublicRoomDialog extends StatelessWidget {
   Future<PublishedRoomsChunk> _search(BuildContext context) async {
     final chunk = this.chunk;
     if (chunk != null) return chunk;
+    final l10n = L10n.of(context);
     final query = await Matrix.of(context).client.queryPublicRooms(
       server: roomAlias!.domain,
       filter: PublicRoomQueryFilter(genericSearchTerm: roomAlias),
     );
     if (!query.chunk.any(_testRoom)) {
-      throw (L10n.of(context).noRoomsFound);
+      throw (l10n.noRoomsFound);
     }
     return query.chunk.firstWhere(_testRoom);
   }

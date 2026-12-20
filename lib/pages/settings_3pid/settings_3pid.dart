@@ -20,6 +20,7 @@ class Settings3Pid extends StatefulWidget {
 
 class Settings3PidController extends State<Settings3Pid> {
   void add3PidAction() async {
+    final client = Matrix.of(context).client;
     final input = await showTextInputDialog(
       useRootNavigator: false,
       context: context,
@@ -29,16 +30,18 @@ class Settings3PidController extends State<Settings3Pid> {
       hintText: L10n.of(context).enterAnEmailAddress,
       keyboardType: TextInputType.emailAddress,
     );
+    if (!mounted) return;
     if (input == null) return;
     final clientSecret = DateTime.now().millisecondsSinceEpoch.toString();
     final response = await showFutureLoadingDialog(
       context: context,
-      future: () => Matrix.of(context).client.requestTokenToRegisterEmail(
+      future: () => client.requestTokenToRegisterEmail(
         clientSecret,
         input,
         Settings3Pid.sendAttempt++,
       ),
     );
+    if (!mounted) return;
     if (response.error != null) return;
     final ok = await showOkAlertDialog(
       useRootNavigator: false,
@@ -47,16 +50,16 @@ class Settings3PidController extends State<Settings3Pid> {
       message: L10n.of(context).pleaseClickOnLink,
       okLabel: L10n.of(context).iHaveClickedOnLink,
     );
+    if (!mounted) return;
     if (ok != OkCancelResult.ok) return;
     final success = await showFutureLoadingDialog(
       context: context,
       delay: false,
-      future: () => Matrix.of(context).client.uiaRequestBackground(
-        (auth) => Matrix.of(
-          context,
-        ).client.add3PID(clientSecret, response.result!.sid, auth: auth),
+      future: () => client.uiaRequestBackground(
+        (auth) => client.add3PID(clientSecret, response.result!.sid, auth: auth),
       ),
     );
+    if (!mounted) return;
     if (success.error != null) return;
     setState(() => request = null);
   }
@@ -64,6 +67,7 @@ class Settings3PidController extends State<Settings3Pid> {
   Future<List<ThirdPartyIdentifier>?>? request;
 
   void delete3Pid(ThirdPartyIdentifier identifier) async {
+    final client = Matrix.of(context).client;
     if (await showOkCancelAlertDialog(
           useRootNavigator: false,
           context: context,
@@ -74,12 +78,13 @@ class Settings3PidController extends State<Settings3Pid> {
         OkCancelResult.ok) {
       return;
     }
+    if (!mounted) return;
     final success = await showFutureLoadingDialog(
       context: context,
-      future: () => Matrix.of(
-        context,
-      ).client.delete3pidFromAccount(identifier.address, identifier.medium),
+      future: () =>
+          client.delete3pidFromAccount(identifier.address, identifier.medium),
     );
+    if (!mounted) return;
     if (success.error != null) return;
     setState(() => request = null);
   }

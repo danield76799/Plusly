@@ -74,6 +74,7 @@ class SendFileDialogState extends State<SendFileDialog> {
       });
       scaffoldMessenger.showLoadingSnackBar(l10n.prepareSendingAttachment);
       final clientConfig = await widget.room.client.getConfig();
+      if (!mounted) return;
       final maxUploadSize = clientConfig.mUploadSize ?? 100 * 1000 * 1000;
     // Cap op 30MB voor video: houdt ruimte voor encryptie-overhead en blijft kijkbaar.
 
@@ -88,6 +89,7 @@ class SendFileDialogState extends State<SendFileDialog> {
         final isVideo = (mimeType ?? '').startsWith('video');
         if (isVideo) continue; // video -> compressie-pad hieronder
         final length = await xfile.length();
+        if (!mounted) return;
         if (length > maxUploadSize) {
           scaffoldMessenger.clearSnackBars();
           scaffoldMessenger.showSnackBar(
@@ -217,7 +219,11 @@ class SendFileDialogState extends State<SendFileDialog> {
             thumbnail = await xfile.getVideoThumbnail();
           } catch (e) {
             Logs().e("Failed to generate video thumbnail", e);
-            scaffoldMessenger.showLoadingSnackBar(e.toLocalizedString(context));
+            if (mounted) {
+              scaffoldMessenger.showLoadingSnackBar(
+                e.toLocalizedString(context),
+              );
+            }
           }
         }
 
@@ -232,6 +238,7 @@ class SendFileDialogState extends State<SendFileDialog> {
           scaffoldMessenger.clearSnackBars();
         }
 
+        if (!mounted) return;
         final label = _labelTextController.text.trim();
         final extraContent = <String, dynamic>{};
 
@@ -318,23 +325,27 @@ class SendFileDialogState extends State<SendFileDialog> {
         'type': e.runtimeType.toString(),
       });
       Logs().e('error on send', e);
-      setState(() {
-        isSending = false;
-      });
+      if (mounted) {
+        setState(() {
+          isSending = false;
+        });
+      }
       scaffoldMessenger.clearSnackBars();
-      final theme = Theme.of(context);
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          backgroundColor: theme.colorScheme.errorContainer,
-          closeIconColor: theme.colorScheme.onErrorContainer,
-          content: Text(
-            e.toLocalizedString(widget.outerContext),
-            style: TextStyle(color: theme.colorScheme.onErrorContainer),
+      if (mounted && widget.outerContext.mounted) {
+        final theme = Theme.of(context);
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            backgroundColor: theme.colorScheme.errorContainer,
+            closeIconColor: theme.colorScheme.onErrorContainer,
+            content: Text(
+              e.toLocalizedString(widget.outerContext),
+              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            ),
+            duration: const Duration(seconds: 30),
+            showCloseIcon: true,
           ),
-          duration: const Duration(seconds: 30),
-          showCloseIcon: true,
-        ),
-      );
+        );
+      }
       rethrow;
     } finally {
       await ForegroundServices.stopService('send_files');
@@ -352,10 +363,13 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   void editImage(int index) async {
     final file = widget.files[index];
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
     final edited = await showImageEditor(
       context: context,
-      byteArray: await file.readAsBytes(),
+      byteArray: bytes,
     );
+    if (!mounted) return;
     if (edited == null) {
       ScaffoldMessenger.of(
         context,

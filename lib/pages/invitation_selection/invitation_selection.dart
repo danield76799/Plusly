@@ -55,6 +55,7 @@ class InvitationSelectionController extends State<InvitationSelection> {
       context: context,
       future: () => room.invite(id),
     );
+    if (!context.mounted) return;
     if (success.error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -86,9 +87,11 @@ class InvitationSelectionController extends State<InvitationSelection> {
     try {
       response = await matrix.client.searchUserDirectory(text, limit: 10);
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text((e).toLocalizedString(context))));
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text((e).toLocalizedString(context))));
+      }
       return;
     } finally {
       setState(() => loading = false);

@@ -156,14 +156,17 @@ class _SpaceViewState extends State<SpaceView> {
     switch (action) {
       case SpaceActions.settings:
         await space?.postLoad();
+        if (!mounted) return;
         context.push('/rooms/${widget.spaceId}/details');
         break;
       case SpaceActions.invite:
         await space?.postLoad();
+        if (!mounted) return;
         context.push('/rooms/${widget.spaceId}/invite');
         break;
       case SpaceActions.members:
         await space?.postLoad();
+        if (!mounted) return;
         context.push('/rooms/${widget.spaceId}/details/members');
         break;
       case SpaceActions.leave:
@@ -209,6 +212,7 @@ class _SpaceViewState extends State<SpaceView> {
       okLabel: L10n.of(context).create,
       cancelLabel: L10n.of(context).cancel,
     );
+    if (!mounted) return;
     if (names == null) return;
     final client = Matrix.of(context).client;
     final result = await showFutureLoadingDialog(
@@ -351,6 +355,7 @@ class _SpaceViewState extends State<SpaceView> {
               )
               .toList(),
         );
+        if (!mounted) return;
         if (newSpace == null) return;
         final result = await showFutureLoadingDialog(
           context: context,

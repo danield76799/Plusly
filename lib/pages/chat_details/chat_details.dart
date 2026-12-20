@@ -56,11 +56,13 @@ class ChatDetailsController extends State<ChatDetails> {
       cancelLabel: L10n.of(context).cancel,
       initialText: room.getLocalizedDisplayname(MatrixLocals(L10n.of(context))),
     );
+    if (!mounted) return;
     if (input == null) return;
     final success = await showFutureLoadingDialog(
       context: context,
       future: () => room.setName(input),
     );
+    if (!mounted) return;
     if (success.error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).displaynameHasBeenChanged)),
@@ -86,11 +88,13 @@ class ChatDetailsController extends State<ChatDetails> {
       minLines: 4,
       maxLines: 8,
     );
+    if (!mounted) return;
     if (input == null) return;
     final success = await showFutureLoadingDialog(
       context: context,
       future: () => room.setDescription(input),
     );
+    if (!mounted) return;
     if (success.error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).chatDescriptionHasBeenChanged)),
@@ -150,6 +154,7 @@ class ChatDetailsController extends State<ChatDetails> {
             cancelLabel: L10n.of(context).cancel,
             actions: actions,
           );
+    if (!mounted) return;
     if (action == null) return;
     if (action == AvatarAction.remove) {
       await showFutureLoadingDialog(
@@ -181,6 +186,7 @@ class ChatDetailsController extends State<ChatDetails> {
         name: pickedFile.name,
       );
     }
+    if (!mounted) return;
     await showFutureLoadingDialog(
       context: context,
       future: () => room.setAvatar(file),

@@ -107,7 +107,8 @@ void main() {
       // "Jij: " voor elk eigen bericht is overbodig: je weet zelf van wie
       // het is. Berichten van anderen MOETEN hun naam houden, anders is de
       // gekopieerde tekst niet meer te lezen.
-      final chat = _code('lib/pages/chat/chat.dart');
+      final chat = _code('lib/pages/chat/chat.dart') +
+          _code('lib/pages/chat/chat_message_actions.dart');
       expect(
         chat.contains('myUserIds.contains(event.senderId)'),
         isTrue,

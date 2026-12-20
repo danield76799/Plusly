@@ -231,6 +231,7 @@ void showMemberActionsPopupMenu({
         hintText: L10n.of(context).reason,
         isDestructive: true,
       );
+      if (!context.mounted) return;
       if (reason != null) {
         await showFutureLoadingDialog(
           context: context,
@@ -248,6 +249,7 @@ void showMemberActionsPopupMenu({
         hintText: L10n.of(context).reason,
         isDestructive: true,
       );
+      if (!context.mounted) return;
       if (reason != null) {
         await showFutureLoadingDialog(
           context: context,
@@ -263,12 +265,14 @@ void showMemberActionsPopupMenu({
         cancelLabel: L10n.of(context).cancel,
         hintText: L10n.of(context).reason,
       );
+      if (!context.mounted) return;
       if (reason == null || reason.isEmpty) return;
 
       final result = await showFutureLoadingDialog(
         context: context,
         future: () => user.room.client.reportUser(user.id, reason),
       );
+      if (!context.mounted) return;
       if (result.error != null) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(L10n.of(context).contentHasBeenReported)),
@@ -285,19 +289,21 @@ void showMemberActionsPopupMenu({
       );
       return;
     case _MemberActions.unban:
-      if (await showOkCancelAlertDialog(
-            context: context,
-            title: L10n.of(context).areYouSure,
-            okLabel: L10n.of(context).yes,
-            cancelLabel: L10n.of(context).no,
-            message: L10n.of(context).unbanUserDescription,
-          ) ==
-          OkCancelResult.ok) {
+      final unbanConfirmed = await showOkCancelAlertDialog(
+        context: context,
+        title: L10n.of(context).areYouSure,
+        okLabel: L10n.of(context).yes,
+        cancelLabel: L10n.of(context).no,
+        message: L10n.of(context).unbanUserDescription,
+      );
+      if (!context.mounted) return;
+      if (unbanConfirmed == OkCancelResult.ok) {
         await showFutureLoadingDialog(
           context: context,
           future: () => user.unban(),
         );
       }
+      return;
   }
 }
 

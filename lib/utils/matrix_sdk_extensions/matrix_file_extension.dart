@@ -25,6 +25,7 @@ extension MatrixFileExtension on MatrixFile {
         suggestedName: name,
         confirmButtonText: L10n.of(context).saveFile,
       ))?.path;
+      if (!context.mounted) return;
       if (downloadPath == null) return;
 
       if (PlatformInfos.isDesktop) {
@@ -32,6 +33,7 @@ extension MatrixFileExtension on MatrixFile {
           context: context,
           future: () => File(downloadPath).writeAsBytes(bytes),
         );
+        if (!context.mounted) return;
         if (result.error != null) return;
       }
 
@@ -50,6 +52,7 @@ extension MatrixFileExtension on MatrixFile {
       bytes: bytes,
       mimeType: mimeType,
     );
+    if (!context.mounted) return;
     if (uri == null) return;
 
     ScaffoldMessenger.of(context).showSnackBar(

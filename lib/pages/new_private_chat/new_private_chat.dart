@@ -71,6 +71,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
   void openScannerAction() async {
     if (PlatformInfos.isAndroid) {
       final info = await DeviceInfoPlugin().androidInfo;
+      if (!mounted) return;
       if (info.version.sdkInt < 21) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -80,6 +81,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
         return;
       }
     }
+    if (!mounted) return;
     await showAdaptiveBottomSheet(
       context: context,
       builder: (_) => QrScannerModal(
@@ -92,6 +94,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
     await Clipboard.setData(
       ClipboardData(text: Matrix.of(context).client.userID!),
     );
+    if (!mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(L10n.of(context).copiedToClipboard)));

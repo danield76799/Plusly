@@ -24,6 +24,7 @@ abstract class FluffyShare {
       return;
     }
     await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(L10n.of(context).copiedToClipboard)));
@@ -33,6 +34,7 @@ abstract class FluffyShare {
   static Future<void> shareInviteLink(BuildContext context) async {
     final client = Matrix.of(context).client;
     final ownProfile = await client.fetchOwnProfile();
+    if (!context.mounted) return;
     await FluffyShare.share(
       L10n.of(context).inviteText(
         ownProfile.displayName ?? client.userID!,
