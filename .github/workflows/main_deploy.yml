@@ -274,8 +274,13 @@ jobs:
           # "bundler: command not found: fastlane" (exit 127).
           working-directory: android
 
+      # Play-upload kan falen wanneer een nieuwe foreground-service-permissie
+      # (hier: FOREGROUND_SERVICE_PHONE_CALL van CallKit) nog niet in Play
+      # Console is gedeclareerd. Dat mag de GitHub-release en de in-app update
+      # niet blokkeren; de Play-fout blijft zichtbaar in de log.
       - name: Deploy to Play Store
         if: steps.playstore.outputs.has_key == 'true'
+        continue-on-error: true
         working-directory: android
         run: bundle exec fastlane deploy_internal_test
 
