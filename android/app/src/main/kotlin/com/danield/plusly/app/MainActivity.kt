@@ -45,6 +45,14 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Gedeelde content-URI's (met name video's uit Google Foto's) kunnen
+        // niet rechtstreeks door XFile worden gelezen. Native naar de cache
+        // kopiëren maakt er een gewoon leesbaar bestandspad van.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ShareFileChannel.CHANNEL
+        ).setMethodCallHandler(ShareFileChannel(applicationContext))
+
         // Brug naar de UnifiedPush-connector voor een echte "alles wissen"-reset.
         // De Flutter-plugin (unifiedpush_android) stelt alleen `unregister(instance)`
         // bloot, maar dat verwijdert de distributeur NIET zolang er oude

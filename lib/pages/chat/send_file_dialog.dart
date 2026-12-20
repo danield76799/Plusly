@@ -145,7 +145,13 @@ class SendFileDialogState extends State<SendFileDialog> {
             compress) {
           scaffoldMessenger.showLoadingSnackBar(l10n.compressVideo);
           final effectiveMax = (maxUploadSize > 30 * 1000 * 1000 ? 30 * 1000 * 1000 : maxUploadSize);
-    file = await xfile.resizeVideo(maxBytes: effectiveMax);
+          ShareEventLog().add('share_video-compressie', {
+            'bytes': length,
+            'max': effectiveMax,
+            'pad': path.substring(0, path.length.clamp(0, 50)),
+          });
+          file = await xfile.resizeVideo(maxBytes: effectiveMax);
+          ShareEventLog().add('share_video-klaar', {'bytes': file.bytes.length});
         } else if (mimeType != null &&
             mimeType.startsWith('image') &&
             length > minSizeToCompress &&
@@ -219,6 +225,10 @@ class SendFileDialogState extends State<SendFileDialog> {
             thumbnail = await xfile.getVideoThumbnail();
           } catch (e) {
             Logs().e("Failed to generate video thumbnail", e);
+            ShareEventLog().add('share_thumbnail-fout', {
+              'fout': '$e',
+              'type': e.runtimeType.toString(),
+            });
             if (mounted) {
               scaffoldMessenger.showLoadingSnackBar(
                 e.toLocalizedString(context),

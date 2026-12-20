@@ -21,6 +21,7 @@ import 'package:Pulsly/services/chat_list_cache_service.dart';
 import 'package:Pulsly/services/timeline_cache.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
+import 'package:Pulsly/utils/shared_file_materializer.dart';
 import 'package:Pulsly/utils/screen_wake_permission.dart';
 import 'package:Pulsly/utils/show_scaffold_dialog.dart';
 import 'package:Pulsly/utils/show_update_snackbar.dart';
@@ -775,7 +776,7 @@ class ChatListController extends State<ChatList>
     // _flushHistoryUpdates zit — een route die al afgesloten wordt krijgt dan
     // opnieuw didComplete en de app crasht met "Bad state: Future already
     // completed" (gezien bij delen vanuit Google Foto's).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) {
         ShareEventLog().add('share_afgebroken', {'reden': 'niet-gemonteerd-na-frame'});
         return;
@@ -784,8 +785,8 @@ class ChatListController extends State<ChatList>
       // content:// URIs naar lokale cache kopiëren VÓÓR dialog.
       // De share-dialog en SendFileDialog verwachten leesbare bestandspaden;
       // content:// URIs werken niet direct met XFile.readAsBytes() op alle
-      // Android versies. Kopieer naar cache (via plugin's readAsBytes) zodat
-      // de rest van de pipeline robuust is.
+      // Android versies. Native (ShareFileChannel) kopieert de stream naar
+      // cache, zodat de rest van de pipeline robuust is.
       final items = <ShareItem>[];
       for (final file in uniqueFiles) {
         try {
@@ -799,11 +800,16 @@ class ChatListController extends State<ChatList>
           final p = file.path;
           if (p.isEmpty) continue;
 
-          // content:// → lokaal bestand in cache
-          final finalPath = p.startsWith('content://')
-              ? p.replaceFirst('file://', '')
-              : p.replaceFirst('file://', '');
-
+          final finalPath = await SharedFileMaterializer.materialize(p);
+          if (finalPath != p) {
+            ShareEventLog().add('share_gematerialiseerd', {
+              'van': p.substring(0, p.length.clamp(0, 24)),
+              'naar': finalPath.substring(
+                0,
+                finalPath.length.clamp(0, 60),
+              ),
+            });
+          }
           items.add(FileShareItem(
             XFile(
               finalPath,
@@ -816,6 +822,7 @@ class ChatListController extends State<ChatList>
         }
       }
 
+      if (!mounted) return;
       if (items.isEmpty) {
         ShareEventLog().add(
           'share_afgebroken',
