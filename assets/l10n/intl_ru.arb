@@ -649,7 +649,7 @@
   "commandHint_myroomavatar": "Установите свою фотографию для этой комнаты (аватар: mxc-uri)",
   "@commandHint_myroomavatar": {
     "type": "String",
-    "description": "/myroomavatar mxc://extera.xyz/SomeFileURL"
+    "description": "/myroomavatar mxc://matrix.org/SomeFileURL"
   },
   "commandHint_myroomnick": "Задайте отображаемое имя для этой комнаты",
   "@commandHint_myroomnick": {
@@ -1242,7 +1242,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "inviteText": "{username} пригласил(а) вас в Extera. \n1. Посетите https://extera.xyz/next/next.apk?_invite и установите приложение \n2. Зарегистрируйтесь или войдите \n3. Откройте ссылку приглашения: \n {link}",
+  "inviteText": "{username} пригласил(а) вас в Plusly. \n1. Посетите https://plusly.im и установите приложение \n2. Зарегистрируйтесь или войдите \n3. Откройте ссылку приглашения: \n {link}",
   "@inviteText": {
     "type": "String",
     "placeholders": {
@@ -1429,7 +1429,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "newMessageInFluffyChat": "💬 Новое сообщение в Extera",
+  "newMessageInFluffyChat": "💬 Новое сообщение в Plusly",
   "@newMessageInFluffyChat": {
     "type": "String",
     "placeholders": {}
@@ -2205,7 +2205,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "title": "Extera",
+  "title": "Plusly",
   "@title": {
     "description": "Title for the application",
     "type": "String",
@@ -2568,7 +2568,7 @@
   "@emailOrUsername": {},
   "indexedDbErrorTitle": "Проблемы с приватным режимом",
   "@indexedDbErrorTitle": {},
-  "indexedDbErrorLong": "К сожалению, по умолчанию хранилище сообщений не включено в приватном режиме.\nПожалуйста, посетите\n- about:config\n- установите для dom.indexedDB.privateBrowsing.enabled значение true\nВ противном случае запуск Extera будет невозможен.",
+  "indexedDbErrorLong": "К сожалению, по умолчанию хранилище сообщений не включено в приватном режиме.\nПожалуйста, посетите\n- about:config\n- установите для dom.indexedDB.privateBrowsing.enabled значение true\nВ противном случае запуск Plusly будет невозможен.",
   "@indexedDbErrorLong": {},
   "switchToAccount": "Переключиться на учётную запись {number}",
   "@switchToAccount": {
@@ -2745,13 +2745,13 @@
   "@callingPermissions": {},
   "callingAccount": "Аккаунт для звонков",
   "@callingAccount": {},
-  "callingAccountDetails": "Позволяет Extera использовать системное приложение для звонков.",
+  "callingAccountDetails": "Позволяет Plusly использовать системное приложение для звонков.",
   "@callingAccountDetails": {},
   "appearOnTop": "Появляться сверху",
   "@appearOnTop": {},
-  "appearOnTopDetails": "Позволяет приложению отображаться сверху (не требуется, если у Вас уже настроена Extera как аккаунт для звонков)",
+  "appearOnTopDetails": "Позволяет приложению отображаться сверху (не требуется, если у Вас уже настроена Plusly как аккаунт для звонков)",
   "@appearOnTopDetails": {},
-  "otherCallingPermissions": "Микрофон, камера и другие разрешения Extera",
+  "otherCallingPermissions": "Микрофон, камера и другие разрешения Plusly",
   "@otherCallingPermissions": {},
   "whyIsThisMessageEncrypted": "Почему это сообщение нечитаемо?",
   "@whyIsThisMessageEncrypted": {},
@@ -3269,7 +3269,7 @@
   "oneOfYourDevicesIsNotVerified": "Одно из ваших устройств не подтверждено",
   "noticeChatBackupDeviceVerification": "Примечание: Если вы подключите все свои устройства к резервному копированию ключей, они будут подтверждены автоматически.",
   "continueText": "Продолжить",
-  "welcomeText": "Добро пожаловать в Extera - приложение для Matrix, огромной децентрализованной сети обмена сообщениями!",
+  "welcomeText": "Добро пожаловать в Plusly - приложение для Matrix, огромной децентрализованной сети обмена сообщениями!",
   "blur": "Размытие:",
   "opacity": "Прозрачность:",
   "setWallpaper": "Установить обои",
@@ -3306,7 +3306,7 @@
   "waitingForServer": "Ожидание сервера...",
   "welcome": "Добро пожаловать!",
   "logInToYourAccount": "Войдите в Ваш аккаунт Matrix, чтобы начать общаться.",
-  "appIntroduction": "Extera - это клиент для чат-сети Matrix. Узнайте больше на https://matrix.org или просто нажмите *Продолжить*.",
+  "appIntroduction": "Plusly - это клиент для чат-сети Matrix. Узнайте больше на https://matrix.org или просто нажмите *Продолжить*.",
   "newChatRequest": "📩 Запрос нового чата",
   "contentNotificationSettings": "Настройки уведомлений по тексту",
   "generalNotificationSettings": "Общие настройки уведомлений",
@@ -3648,10 +3648,10 @@
   "featureSwitches": "Возможности",
   "useLegacyAppBar": "Старое поле поиска",
   "useLegacyNavBar": "Старая панель навигации",
-  "appIntro": "Привет, это Extera. Это децентрализованный мессенджер на протоколе [matrix]. Узнайте больше на https://matrix.org/",
+  "appIntro": "Привет, это Plusly. Это децентрализованный мессенджер на протоколе [matrix]. Узнайте больше на https://matrix.org/",
   "signIn": "Войти",
   "createNewAccount": "Зарегистрироваться",
-  "signUpGreeting": "Extera децентрализована. Выберите сервер чтобы начать.",
+  "signUpGreeting": "Plusly децентрализована. Выберите сервер чтобы начать.",
   "signInGreeting": "Уже есть Matrix аккаунт? С возвращением!",
   "theProcessWasCanceled": "Операция отменена.",
   "searchOrEnterHomeserverAddress": "Найдите или введите адрес сервера",

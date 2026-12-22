@@ -1,7 +1,7 @@
 # Plusly App - Code Analyse Rapport
 
 ## Overzicht
-Plusly is een Matrix client app gebaseerd op Extera Next/FluffyChat. Het is een complexe Flutter app met veel features.
+Plusly is een Matrix client app gebaseerd op FluffyChat. Het is een complexe Flutter app met veel features.
 
 ## Gevonden Issues
 

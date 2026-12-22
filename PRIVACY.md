@@ -16,7 +16,6 @@ For convenience, one or more servers are set as default that the Plusly develope
 Plusly communicates with:
 1. the selected server
 2. [OpenStreetMap](https://openstreetmap.org) to display maps
-3. ecs.extera.xyz for message translation. The content for translation may be passed to, but not limited to Groq, DeepInfra, OpenAI or Google (from most to least). For security reasons, translation function isn't available in encrypted rooms.
 
 More information is available at: [https://matrix.org](https://matrix.org)
 
@@ -103,7 +102,7 @@ Plusly sets the `event_id_only` flag at the Matrix Server. This server is then r
 
 Plusly is committed to promoting a safe and respectful environment for all users. As a Matrix client, Plusly connects users to various Matrix servers.
 
-To enhance user safety and help protect against the sexual abuse and exploitation of children, Extera Next enables users to report inappropriate content directly to server administrators.
+To enhance user safety and help protect against the sexual abuse and exploitation of children, Plusly enables users to report inappropriate content directly to server administrators.
 
 #### Reporting Content or Users:
 

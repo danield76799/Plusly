@@ -109,7 +109,7 @@ Color getBridgeTypeColor(String? type) {
 }
 
 /// Known bridge bot suffixes/patterns for common Matrix bridges
-const _excludedBotPatterns = ['extera'];
+const _excludedBotPatterns = [];
 
 const _bridgePatterns = [
   // Generic bot patterns (any server)
