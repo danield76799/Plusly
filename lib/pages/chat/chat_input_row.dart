@@ -261,7 +261,9 @@ class ChatInputRow extends StatelessWidget {
                                   child: InputBar(
                                     room: controller.room,
                                     minLines: 1,
-                                    maxLines: 5,
+                                    // WhatsApp laat het invoerveld meegroeien tot
+                                    // een flink aantal regels; daarna scrollt het.
+                                    maxLines: 8,
                                     autofocus: !PlatformInfos.isMobile,
                                     keyboardType: TextInputType.multiline,
                                     textInputAction:
@@ -275,8 +277,8 @@ class ChatInputRow extends StatelessWidget {
                                     controller: controller.sendController,
                                     decoration: InputDecoration(
                                       contentPadding: const EdgeInsets.only(
-                                        left: 4.0,
-                                        right: 4.0,
+                                        left: 2.0,
+                                        right: 2.0,
                                         bottom: 12.0,
                                         top: 12.0,
                                       ),
@@ -298,7 +300,7 @@ class ChatInputRow extends StatelessWidget {
                                       // WhatsApp-volgorde: emoji LINKS,
                                       // attachment (paperclip) RECHTS.
                                       prefixIcon: SizedBox(
-                                        width: 44,
+                                        width: 40,
                                         height: 44,
                                         child: IconButton(
                                           tooltip: L10n.of(context).emojis,
@@ -321,18 +323,33 @@ class ChatInputRow extends StatelessWidget {
                                             color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                                             iconSize: 22,
                                             padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints.tightFor(
+                                              width: 36,
+                                              height: 44,
+                                            ),
+                                            visualDensity: VisualDensity.compact,
                                             icon: const Icon(Icons.attach_file),
                                             onPressed: () => _showAttachmentGrid(context, controller),
                                           ),
-                                          IconButton(
-                                            tooltip: L10n.of(context).openCamera,
-                                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                            iconSize: 22,
-                                            padding: EdgeInsets.zero,
-                                            icon: const Icon(Icons.camera_alt_outlined),
-                                            onPressed: () => controller
-                                                .onAddPopupMenuButtonSelected('camera'),
-                                          ),
+                                          // Net als WhatsApp: terwijl je typt
+                                          // verdwijnt de camera-knop zodat de
+                                          // tekst meer breedte krijgt; is het
+                                          // veld leeg, dan staat hij er weer.
+                                          if (controller.sendController.text.isEmpty)
+                                            IconButton(
+                                              tooltip: L10n.of(context).openCamera,
+                                              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                              iconSize: 22,
+                                              padding: EdgeInsets.zero,
+                                              constraints: const BoxConstraints.tightFor(
+                                                width: 36,
+                                                height: 44,
+                                              ),
+                                              visualDensity: VisualDensity.compact,
+                                              icon: const Icon(Icons.camera_alt_outlined),
+                                              onPressed: () => controller
+                                                  .onAddPopupMenuButtonSelected('camera'),
+                                            ),
                                         ],
                                       ),
                                     ),
@@ -346,7 +363,7 @@ class ChatInputRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   if (showVoiceButton ||
                       controller.sendController.text.isNotEmpty)
                     Padding(

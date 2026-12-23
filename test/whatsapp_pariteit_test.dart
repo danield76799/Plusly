@@ -49,7 +49,7 @@ void main() {
       final bron =
           File('lib/pages/chat/chat_input_row.dart').readAsStringSync();
       final suffix = bron.indexOf('suffixIcon:');
-      final blok = bron.substring(suffix, suffix + 1600);
+      final blok = bron.substring(suffix, suffix + 2800);
       expect(blok, contains('attach_file'));
       expect(blok, contains('camera_alt_outlined'));
     });
