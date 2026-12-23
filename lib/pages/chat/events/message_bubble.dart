@@ -244,7 +244,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        if (showTail)
+        if (showTail && AppSettings.showBubbleTail.value)
           Positioned(
             bottom: -3,
             left: ownMessage ? null : -2,
@@ -316,8 +316,11 @@ class _MessageBubbleState extends State<MessageBubble> {
     final hasReply = inReplyTo != null;
     final replyEvent = hasReply ? timeline.events.firstWhereOrNull((e) => e.eventId == inReplyTo) : null;
     
-    const roundedCorner = Radius.circular(AppConfig.bubbleRadius);
-    const innerCorner = Radius.circular(AppConfig.bubbleInnerRadius);
+    final bubbleRadius = AppSettings.bubbleCornerRadius.value.clamp(0.0, 20.0);
+    final roundedCorner = Radius.circular(bubbleRadius);
+    final innerCorner = Radius.circular(
+      min(bubbleRadius, AppConfig.bubbleInnerRadius),
+    );
     final borderRadius = BorderRadius.only(
       topLeft: nextEventSameSender ? innerCorner : roundedCorner,
       topRight: nextEventSameSender ? innerCorner : roundedCorner,

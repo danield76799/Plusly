@@ -153,6 +153,7 @@ class ChatInputRow extends StatelessWidget {
             onVideoSend: controller.onVideoNoteSend,
           );
         }
+        final showVoiceButton = AppSettings.showVoiceMessageButton.value;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -346,69 +347,83 @@ class ChatInputRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: SizedBox(
-                      height: 48,
-                      width: 48,
-                      child: Material(
-                        color: theme.sendButtonColor,
-                        shape: const CircleBorder(),
-                        elevation: controller.sendController.text.isNotEmpty ? 2 : 0,
-                        shadowColor: theme.sendButtonColor.withValues(alpha: 0.3),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: PlatformInfos.platformCanRecord &&
-                              controller.sendController.text.isEmpty
-                              ? () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      margin: const EdgeInsets.only(
-                                        bottom: height + 20,
-                                        left: 16,
-                                        right: 16,
-                                        top: 16,
+                  if (showVoiceButton ||
+                      controller.sendController.text.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: SizedBox(
+                        height: 48,
+                        width: 48,
+                        child: Material(
+                          color: theme.sendButtonColor,
+                          shape: const CircleBorder(),
+                          elevation:
+                              controller.sendController.text.isNotEmpty ? 2 : 0,
+                          shadowColor: theme.sendButtonColor.withValues(
+                            alpha: 0.3,
+                          ),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap:
+                                showVoiceButton &&
+                                    PlatformInfos.platformCanRecord &&
+                                    controller.sendController.text.isEmpty
+                                ? () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        margin: const EdgeInsets.only(
+                                          bottom: height + 20,
+                                          left: 16,
+                                          right: 16,
+                                          top: 16,
+                                        ),
+                                        showCloseIcon: true,
+                                        content: Text(
+                                          L10n.of(
+                                            context,
+                                          ).longPressToRecordVoiceMessage,
+                                        ),
                                       ),
-                                      showCloseIcon: true,
-                                      content: Text(
-                                        L10n.of(context).longPressToRecordVoiceMessage,
-                                      ),
-                                    ),
-                                  );
-                                }
-                              : controller.sendController.text.isNotEmpty
-                                  ? () {
-                                      HapticFeedback.lightImpact();
-                                      controller.send();
-                                    }
-                                  : null,
-                          onLongPress: PlatformInfos.platformCanRecord &&
-                              controller.sendController.text.isEmpty
-                              ? () => recordingViewModel.startRecording(controller.room)
-                              : null,
-                          child: AnimatedSwitcher(
-                            duration: MediaQuery.of(context).disableAnimations
-                                ? Duration.zero
-                                : const Duration(milliseconds: 200),
-                            child: controller.sendController.text.isNotEmpty
-                                ? WhatsAppSendIcon(
-                                    key: const ValueKey('send'),
-                                    color: theme.sendButtonIconColor,
-                                    size: 22,
+                                    );
+                                  }
+                                : controller.sendController.text.isNotEmpty
+                                ? () {
+                                    HapticFeedback.lightImpact();
+                                    controller.send();
+                                  }
+                                : null,
+                            onLongPress:
+                                showVoiceButton &&
+                                    PlatformInfos.platformCanRecord &&
+                                    controller.sendController.text.isEmpty
+                                ? () => recordingViewModel.startRecording(
+                                    controller.room,
                                   )
-                                : Icon(
-                                    recordingViewModel.recordingMode == RecordingMode.video
-                                        ? Icons.videocam_outlined
-                                        : Icons.mic_none_outlined,
-                                    key: const ValueKey('mic'),
-                                    color: theme.sendButtonIconColor,
-                                    size: 22,
-                                  ),
+                                : null,
+                            child: AnimatedSwitcher(
+                              duration: MediaQuery.of(context).disableAnimations
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
+                              child: controller.sendController.text.isNotEmpty
+                                  ? WhatsAppSendIcon(
+                                      key: const ValueKey('send'),
+                                      color: theme.sendButtonIconColor,
+                                      size: 22,
+                                    )
+                                  : Icon(
+                                      recordingViewModel.recordingMode ==
+                                              RecordingMode.video
+                                          ? Icons.videocam_outlined
+                                          : Icons.mic_none_outlined,
+                                      key: const ValueKey('mic'),
+                                      color: theme.sendButtonIconColor,
+                                      size: 22,
+                                    ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
         );
       },

@@ -266,6 +266,31 @@ class SettingsStyleView extends StatelessWidget {
                       subtitle: L10n.of(context).whatsAppGreenBubbleDescription,
                       setting: AppSettings.whatsAppGreenOwnBubble,
                     ),
+                    const ListDivider(),
+                    ListTile(
+                      title: Text(L10n.of(context).bubbleCornerRadius),
+                      trailing: Text(
+                        AppSettings.bubbleCornerRadius.value
+                            .clamp(0.0, 20.0)
+                            .toStringAsFixed(0),
+                      ),
+                    ),
+                    Slider.adaptive(
+                      min: 0,
+                      max: 20,
+                      divisions: 20,
+                      value: AppSettings.bubbleCornerRadius.value.clamp(
+                        0.0,
+                        20.0,
+                      ),
+                      semanticFormatterCallback: (d) => d.toStringAsFixed(0),
+                      onChanged: controller.changeBubbleCornerRadius,
+                    ),
+                    SettingsSwitchListTile.adaptive(
+                      title: L10n.of(context).showBubbleTail,
+                      subtitle: L10n.of(context).showBubbleTailDescription,
+                      setting: AppSettings.showBubbleTail,
+                    ),
                     const SizedBox(height: 8),
                     Column(
                       mainAxisSize: MainAxisSize.min,

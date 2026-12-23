@@ -15,6 +15,12 @@ abstract class SettingKeys {
 
 enum AppSettings<T> {
   autoLoadMedia<bool>('xyz.plusly.autoLoadMedia', true),
+  showAppBadge<bool>('xyz.plusly.showAppBadge', true),
+  showCallButton<bool>('xyz.plusly.showCallButton', true),
+  showVoiceMessageButton<bool>('xyz.plusly.showVoiceMessageButton', true),
+  openAtFirstUnread<bool>('xyz.plusly.openAtFirstUnread', false),
+  bubbleCornerRadius<double>('xyz.plusly.bubbleCornerRadius', 8.0),
+  showBubbleTail<bool>('xyz.plusly.showBubbleTail', true),
   showCameraButton<bool>('xyz.plusly.cameraButton', true),
   stickerScale<double>('xyz.plusly.stickerScale', 2),
   wallpaperPath<String>('xyz.plusly.wallpaper_path', ''),

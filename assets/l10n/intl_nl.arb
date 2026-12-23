@@ -4266,5 +4266,16 @@
   "contactenToestemmingGeweigerd": "Contacten lezen is geweigerd. Sta het toe in de instellingen van je telefoon.",
   "contactenInstellingenOpenen": "Open instellingen",
   "searchInAllChatsHint": "Zoek in alle chats…",
-  "globalMessageSearch": "Berichten in alle chats"
+  "globalMessageSearch": "Berichten in alle chats",
+  "showAppBadge": "Ongelezen aantal op app-icoon",
+  "showAppBadgeDescription": "Toont het aantal ongelezen chats als badge op het app-icoon, als je launcher dat ondersteunt.",
+  "showCallButton": "Belknop in chat tonen",
+  "showCallButtonDescription": "Toont de belknop in de chatkop. Uit = de knop is verborgen.",
+  "showVoiceMessageButton": "Spraakberichtknop tonen",
+  "showVoiceMessageButtonDescription": "Toont de microfoonknop naast het invoerveld. Je kunt nog steeds typen en versturen.",
+  "openAtFirstUnread": "Openen op eerste ongelezen bericht",
+  "openAtFirstUnreadDescription": "Begin bij het openen van een chat bij het eerste ongelezen bericht in plaats van onderaan de nieuwste berichten.",
+  "bubbleCornerRadius": "Hoekradius van berichtbubbels",
+  "showBubbleTail": "Staartje op berichtbubbels",
+  "showBubbleTailDescription": "Toont het kleine staartje onderaan het laatste bericht van een groep."
 }

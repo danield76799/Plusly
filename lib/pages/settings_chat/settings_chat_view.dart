@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/app_badge_service.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
 import 'package:Pulsly/widgets/emoji_picker.dart';
@@ -115,6 +118,20 @@ class SettingsChatView extends StatelessWidget {
                       ),
                       const ListDivider(),
                       SettingsSwitchListTile.adaptive(
+                        title: L10n.of(context).showAppBadge,
+                        subtitle: L10n.of(context).showAppBadgeDescription,
+                        setting: AppSettings.showAppBadge,
+                        onChanged: (value) {
+                          unawaited(
+                            AppBadgeService.instance.setEnabled(
+                              value,
+                              Matrix.of(context).client,
+                            ),
+                          );
+                        },
+                      ),
+                      const ListDivider(),
+                      SettingsSwitchListTile.adaptive(
                         title: L10n.of(context).autoLoadMedia,
                         subtitle: L10n.of(context).autoLoadMediaLong,
                         setting: AppSettings.autoLoadMedia,
@@ -125,6 +142,14 @@ class SettingsChatView extends StatelessWidget {
                           title: L10n.of(context).showCameraButton,
                           subtitle: L10n.of(context).showCameraButtonDesc,
                           setting: AppSettings.showCameraButton,
+                        ),
+                        const ListDivider(),
+                        SettingsSwitchListTile.adaptive(
+                          title: L10n.of(context).showVoiceMessageButton,
+                          subtitle: L10n.of(
+                            context,
+                          ).showVoiceMessageButtonDescription,
+                          setting: AppSettings.showVoiceMessageButton,
                         ),
                       ],
                       const ListDivider(),
@@ -150,6 +175,12 @@ class SettingsChatView extends StatelessWidget {
                       SettingsSwitchListTile.adaptive(
                         title: L10n.of(context).swipeRightToLeftToReply,
                         setting: AppSettings.swipeRightToLeftToReply,
+                      ),
+                      const ListDivider(),
+                      SettingsSwitchListTile.adaptive(
+                        title: L10n.of(context).openAtFirstUnread,
+                        subtitle: L10n.of(context).openAtFirstUnreadDescription,
+                        setting: AppSettings.openAtFirstUnread,
                       ),
                       const ListDivider(),
                       SettingsSwitchListTile.adaptive(
@@ -208,6 +239,12 @@ class SettingsChatView extends StatelessWidget {
                           ),
                         ),
                       ),
+                      SettingsSwitchListTile.adaptive(
+                        title: L10n.of(context).showCallButton,
+                        subtitle: L10n.of(context).showCallButtonDescription,
+                        setting: AppSettings.showCallButton,
+                      ),
+                      const ListDivider(),
                       SettingsSwitchListTile.adaptive(
                         title: L10n.of(context).experimentalVideoCalls,
                         setting: AppSettings.experimentalVoip,

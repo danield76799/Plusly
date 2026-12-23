@@ -20,6 +20,7 @@ import 'package:Pulsly/utils/localized_exception_extension.dart';
 import 'package:Pulsly/services/chat_list_cache_service.dart';
 import 'package:Pulsly/services/timeline_cache.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:Pulsly/utils/app_badge_service.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/shared_file_materializer.dart';
 import 'package:Pulsly/utils/screen_wake_permission.dart';
@@ -114,6 +115,7 @@ class ChatList extends StatefulWidget {
 class ChatListController extends State<ChatList>
     with TickerProviderStateMixin, RouteAware, WidgetsBindingObserver {
   StreamSubscription? _intentDataStreamSubscription;
+  StreamSubscription? _badgeSyncSubscription;
 
   StreamSubscription? _intentFileStreamSubscription;
 
@@ -960,6 +962,11 @@ class ChatListController extends State<ChatList>
         ).backgroundPush?.setupPush(Matrix.of(context).widget.clients);
         UpdateNotifier.showUpdateSnackBar(context);
         _maybeAskForScreenWake();
+        final badgeClient = Matrix.of(context).client;
+        unawaited(AppBadgeService.instance.updateFromClient(badgeClient));
+        _badgeSyncSubscription = badgeClient.onSync.stream.listen((_) {
+          unawaited(AppBadgeService.instance.updateFromClient(badgeClient));
+        });
       }
 
       // Detecteer de aanwezige bridge-netwerken meteen, zodat de
@@ -1040,6 +1047,7 @@ class ChatListController extends State<ChatList>
       unawaited(
         client.oneShotSync().then((_) {
           if (mounted) setState(() {});
+          unawaited(AppBadgeService.instance.updateFromClient(client));
         }).catchError((e) {
           Logs().w('Resume sync failed', e);
           return null;
@@ -1082,7 +1090,12 @@ class ChatListController extends State<ChatList>
   void didPopNext() {
     // Returning from a chat screen: refresh list immediately.
     _invalidateRoomCache();
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      unawaited(
+        AppBadgeService.instance.updateFromClient(Matrix.of(context).client),
+      );
+    }
   }
 
   @override
@@ -1091,6 +1104,7 @@ class ChatListController extends State<ChatList>
     _cacheSaveTimer?.cancel();
     _roomCacheSaveTimer?.cancel();
     _intentDataStreamSubscription?.cancel();
+    _badgeSyncSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();
     _intentUriStreamSubscription?.cancel();
     scrollController.removeListener(_onScroll);

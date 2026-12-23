@@ -248,6 +248,11 @@ class SettingsStyleController extends State<SettingsStyle> {
     setState(() {});
   }
 
+  void changeBubbleCornerRadius(double d) {
+    AppSettings.bubbleCornerRadius.setItem(d);
+    setState(() {});
+  }
+
   void changeStickerScale(double d) {
     AppSettings.stickerScale.setItem(d);
     setState(() {});

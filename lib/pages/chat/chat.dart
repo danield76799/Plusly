@@ -549,7 +549,9 @@ class ChatController extends State<ChatPageWithRoom>
         scrollToEventId(
           readMarkerEventId,
           highlightEvent: false,
-          position: AutoScrollPosition.end,
+          position: AppSettings.openAtFirstUnread.value
+              ? AutoScrollPosition.begin
+              : AutoScrollPosition.end,
         );
         // After scrolling, mark the room as read. Without this, the visible
         // unread messages were never marked as read when the marker was

@@ -4267,5 +4267,16 @@
   "contactenToestemmingGeweigerd": "Reading contacts was denied. Allow it in your phone settings.",
   "contactenInstellingenOpenen": "Open settings",
   "searchInAllChatsHint": "Search all chats…",
-  "globalMessageSearch": "Messages in all chats"
+  "globalMessageSearch": "Messages in all chats",
+  "showAppBadge": "Unread count on app icon",
+  "showAppBadgeDescription": "Shows the number of unread chats as a badge on the app icon, if your launcher supports it.",
+  "showCallButton": "Show call button in chat",
+  "showCallButtonDescription": "Shows the call button in the chat header. Off = the button is hidden.",
+  "showVoiceMessageButton": "Show voice message button",
+  "showVoiceMessageButtonDescription": "Shows the microphone button next to the input field. You can still type and send messages.",
+  "openAtFirstUnread": "Open at first unread message",
+  "openAtFirstUnreadDescription": "Open a chat at the first unread message instead of at the newest messages at the bottom.",
+  "bubbleCornerRadius": "Message bubble corner radius",
+  "showBubbleTail": "Tail on message bubbles",
+  "showBubbleTailDescription": "Shows the small tail at the bottom of the last message in a group."
 }

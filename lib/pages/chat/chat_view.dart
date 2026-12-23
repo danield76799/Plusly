@@ -154,7 +154,8 @@ class ChatView extends StatelessWidget {
       ];
     } else if (!controller.room.isArchived) {
       return [
-        if (AppSettings.experimentalVoip.value &&
+        if (AppSettings.showCallButton.value &&
+            AppSettings.experimentalVoip.value &&
             Matrix.of(context).voipPlugin != null &&
             controller.room.isDirectChat)
           IconButton(
@@ -162,7 +163,8 @@ class ChatView extends StatelessWidget {
             icon: const Icon(Icons.call_outlined),
             tooltip: L10n.of(context).placeCall,
           )
-        else if (AppSettings.experimentalJitsi.value)
+        else if (AppSettings.showCallButton.value &&
+            AppSettings.experimentalJitsi.value)
           JitsiPopupButton(controller.room),
         SizedBox(
           width: 65,
