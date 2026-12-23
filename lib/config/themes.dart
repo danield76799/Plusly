@@ -123,6 +123,24 @@ abstract class FluffyThemes {
           ? colorScheme.surfaceContainerHighest
           : colorScheme.surfaceContainer,
       popupMenuTheme: PopupMenuThemeData(
+        // Zonder expliciete tekstkleur erfde een popupmenu dat vanuit de
+        // AppBar wordt geopend de witte toolbar-tekstkleur, terwijl de
+        // menu-achtergrond licht (surfaceContainerHigh) blijft. Op licht
+        // thema werd het menu daardoor onleesbaar. Altijd onSurface forceren.
+        color: colorScheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        textStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(
+            color: colorScheme.onSurface,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConfig.borderRadius),
         ),
