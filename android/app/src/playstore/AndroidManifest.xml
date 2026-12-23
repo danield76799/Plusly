@@ -5,4 +5,34 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
+
+    <!-- CallKit voegt FOREGROUND_SERVICE_PHONE_CALL toe. Google Play weigert
+         de upload zolang de verplichte foreground-serviceverklaring in Play
+         Console ontbreekt. De Play-build laat CallKit daarom voorlopig weg;
+         de GitHub-build houdt het native beltscherm. Zodra de verklaring is
+         ingevuld kunnen deze removes en de _isPlayStoreBuild-guard weg. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.MANAGE_OWN_CALLS"
+        tools:node="remove" />
+
+    <application>
+        <activity
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitIncomingActivity"
+            tools:node="remove" />
+        <activity
+            android:name="com.hiennv.flutter_callkit_incoming.TransparentActivity"
+            tools:node="remove" />
+        <receiver
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitIncomingBroadcastReceiver"
+            tools:node="remove" />
+        <service
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitNotificationService"
+            tools:node="remove" />
+        <service
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitConnectionService"
+            tools:node="remove" />
+    </application>
 </manifest>

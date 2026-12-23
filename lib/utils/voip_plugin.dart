@@ -30,11 +30,18 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
       final wb = WidgetsBinding.instance;
       wb.addObserver(this);
       didChangeAppLifecycleState(wb.lifecycleState);
-      if (PlatformInfos.isMobile) {
+      if (PlatformInfos.isMobile && !_isPlayStoreBuild) {
         FlutterCallkitIncoming.onEvent.listen(_handleCallKitEvent);
       }
     }
   }
+
+  // De Play-build heeft CallKit (nog) niet in het manifest: de Play Console
+  // eist daarvoor een aparte foreground-serviceverklaring. De GitHub-build
+  // gebruikt CallKit wel; de Play-build valt terug op de Flutter-calloverlay.
+  static const bool _isPlayStoreBuild = bool.fromEnvironment(
+    'PLUSLY_PLAYSTORE',
+  );
   bool background = false;
   bool speakerOn = false;
   bool overlayMinimised = false;
@@ -278,6 +285,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   }
 
   Future<void> _showCallKitIncoming(CallSession call) async {
+    if (_isPlayStoreBuild) return;
     try {
       final active = await FlutterCallkitIncoming.activeCalls();
       if (active.any((c) => c.id == call.callId)) return;
@@ -289,6 +297,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   }
 
   Future<void> _handleCallKitEvent(CallEvent? event) async {
+    if (_isPlayStoreBuild) return;
     switch (event) {
       case CallEventActionCallAccept():
         final call = _callKitSessions[event.callKitParams.id] ??
@@ -389,6 +398,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
     // Zo krijgt de gebruiker ook op het vergrendelscherm een echt beltscherm.
     if (call.direction == CallDirection.kIncoming &&
         PlatformInfos.isMobile &&
+        !_isPlayStoreBuild &&
         !wasForeground) {
       currentCallSession = call;
       overlayMinimised = false;
@@ -424,7 +434,7 @@ class VoipPlugin with WidgetsBindingObserver implements WebRTCDelegate {
   @override
   Future<void> handleCallEnded(CallSession session) async {
     _callKitSessions.remove(session.callId);
-    if (!kIsWeb && PlatformInfos.isMobile) {
+    if (!kIsWeb && PlatformInfos.isMobile && !_isPlayStoreBuild) {
       try {
         await FlutterCallkitIncoming.endCall(session.callId);
       } catch (e, s) {

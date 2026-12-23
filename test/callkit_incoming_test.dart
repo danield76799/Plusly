@@ -46,4 +46,22 @@ void main() {
     expect(voip, contains('_callKitSessions.remove(session.callId)'));
     expect(voip, contains('FlutterCallkitIncoming.endCall(session.callId)'));
   });
+
+  test('Play-build laat CallKit weg tot de Play Console-verklaring geregeld is', () {
+    expect(voip, contains("bool.fromEnvironment(\n    'PLUSLY_PLAYSTORE'"));
+    expect(voip, contains('!_isPlayStoreBuild'));
+
+    final playManifest = _bron(
+      'android/app/src/playstore/AndroidManifest.xml',
+    );
+    expect(
+      playManifest,
+      contains('android.permission.FOREGROUND_SERVICE_PHONE_CALL'),
+    );
+    expect(
+      playManifest,
+      contains('com.hiennv.flutter_callkit_incoming.CallkitNotificationService'),
+    );
+    expect(playManifest, contains('tools:node="remove"'));
+  });
 }
