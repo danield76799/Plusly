@@ -1750,22 +1750,46 @@ class ChatController extends State<ChatPageWithRoom>
         timeline: timeline,
       );
 
-  void onPhoneButtonTap() async {
-    // VoIP required Android SDK 21
+  Future<bool> _checkAndroidVoipSupport() async {
     if (PlatformInfos.isAndroid) {
-      DeviceInfoPlugin().androidInfo.then((value) {
-        if (value.version.sdkInt < 21) {
-          if (!context.mounted) return;
-          Navigator.pop(context);
-          showOkAlertDialog(
-            context: context,
-            title: L10n.of(context).unsupportedAndroidVersion,
-            message: L10n.of(context).unsupportedAndroidVersionLong,
-            okLabel: L10n.of(context).close,
-          );
-        }
-      });
+      final info = await DeviceInfoPlugin().androidInfo;
+      if (info.version.sdkInt < 21) {
+        if (!mounted) return false;
+        showOkAlertDialog(
+          context: context,
+          title: L10n.of(context).unsupportedAndroidVersion,
+          message: L10n.of(context).unsupportedAndroidVersionLong,
+          okLabel: L10n.of(context).close,
+        );
+        return false;
+      }
     }
+    return true;
+  }
+
+  Future<void> _startVoipCall(CallType callType) async {
+    if (!await _checkAndroidVoipSupport()) return;
+    if (!mounted) return;
+    final voipPlugin = Matrix.of(context).voipPlugin;
+    try {
+      final session = await voipPlugin!.voip.inviteToCall(room, callType);
+      voipPlugin.addCallingOverlay(session.callId, session);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+      Logs().e('_startVoipCall', e);
+    }
+  }
+
+  void onVoiceCallTap() => _startVoipCall(CallType.kVoice);
+
+  void onVideoCallTap() => _startVoipCall(CallType.kVideo);
+
+  void onPhoneButtonTap() async {
+    if (!await _checkAndroidVoipSupport()) return;
+    if (!mounted) return;
     final callType = await showModalActionPopup<CallType>(
       context: context,
       title: L10n.of(context).warning,
@@ -1785,19 +1809,7 @@ class ChatController extends State<ChatPageWithRoom>
       ],
     );
     if (callType == null) return;
-    if (!context.mounted) return;
-
-    final voipPlugin = Matrix.of(context).voipPlugin;
-    try {
-      final session = await voipPlugin!.voip.inviteToCall(room, callType);
-      voipPlugin.addCallingOverlay(session.callId, session);
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
-      Logs().e("onPhoneButtonTap", e);
-    }
+    await _startVoipCall(callType);
   }
 
   void cancelReplyEventAction() => setState(() {

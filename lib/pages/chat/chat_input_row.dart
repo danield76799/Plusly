@@ -55,15 +55,15 @@ class ChatInputRow extends StatelessWidget {
                   crossAxisSpacing: 16,
                   childAspectRatio: 1.1,
                   children: [
-                    _gridItem(sheetContext, theme, Icons.camera_alt_outlined, L10n.of(sheetContext).openCamera, 'camera', controller),
-                    _gridItem(sheetContext, theme, Icons.photo_outlined, L10n.of(sheetContext).sendImage, 'image', controller),
-                    _gridItem(sheetContext, theme, Icons.video_library_outlined, L10n.of(sheetContext).sendVideo, 'video', controller),
-                    _gridItem(sheetContext, theme, Icons.attachment_outlined, L10n.of(sheetContext).sendFile, 'file', controller),
-                    _gridItem(sheetContext, theme, Icons.location_on_outlined, L10n.of(sheetContext).shareLocation, 'location', controller),
-                    _gridItem(sheetContext, theme, Icons.person_outline, L10n.of(sheetContext).sendContact, 'contact', controller),
-                    _gridItem(sheetContext, theme, Icons.poll_outlined, L10n.of(sheetContext).startPoll, 'poll', controller),
-                    _gridItem(sheetContext, theme, Icons.schedule_outlined, 'Inplannen', 'schedule', controller),
-                    _gridItem(sheetContext, theme, Icons.history_outlined, 'Gepland', 'scheduled', controller),
+                    _gridItem(sheetContext, theme, Icons.camera_alt_outlined, L10n.of(sheetContext).openCamera, 'camera', controller, const Color(0xFFD3396D)),
+                    _gridItem(sheetContext, theme, Icons.photo_outlined, L10n.of(sheetContext).sendImage, 'image', controller, const Color(0xFFAC44CF)),
+                    _gridItem(sheetContext, theme, Icons.video_library_outlined, L10n.of(sheetContext).sendVideo, 'video', controller, const Color(0xFFEF5350)),
+                    _gridItem(sheetContext, theme, Icons.attachment_outlined, L10n.of(sheetContext).sendFile, 'file', controller, const Color(0xFF5E6AD2)),
+                    _gridItem(sheetContext, theme, Icons.location_on_outlined, L10n.of(sheetContext).shareLocation, 'location', controller, const Color(0xFF1FA855)),
+                    _gridItem(sheetContext, theme, Icons.person_outline, L10n.of(sheetContext).sendContact, 'contact', controller, const Color(0xFF009DE2)),
+                    _gridItem(sheetContext, theme, Icons.poll_outlined, L10n.of(sheetContext).startPoll, 'poll', controller, const Color(0xFF00A884)),
+                    _gridItem(sheetContext, theme, Icons.schedule_outlined, 'Inplannen', 'schedule', controller, const Color(0xFFE67E22)),
+                    _gridItem(sheetContext, theme, Icons.history_outlined, 'Gepland', 'scheduled', controller, const Color(0xFF607D8B)),
                   ],
                 ),
               ],
@@ -74,7 +74,15 @@ class ChatInputRow extends StatelessWidget {
     );
   }
 
-  static Widget _gridItem(BuildContext context, ThemeData theme, IconData icon, String label, String action, ChatController controller) {
+  static Widget _gridItem(
+    BuildContext context,
+    ThemeData theme,
+    IconData icon,
+    String label,
+    String action,
+    ChatController controller,
+    Color circleColor,
+  ) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () {
@@ -88,10 +96,10 @@ class ChatInputRow extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              color: circleColor,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: theme.colorScheme.primary, size: 26),
+            child: Icon(icon, color: Colors.white, size: 26),
           ),
           const SizedBox(height: 6),
           Text(

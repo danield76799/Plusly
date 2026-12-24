@@ -11,7 +11,16 @@ import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'matrix.dart';
 import 'chat_background_room_sheet.dart';
 
-enum ChatPopupMenuActions { details, mute, unmute, emote, leave, search, background }
+enum ChatPopupMenuActions {
+  details,
+  mute,
+  unmute,
+  emote,
+  leave,
+  search,
+  background,
+  encryption,
+}
 
 class ChatSettingsPopupMenu extends StatefulWidget {
   final Room room;
@@ -100,6 +109,9 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.search:
                 context.go('/rooms/${widget.room.id}/search');
                 break;
+              case ChatPopupMenuActions.encryption:
+                context.go('/rooms/${widget.room.id}/encryption');
+                break;
             }
           },
           itemBuilder: (BuildContext context) => [
@@ -153,6 +165,23 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                   const Icon(Icons.search_outlined),
                   const SizedBox(width: 12),
                   Text(L10n.of(context).search),
+                ],
+              ),
+            ),
+            PopupMenuItem<ChatPopupMenuActions>(
+              value: ChatPopupMenuActions.encryption,
+              child: Row(
+                children: [
+                  Icon(
+                    widget.room.encrypted
+                        ? Icons.lock_outlined
+                        : Icons.lock_open_outlined,
+                    color: widget.room.encrypted
+                        ? const Color(0xFF00A884)
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(L10n.of(context).encryption),
                 ],
               ),
             ),

@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:badges/badges.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
-import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
@@ -19,7 +18,6 @@ import 'package:Pulsly/pages/chat/chat_app_bar_list_tile.dart';
 import 'package:Pulsly/utils/date_time_extension.dart';
 import 'package:Pulsly/pages/chat/chat_app_bar_title.dart';
 import 'package:Pulsly/pages/chat/chat_event_list.dart';
-import 'package:Pulsly/pages/chat/encryption_button.dart';
 import 'package:Pulsly/pages/chat/jitsi_popup_button.dart';
 import 'package:Pulsly/pages/chat/pinned_events.dart';
 import 'package:Pulsly/pages/chat/reply_display.dart';
@@ -157,58 +155,21 @@ class ChatView extends StatelessWidget {
         if (AppSettings.showCallButton.value &&
             AppSettings.experimentalVoip.value &&
             Matrix.of(context).voipPlugin != null &&
-            controller.room.isDirectChat)
+            controller.room.isDirectChat) ...[
           IconButton(
-            onPressed: controller.onPhoneButtonTap,
+            onPressed: controller.onVideoCallTap,
+            icon: const Icon(Icons.videocam_outlined),
+            tooltip: L10n.of(context).videoCall,
+          ),
+          IconButton(
+            onPressed: controller.onVoiceCallTap,
             icon: const Icon(Icons.call_outlined),
-            tooltip: L10n.of(context).placeCall,
-          )
-        else if (AppSettings.showCallButton.value &&
+            tooltip: L10n.of(context).voiceCall,
+          ),
+        ] else if (AppSettings.showCallButton.value &&
             AppSettings.experimentalJitsi.value)
           JitsiPopupButton(controller.room),
-        SizedBox(
-          width: 65,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Fixed-spacing lock icon: sits directly left of the clock so
-              // it never collides with a long contact name in the title.
-              const SizedBox(width: 4),
-              EncryptionButton(controller.room),
-              const SizedBox(width: 6),
-              Expanded(
-                child: StreamBuilder(
-                  stream: Stream.periodic(const Duration(minutes: 1)),
-                  builder: (context, _) {
-                    final now = DateTime.now();
-                    final timeString =
-                        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: Center(
-                        child: Text(
-                          timeString,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
         ChatSettingsPopupMenu(controller.room, true),
-        IconButton(
-          tooltip: L10n.of(context).search,
-          icon: const Icon(Icons.search_outlined),
-          onPressed: () =>
-              context.go('/rooms/${controller.room.id}/search'),
-        ),
       ];
     }
     return [];
@@ -475,11 +436,7 @@ class ChatView extends StatelessWidget {
                         ),
                       )
                     : null,
-                actionsIconTheme: IconThemeData(
-                  color: controller.selectedEvents.isEmpty
-                      ? null
-                      : theme.colorScheme.tertiary,
-                ),
+                actionsIconTheme: const IconThemeData(color: Colors.white),
                 automaticallyImplyLeading: false,
                 centerTitle: AppSettings.enableAppBarCenterTitle.value,
                 leading: controller.selectMode
@@ -487,7 +444,7 @@ class ChatView extends StatelessWidget {
                         icon: const Icon(Icons.close),
                         onPressed: controller.clearSelectedEvents,
                         tooltip: L10n.of(context).close,
-                        color: theme.colorScheme.tertiary,
+                        color: Colors.white,
                       )
                     : FluffyThemes.isColumnMode(context)
                     ? null
@@ -540,9 +497,9 @@ class ChatView extends StatelessWidget {
                               onPressed: controller.scrollDown,
                               heroTag: null,
                               mini: true,
-                              elevation: 6,
+                              elevation: 4,
                               backgroundColor: theme.colorScheme.surface,
-                              foregroundColor: theme.colorScheme.onSurface,
+                              foregroundColor: theme.colorScheme.onSurfaceVariant,
                               shape: CircleBorder(
                                 side: BorderSide(
                                   color: theme.colorScheme.outline
@@ -550,25 +507,25 @@ class ChatView extends StatelessWidget {
                                   width: 0.5,
                                 ),
                               ),
-                              child: const Icon(Icons.arrow_downward_outlined),
+                              child: const Icon(Icons.keyboard_double_arrow_down),
                             ),
-                            // Badge met het aantal ongelezen berichten —
-                            // hetzelfde getal als in de ongelezen-scheiding.
+                            // Groene WhatsApp-badge met het aantal ongelezen
+                            // berichten — hetzelfde getal als in de scheiding.
                             if (unreadCount > 0)
                               Positioned(
-                                top: -4,
+                                top: -6,
                                 right: -4,
                                 child: Container(
                                   constraints: const BoxConstraints(
-                                    minWidth: 18,
-                                    minHeight: 18,
+                                    minWidth: 20,
+                                    minHeight: 20,
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: theme.colorScheme.error,
-                                    borderRadius: BorderRadius.circular(9),
+                                    color: theme.whatsAppBadgeColor,
+                                    borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: theme.colorScheme.surface,
                                       width: 1.5,
@@ -580,7 +537,7 @@ class ChatView extends StatelessWidget {
                                         ? '99+'
                                         : '$unreadCount',
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onError,
+                                      color: const Color(0xFF0B141A),
                                       fontWeight: FontWeight.w700,
                                       fontSize: 10,
                                     ),
@@ -660,8 +617,11 @@ class ChatView extends StatelessWidget {
                       ),
                     ),
 
-                    // Gradient
-                    if (controller.room.canSendDefaultMessages &&
+                    // Gradient alleen in frosted-glass-modus; in de standaard
+                    // WhatsApp-weergave blijft het behang strak doorlopen tot
+                    // onder de zwevende invoerpil.
+                    if (AppSettings.enableChatFrostedGlass.value &&
+                        controller.room.canSendDefaultMessages &&
                         controller.room.membership == .join)
                       Positioned(
                         left: 0,
@@ -806,21 +766,32 @@ class ChatView extends StatelessWidget {
                                                   ChatEmojiPicker(controller),
                                                 ],
                                               );
-                                        return AppSettings
-                                                .enableChatFrostedGlass
-                                                .value
-                                            ? _FloatingInputShell(
-                                                child: inputChild,
-                                              )
-                                            : Material(
-                                                clipBehavior: Clip.hardEdge,
-                                                color: theme
-                                                    .colorScheme
-                                                    .surfaceContainerHigh,
-                                                borderRadius:
-                                                    BorderRadius.circular(24),
-                                                child: inputChild,
-                                              );
+                                        if (AppSettings
+                                            .enableChatFrostedGlass
+                                            .value) {
+                                          return _FloatingInputShell(
+                                            child: inputChild,
+                                          );
+                                        }
+                                        final needsSurfaceCard =
+                                            controller.room.isAbandonedDMRoom ==
+                                                true ||
+                                            controller.selectMode ||
+                                            controller.showEmojiPicker ||
+                                            controller.replyEvent != null ||
+                                            controller.editEvent != null;
+                                        if (!needsSurfaceCard) {
+                                          return inputChild;
+                                        }
+                                        return Material(
+                                          clipBehavior: Clip.hardEdge,
+                                          color: theme
+                                              .colorScheme
+                                              .surfaceContainerHigh,
+                                          borderRadius:
+                                              BorderRadius.circular(24),
+                                          child: inputChild,
+                                        );
                                       })()
                                     : const SizedBox.shrink(),
                               ),
