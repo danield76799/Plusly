@@ -23,7 +23,7 @@ class QuickReactionsOverlay extends StatelessWidget {
     super.key,
   });
 
-  static const _reactions = ['❤️', '👍', '😂', '🎉', '😮'];
+  static const _reactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
   @override
   Widget build(BuildContext context) {
@@ -35,8 +35,8 @@ class QuickReactionsOverlay extends StatelessWidget {
         color: Colors.black.withAlpha(80),
         child: Center(
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: cs.surface.withAlpha(245),
               borderRadius: BorderRadius.circular(28),
@@ -61,8 +61,8 @@ class QuickReactionsOverlay extends StatelessWidget {
                       },
                       customBorder: const CircleBorder(),
                       child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(emoji, style: const TextStyle(fontSize: 28)),
+                        padding: const EdgeInsets.all(6.0),
+                        child: Text(emoji, style: const TextStyle(fontSize: 25)),
                       ),
                     ),
                   );
@@ -79,10 +79,10 @@ class QuickReactionsOverlay extends StatelessWidget {
                         },
                         customBorder: const CircleBorder(),
                         child: Padding(
-                          padding: const EdgeInsets.all(8.0),
+                          padding: const EdgeInsets.all(6.0),
                           child: Icon(
                             Icons.check_circle_outline,
-                            size: 26,
+                            size: 24,
                             color: cs.onSurface,
                           ),
                         ),
