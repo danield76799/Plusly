@@ -32,6 +32,7 @@ class ImageBubble extends StatelessWidget {
 
   final bool loadMedia;
   final void Function()? onLoadMedia;
+  final Widget? statusOverlay;
 
   const ImageBubble(
     this.event, {
@@ -50,6 +51,7 @@ class ImageBubble extends StatelessWidget {
     this.linkColor,
     this.loadMedia = false,
     this.onLoadMedia,
+    this.statusOverlay,
     super.key,
   });
 
@@ -213,10 +215,11 @@ class ImageBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Semi-transparante timestamp overlay rechtsonder op
-                // mediabubbels (geen stickers), zodat het tijdstip altijd
-                // leesbaar is op de afbeelding zelf.
-                if (event.messageType != MessageTypes.Sticker)
+                // Semi-transparante timestamp + vinkjes overlay rechtsonder op
+                // mediabubbels (geen stickers), zodat tijd en leesstatus altijd
+                // leesbaar zijn op de afbeelding zelf (WhatsApp-stijl).
+                if (event.messageType != MessageTypes.Sticker &&
+                    fileDescription == null)
                   Positioned(
                     right: 6,
                     bottom: 6,
@@ -229,13 +232,14 @@ class ImageBubble extends StatelessWidget {
                         color: Colors.black.withValues(alpha: 0.55),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        event.originServerTs.localizedMessageTime(context),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: statusOverlay ??
+                          Text(
+                            event.originServerTs.localizedMessageTime(context),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                            ),
+                          ),
                     ),
                   ),
               ],

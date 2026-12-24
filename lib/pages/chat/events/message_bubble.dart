@@ -26,6 +26,7 @@ import 'package:Pulsly/widgets/member_actions_popup_menu_button.dart';
 import '../../../config/app_config.dart';
 import 'message_content.dart';
 import 'message_reactions.dart';
+import '../quick_reactions_overlay.dart';
 import '../../chat/swipe_to_reply.dart';
 import 'reply_content.dart';
 import 'state_message.dart';
@@ -89,11 +90,27 @@ class MessageBubble extends StatefulWidget {
 
 class _MessageBubbleState extends State<MessageBubble> {
   Offset _tapPosition = Offset.zero;
+  OverlayEntry? _quickReactionsOverlay;
   late Future<User?> _senderUserFuture;
   User? _cachedSenderUser;
   String? _replyFutureForEventId;
   Future<Event?>? _replyEventFuture;
   bool loadMedia = false;
+
+  void _showQuickReactionsOverlay(Event event) {
+    _quickReactionsOverlay?.remove();
+    _quickReactionsOverlay = OverlayEntry(
+      builder: (context) => QuickReactionsOverlay(
+        event: event,
+        onDismiss: () {
+          _quickReactionsOverlay?.remove();
+          _quickReactionsOverlay = null;
+        },
+        onSelect: () => widget.onSelect(event, _tapPosition),
+      ),
+    );
+    Overlay.of(context).insert(_quickReactionsOverlay!);
+  }
 
   static bool _hasAtMostParticipants(Room room, int maxCount) {
     final members = room.states[EventTypes.RoomMember];
@@ -203,11 +220,28 @@ class _MessageBubbleState extends State<MessageBubble> {
         ),
       );
 
-  Widget _buildBubble(BuildContext context, Event event, Timeline timeline, ThemeData theme,
-      Color color, Color textColor, Color linkColor, BorderRadius borderRadius,
-      bool noBubble, bool ownMessage, bool hasReply, Event? replyEvent,
-      String? inReplyTo, bool showTimestamp, Widget messageStatusRow, bool showTail) {
-    
+  Widget _buildBubble(
+    BuildContext context,
+    Event event,
+    Timeline timeline,
+    ThemeData theme,
+    Color color,
+    Color textColor,
+    Color linkColor,
+    BorderRadius borderRadius,
+    bool noBubble,
+    bool isFramedImage,
+    bool ownMessage,
+    bool hasReply,
+    Event? replyEvent,
+    String? inReplyTo,
+    bool showTimestamp,
+    Widget messageStatusRow,
+    Widget? imageStatusOverlay,
+    bool showTail, {
+    String? senderHeaderName,
+    Color? senderHeaderColor,
+  }) {
     final displayEvent = event.getDisplayEvent(timeline);
     final galleryBubbleWidth = displayEvent.messageType == galleryMessageType && !displayEvent.redacted
         ? GalleryContent.gridWidth(GalleryContent.gridColumnCount(galleryItems(displayEvent).where((item) => {MessageTypes.Image, MessageTypes.Video}.contains(galleryItemtypeToMsgtype(item.tryGet<String>('itemtype') ?? 'm.file'))).length)) + 4
@@ -223,6 +257,26 @@ class _MessageBubbleState extends State<MessageBubble> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            if (senderHeaderName != null)
+              Padding(
+                padding: EdgeInsets.only(
+                  left: isFramedImage ? 7.0 : 6.0,
+                  right: 6.0,
+                  top: isFramedImage ? 3.0 : 0.0,
+                  bottom: 2.0,
+                ),
+                child: Text(
+                  senderHeaderName,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: senderHeaderColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             if (hasReply && replyEvent != null)
               _buildReplyPreview(replyEvent, timeline, noBubble, ownMessage)
             else if (hasReply)
@@ -256,16 +310,19 @@ class _MessageBubbleState extends State<MessageBubble> {
                 linkColor: linkColor,
                 textPadding: 6,
                 onInfoTab: widget.onInfoTab,
-                borderRadius: borderRadius,
+                borderRadius: isFramedImage
+                    ? BorderRadius.circular(max(4.0, AppSettings.bubbleCornerRadius.value - 2.0))
+                    : borderRadius,
                 timeline: timeline,
                 loadMedia: loadMedia,
                 onLoadMedia: () => setState(() => loadMedia = true),
                 selectable: PlatformInfos.isMobile ? widget.longPressSelect : true,
+                imageStatusOverlay: imageStatusOverlay,
               ),
             ),
             if (showTimestamp)
               Padding(
-                padding: EdgeInsets.only(top: 4, right: ownMessage ? 8 : 4, left: ownMessage ? 4 : 8),
+                padding: EdgeInsets.only(top: 2, right: ownMessage ? 6 : 4, left: ownMessage ? 4 : 6),
                 child: Align(alignment: Alignment.centerRight, child: messageStatusRow),
               ),
           ],
@@ -277,11 +334,8 @@ class _MessageBubbleState extends State<MessageBubble> {
         ? color.withValues(alpha: 0.7)
         : color;
 
-    // WhatsApp-vorm: een klein staartje onder de buitenste hoek van de
-    // bubbel. De staart zit ACHTER de bubbel, zodat de bubbel zijn hoek
-    // erover tekent; alleen het stukje onder de bubbel blijft zichtbaar.
-    // Single clip layer: ClipRRect clips the bubble while inner Material uses
-    // Clip.none to avoid creating a second redundant clip layer per bubble.
+    // WhatsApp-vorm: subtiele schaduw zodat de bubbel loskomt van het behang,
+    // en een puntig staartje aan de BOVENhoek van het eerste bericht in een blok.
     final bubble = ClipRRect(
       borderRadius: borderRadius,
       child: Material(
@@ -293,7 +347,12 @@ class _MessageBubbleState extends State<MessageBubble> {
           ignore: noBubble || !ownMessage || !widget.gradient || MediaQuery.highContrastOf(context),
           scrollController: widget.scrollController,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 10.0),
+            padding: isFramedImage
+                ? const EdgeInsets.all(3.0)
+                : const EdgeInsets.symmetric(
+                    vertical: 6.0,
+                    horizontal: 10.0,
+                  ),
             child: bubbleInner,
           ),
         ),
@@ -302,19 +361,35 @@ class _MessageBubbleState extends State<MessageBubble> {
 
     if (noBubble) return bubble;
 
-    // Alleen het onderste bericht van een blok krijgt een staartje; de
-    // berichten erboven lopen naadloos in het blok over.
+    final shadowedBubble = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.22 : 0.08,
+            ),
+            blurRadius: 1.5,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: bubble,
+    );
+
+    // Alleen het eerste bericht van een blok krijgt een WhatsApp-staartje aan
+    // de bovenhoek; vervolgberichten sluiten strak aan zonder staart.
     return Stack(
       clipBehavior: Clip.none,
       children: [
         if (showTail && AppSettings.showBubbleTail.value)
           Positioned(
-            bottom: -3,
-            left: ownMessage ? null : -2,
-            right: ownMessage ? -2 : null,
-            child: BubbleTail(color: bubbleColor, ownMessage: ownMessage),
+            top: 0,
+            left: ownMessage ? null : -6,
+            right: ownMessage ? -6 : null,
+            child: BubbleTail(color: bubbleColor, ownMessage: ownMessage, top: true),
           ),
-        bubble,
+        shadowedBubble,
       ],
     );
   }
@@ -373,26 +448,37 @@ class _MessageBubbleState extends State<MessageBubble> {
     final nextEventSameSender = zelfdeGroep(widget.nextEvent);
 
     final rowMainAxisAlignment = ownMessage ? MainAxisAlignment.end : MainAxisAlignment.start;
-    // Alleen het onderste bericht van een groep toont tijd en vinkjes.
-    final showTimestamp = widget.previousEvent == null || !previousEventSameSender;
+    final showTail = !nextEventSameSender;
+    final isFramedImage =
+        event.messageType == MessageTypes.Image &&
+        event.fileDescription == null &&
+        !event.redacted;
+    // WhatsApp toont op elk bericht tijd en vinkjes (bij foto's zonder
+    // bijschrift zitten die al in de donkere overlay-pil op de afbeelding).
+    final showTimestamp = !isFramedImage;
 
     final inReplyTo = event.inReplyToEventId(includingFallback: false);
     final hasReply = inReplyTo != null;
     final replyEvent = hasReply ? timeline.events.firstWhereOrNull((e) => e.eventId == inReplyTo) : null;
-    
+
     final bubbleRadius = AppSettings.bubbleCornerRadius.value.clamp(0.0, 20.0);
     final roundedCorner = Radius.circular(bubbleRadius);
     final innerCorner = Radius.circular(
       min(bubbleRadius, AppConfig.bubbleInnerRadius),
     );
+    final hasTopTail = showTail && AppSettings.showBubbleTail.value;
     final borderRadius = BorderRadius.only(
-      topLeft: nextEventSameSender ? innerCorner : roundedCorner,
-      topRight: nextEventSameSender ? innerCorner : roundedCorner,
+      topLeft: hasTopTail && !ownMessage
+          ? Radius.zero
+          : (nextEventSameSender ? innerCorner : roundedCorner),
+      topRight: hasTopTail && ownMessage
+          ? Radius.zero
+          : (nextEventSameSender ? innerCorner : roundedCorner),
       bottomLeft: previousEventSameSender ? innerCorner : roundedCorner,
       bottomRight: previousEventSameSender ? innerCorner : roundedCorner,
     );
 
-    final noBubble = ({MessageTypes.Video, MessageTypes.Image, MessageTypes.Sticker}.contains(event.messageType) &&
+    final noBubble = ({MessageTypes.Video, MessageTypes.Sticker}.contains(event.messageType) &&
             event.fileDescription == null && !event.redacted) ||
         (event.messageType == MessageTypes.Text && event.relationshipType == null &&
             event.onlyEmotes && event.numberEmotes > 0 && event.numberEmotes <= 3);
@@ -425,6 +511,16 @@ class _MessageBubbleState extends State<MessageBubble> {
       status: event.status,
       color: statusColor,
     );
+    final imageStatusOverlay = isFramedImage
+        ? MessageStatusRow(
+            timestamp: event.originServerTs,
+            edited: event.hasAggregatedEvents(timeline, RelationshipTypes.edit),
+            ownMessage: ownMessage,
+            hasBeenRead: widget.hasBeenRead,
+            status: event.status,
+            color: Colors.white,
+          )
+        : null;
 
     return SwipeToReply(
       key: ValueKey(event.eventId),
@@ -436,6 +532,11 @@ class _MessageBubbleState extends State<MessageBubble> {
         if (snapshot.hasData && _cachedSenderUser == null) _cachedSenderUser = snapshot.data;
         final user = _cachedSenderUser ?? event.senderFromMemoryOrFallback;
         final displayname = user.calcDisplayname();
+        final showGroupSenderHeader =
+            !nextEventSameSender && !ownMessage && !isOneOnOne;
+        final senderHeaderColor = theme.brightness == Brightness.light
+            ? displayname.color
+            : displayname.lightColorText;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -470,27 +571,11 @@ class _MessageBubbleState extends State<MessageBubble> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (!nextEventSameSender && !ownMessage && !isOneOnOne)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8.0, bottom: 4),
-                          child: Text(
-                            displayname,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.1,
-                              color: theme.brightness == Brightness.light ? displayname.color : displayname.lightColorText,
-                              shadows: !widget.wallpaperMode ? null : [const Shadow(offset: Offset(0, 0), blurRadius: 3, color: Colors.black)],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                       Container(
                         alignment: alignment,
                         // Symmetrische rand: eigen berichten plakten met
                         // alleen links padding tegen de schermrand.
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: GestureDetector(
                           onTapDown: (details) => _tapPosition = details.globalPosition,
                           onTap: widget.longPressSelect ? () => widget.onSelect(event, _tapPosition) : null,
@@ -507,11 +592,42 @@ class _MessageBubbleState extends State<MessageBubble> {
                                   }
                                 }
                               : null,
-                          onLongPress: widget.longPressSelect ? null : () {
-                            HapticFeedback.heavyImpact();
-                            widget.onSelect(event, _tapPosition);
-                          },
-                          child: _buildBubble(context, event, timeline, theme, color, textColor, linkColor, borderRadius, noBubble, ownMessage, hasReply, replyEvent, inReplyTo, showTimestamp, messageStatusRow, !previousEventSameSender),
+                          onLongPress: widget.longPressSelect
+                              ? null
+                              : () {
+                                  HapticFeedback.heavyImpact();
+                                  if (PlatformInfos.isMobile &&
+                                      event.room.canSendDefaultMessages) {
+                                    _showQuickReactionsOverlay(event);
+                                  } else {
+                                    widget.onSelect(event, _tapPosition);
+                                  }
+                                },
+                          child: _buildBubble(
+                            context,
+                            event,
+                            timeline,
+                            theme,
+                            color,
+                            textColor,
+                            linkColor,
+                            borderRadius,
+                            noBubble,
+                            isFramedImage,
+                            ownMessage,
+                            hasReply,
+                            replyEvent,
+                            inReplyTo,
+                            showTimestamp,
+                            messageStatusRow,
+                            imageStatusOverlay,
+                            showTail,
+                            senderHeaderName:
+                                showGroupSenderHeader && !noBubble
+                                    ? displayname
+                                    : null,
+                            senderHeaderColor: senderHeaderColor,
+                          ),
                         ),
                       ),
                     ],
@@ -550,6 +666,8 @@ class _MessageBubbleState extends State<MessageBubble> {
 
   @override
   void dispose() {
+    _quickReactionsOverlay?.remove();
+    _quickReactionsOverlay = null;
     super.dispose();
   }
 }

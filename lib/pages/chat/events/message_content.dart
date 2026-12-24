@@ -51,6 +51,7 @@ class MessageContent extends StatelessWidget {
   /// (16 extra) liet korte berichten lost lijken, 10dp (0 extra) stond de
   /// tekst te krap tegen de rand.
   final double textPadding;
+  final Widget? imageStatusOverlay;
 
   const MessageContent(
     this.event, {
@@ -64,6 +65,7 @@ class MessageContent extends StatelessWidget {
     this.loadMedia = false,
     this.onLoadMedia,
     this.textPadding = 16,
+    this.imageStatusOverlay,
   });
 
   /// Bewaart het gedeelde contact in het telefoonboek van het toestel.
@@ -241,6 +243,7 @@ class MessageContent extends StatelessWidget {
               animated: isAnimatedGif,
               loadMedia: loadMedia,
               onLoadMedia: onLoadMedia,
+              statusOverlay: imageStatusOverlay,
             );
           case CuteEventContent.eventType:
             return CuteContent(event);
