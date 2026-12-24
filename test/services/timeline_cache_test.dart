@@ -5,10 +5,13 @@ import 'package:Pulsly/services/timeline_cache.dart';
 // Fake Timeline die de Timeline interface implementeert
 class FakeTimeline implements Timeline {
   final String roomId;
+  int cancelCount = 0;
   FakeTimeline(this.roomId);
 
   @override
-  void cancelSubscriptions() {}
+  void cancelSubscriptions() {
+    cancelCount++;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -52,6 +55,26 @@ void main() {
       TimelineCache.setTimeline('!room:server', FakeTimeline('!room:server'));
       TimelineCache.clearAll();
       expect(TimelineCache.getTimeline('!room:server'), isNull);
+    });
+
+    test('LRU eviction bewaart recent opgevraagde timeline en annuleert oudste', () {
+      final timelines = <FakeTimeline>[];
+      for (var i = 0; i < 20; i++) {
+        final t = FakeTimeline('!room$i:server');
+        timelines.add(t);
+        TimelineCache.setTimeline(t.roomId, t);
+      }
+      // Touch room 0 so room 1 becomes the least recently used.
+      expect(TimelineCache.getTimeline('!room0:server'), same(timelines[0]));
+
+      // Adding a 21st timeline should evict room 1 and cancel its subscriptions.
+      final extra = FakeTimeline('!room20:server');
+      TimelineCache.setTimeline(extra.roomId, extra);
+
+      expect(TimelineCache.getTimeline('!room0:server'), same(timelines[0]));
+      expect(TimelineCache.getTimeline('!room1:server'), isNull);
+      expect(timelines[1].cancelCount, 1);
+      expect(timelines[0].cancelCount, 0);
     });
   });
 }

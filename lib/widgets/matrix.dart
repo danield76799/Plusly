@@ -77,10 +77,13 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
   BackgroundPush? backgroundPush;
 
   Client get client {
-    if (_activeClient < 0 || _activeClient >= widget.clients.length) {
-      return currentBundle!.first!;
+    if (_activeClient >= 0 && _activeClient < widget.clients.length) {
+      return widget.clients[_activeClient];
     }
-    return widget.clients[_activeClient];
+    if (widget.clients.length == 1) {
+      return widget.clients.first;
+    }
+    return currentBundle!.first!;
   }
 
   VoipPlugin? voipPlugin;
@@ -382,6 +385,8 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     onLoginStateChanged.remove(name);
     onNotification[name]?.cancel();
     onNotification.remove(name);
+    onUiaRequest[name]?.cancel();
+    onUiaRequest.remove(name);
     // BadgeFixer-sub voor deze client ook stoppen (bestaat per client).
     BadgeFixer.instance.stopAlles();
   }
@@ -512,9 +517,13 @@ class MatrixState extends State<Matrix> with WidgetsBindingObserver {
     for (final s in onNotification.values) {
       s.cancel();
     }
+    for (final s in onUiaRequest.values) {
+      s.cancel();
+    }
     for (final s in _bodyCacheSubs) {
       s.cancel();
     }
+    _cachedPasswordClearTimer?.cancel();
     // De cache moet op schijf staan voordat het proces weg is, anders is de
     // originele tekst van een verwijderd bericht verloren.
     unawaited(RedactedBodyCache.instance.flush());

@@ -785,6 +785,7 @@ class ChatController extends State<ChatPageWithRoom>
     _scrollDateController.dispose();
     _scrolledUp.dispose();
     floatingDateNotifier.dispose();
+    unreadCountNotifier.dispose();
     timeline?.cancelSubscriptions();
     timeline = null;
     inputFocus.removeListener(_inputFocusListener);
@@ -811,6 +812,8 @@ class ChatController extends State<ChatPageWithRoom>
     }
     // then cancel the old timeline
     // fixes bug with read reciepts and quick switching
+    timeline?.cancelSubscriptions();
+    timeline = null;
     loadTimelineFuture = _getTimeline(eventContextId: room.fullyRead).onError(
       ErrorReporter(
         context,

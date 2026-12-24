@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:matrix/matrix.dart';
 
+final _bridgePreviewPrefixRegex = RegExp(
+  r'^(\.?\s*(?:[^\s()]+\s+)*\(WA\):|bridge bot:?)\s*',
+  caseSensitive: false,
+);
+final _bridgeLeadingPunctRegex = RegExp(r'^[\.\s,\-]+');
+final _bridgeMultiSpaceRegex = RegExp(r'\s{2,}');
+
 /// Extension to clean bridge-related noise from message previews
 extension MessagePreviewCleaner on String {
   /// Removes bridge prefixes like ". (WA): " or "Facebook (WA): " and leading punctuation
@@ -10,17 +17,13 @@ extension MessagePreviewCleaner on String {
     // 1. Remove known bridge prefixes. De brug zet de afzender vóór de
     //    berichttekst, dus de naam mag uit één of meer woorden bestaan:
     //    "Jeroen IJntema (WA): Ja, ..." -> "Ja, ...".
-    final prefixRegex = RegExp(
-      r'^(\.?\s*(?:[^\s()]+\s+)*\(WA\):|bridge bot:?)\s*',
-      caseSensitive: false,
-    );
-    var cleaned = replaceFirst(prefixRegex, '');
+    var cleaned = replaceFirst(_bridgePreviewPrefixRegex, '');
 
     // 2. Remove leading punctuation/whitespace that might remain (e.g., ". Hello")
-    cleaned = cleaned.replaceFirst(RegExp(r'^[\.\s,\-]+'), '');
+    cleaned = cleaned.replaceFirst(_bridgeLeadingPunctRegex, '');
 
     // 3. Remove double spaces
-    cleaned = cleaned.replaceAll(RegExp(r'\s{2,}'), ' ');
+    cleaned = cleaned.replaceAll(_bridgeMultiSpaceRegex, ' ');
 
     return cleaned.trim();
   }
@@ -325,9 +328,10 @@ String? bridgeNetworkFromAlias(String? alias) {
 /// (lijst, ongelezen-tellers, badges). Zonder cache zou dat bij honderden
 /// kamers veel onnodig werk zijn.
 class _BridgeTypeCacheEntry {
-  _BridgeTypeCacheEntry(this.type, this.stamp);
+  _BridgeTypeCacheEntry(this.type, this.signal, this.stamp);
 
   final String? type;
+  final String? signal;
   final DateTime stamp;
 }
 
@@ -339,6 +343,20 @@ const _bridgeTypeCacheTtl = Duration(seconds: 30);
 
 /// Leeg de cache (bijvoorbeeld na het wisselen van client).
 void clearBridgeTypeCache() => _bridgeTypeCache.clear();
+
+_BridgeTypeCacheEntry _getBridgeDetectionEntry(Room room) {
+  final now = DateTime.now();
+  final cached = _bridgeTypeCache[room.id];
+  if (cached != null && now.difference(cached.stamp) < _bridgeTypeCacheTtl) {
+    return cached;
+  }
+  final (type, signal) = _detectBridgeInfo(room);
+  // Onbeperkte groei voorkomen.
+  if (_bridgeTypeCache.length > 2000) _bridgeTypeCache.clear();
+  final entry = _BridgeTypeCacheEntry(type, signal, now);
+  _bridgeTypeCache[room.id] = entry;
+  return entry;
+}
 
 /// Bepaalt het netwerk van een brugkamer, of null als de kamer géén
 /// brugkamer is.
@@ -352,20 +370,9 @@ void clearBridgeTypeCache() => _bridgeTypeCache.clear();
 /// Daarmee werden gewone Matrix-chats ten onrechte als WhatsApp of
 /// Telegram aangemerkt: een contact "Ritsa wa", een groep met een lid
 /// "Signal", of een kamer die op een telefoonnummer begint.
-String? getBridgeType(Room room) {
-  final now = DateTime.now();
-  final cached = _bridgeTypeCache[room.id];
-  if (cached != null && now.difference(cached.stamp) < _bridgeTypeCacheTtl) {
-    return cached.type;
-  }
-  final type = _detectBridgeType(room);
-  // Onbeperkte groei voorkomen.
-  if (_bridgeTypeCache.length > 2000) _bridgeTypeCache.clear();
-  _bridgeTypeCache[room.id] = _BridgeTypeCacheEntry(type, now);
-  return type;
-}
+String? getBridgeType(Room room) => _getBridgeDetectionEntry(room).type;
 
-String? _detectBridgeType(Room room) {
+(String?, String?) _detectBridgeInfo(Room room) {
   // 1. Bridge state-events: het meest betrouwbare signaal.
   for (final eventType in _bridgeStateEventTypes) {
     final stateEvent = room.getState(eventType);
@@ -373,82 +380,48 @@ String? _detectBridgeType(Room room) {
     final content = stateEvent.content;
     for (final key in const ['bridge_name', 'network', 'name', 'service', 'type']) {
       final network = bridgeNetworkFromString(content[key]?.toString());
-      if (network != null) return network;
+      if (network != null) {
+        return (network, 'state-event $eventType · $key = $network');
+      }
     }
     // Er staat een brug-state-event, maar het netwerk is niet te herkennen.
-    return 'other';
+    return ('other', 'state-event $eventType · netwerk onbekend');
   }
 
   // 2. De directe chat loopt via een bridge-bot.
-  final byDirect = bridgeNetworkFromUserId(room.directChatMatrixID);
-  if (byDirect != null) return byDirect;
+  final direct = room.directChatMatrixID;
+  final byDirect = bridgeNetworkFromUserId(direct);
+  if (byDirect != null) return (byDirect, 'bridge-bot $direct');
 
   // 3. De alias van de kamer verwijst naar een brug.
-  final byAlias = bridgeNetworkFromAlias(room.canonicalAlias);
-  if (byAlias != null) return byAlias;
+  final alias = room.canonicalAlias;
+  final byAlias = bridgeNetworkFromAlias(alias);
+  if (byAlias != null) return (byAlias, 'alias $alias');
 
   // 4. Een lid van de kamer is een bridge-bot.
   final memberStates = room.states[EventTypes.RoomMember];
   if (memberStates != null) {
     for (final memberId in memberStates.keys) {
       final byMember = bridgeNetworkFromUserId(memberId);
-      if (byMember != null) return byMember;
+      if (byMember != null) return (byMember, 'bridge-bot $memberId');
     }
   }
 
   // 5. De kamer is aangemaakt door een bridge-bot.
   final createEvent = room.getState(EventTypes.RoomCreate);
   if (createEvent != null) {
-    final byCreator = bridgeNetworkFromUserId(
-      createEvent.content['creator']?.toString(),
-    );
-    if (byCreator != null) return byCreator;
+    final creator = createEvent.content['creator']?.toString();
+    final byCreator = bridgeNetworkFromUserId(creator);
+    if (byCreator != null) return (byCreator, 'maker $creator');
   }
 
-  return null;
+  return (null, null);
 }
 
 /// Beschrijft welk signaal een kamer als brugkamer aanmerkt, in
 /// leesbare vorm. Handig om te controleren waarom een chat wél of juist
 /// niet als brugkamer wordt herkend. Geeft null terug als er geen signaal is.
-String? bridgeDetectionSignal(Room room) {
-  for (final eventType in _bridgeStateEventTypes) {
-    final stateEvent = room.getState(eventType);
-    if (stateEvent == null) continue;
-    final content = stateEvent.content;
-    for (final key in const ['bridge_name', 'network', 'name', 'service', 'type']) {
-      final network = bridgeNetworkFromString(content[key]?.toString());
-      if (network != null) {
-        return 'state-event $eventType · $key = $network';
-      }
-    }
-    return 'state-event $eventType · netwerk onbekend';
-  }
-  final direct = room.directChatMatrixID;
-  if (bridgeNetworkFromUserId(direct) != null) {
-    return 'bridge-bot $direct';
-  }
-  final alias = room.canonicalAlias;
-  if (bridgeNetworkFromAlias(alias) != null) {
-    return 'alias $alias';
-  }
-  final memberStates = room.states[EventTypes.RoomMember];
-  if (memberStates != null) {
-    for (final memberId in memberStates.keys) {
-      if (bridgeNetworkFromUserId(memberId) != null) {
-        return 'bridge-bot $memberId';
-      }
-    }
-  }
-  final createEvent = room.getState(EventTypes.RoomCreate);
-  if (createEvent != null) {
-    final creator = createEvent.content['creator']?.toString();
-    if (bridgeNetworkFromUserId(creator) != null) {
-      return 'maker $creator';
-    }
-  }
-  return null;
-}
+String? bridgeDetectionSignal(Room room) => _getBridgeDetectionEntry(room).signal;
 
 /// Checks if a room is a bridge room (has bridge-related state or direct chat with bridge bot)
 bool isBridgeRoom(Room room) => getBridgeType(room) != null;

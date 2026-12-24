@@ -111,10 +111,18 @@ Future<void> _initializeApp() async {
     await waitForPushIsolateDone();
   }
 
-  // Our background push shared isolate accesses flutter-internal things very early in the startup proccess
-  // To make sure that the parts of flutter needed are started up already, we need to ensure that the
-  // widget bindings are initialized already.
-  WidgetsFlutterBinding.ensureInitialized();
+  // Cap Flutter's decoded bitmap cache on mobile so image-heavy chats stay
+  // well below Android/iOS low-memory-killer thresholds.
+  if (PlatformInfos.isMobile) {
+    final imageCache = PaintingBinding.instance.imageCache;
+    if (imageCache.maximumSize > 200) {
+      imageCache.maximumSize = 200;
+    }
+    const maxCacheBytes = 80 * 1024 * 1024; // 80 MB
+    if (imageCache.maximumSizeBytes > maxCacheBytes) {
+      imageCache.maximumSizeBytes = maxCacheBytes;
+    }
+  }
 
   FlutterForegroundTask.initCommunicationPort();
 
@@ -295,22 +303,27 @@ Future<void> _initializeApp() async {
 
 /// Fetch the pincode for the applock and start the flutter engine.
 Future<void> startGui(List<Client> clients, SharedPreferences store) async {
-  // Fetch the pin for the applock if existing for mobile applications.
-  String? pin;
-  if (PlatformInfos.isMobile) {
+  // Fetch the pin for the applock if existing for mobile applications, in
+  // parallel with preloading the first client's rooms and account data so
+  // cold start latency is minimized.
+  Future<String?> loadPin() async {
+    if (!PlatformInfos.isMobile) return null;
     try {
-      pin = await const FlutterSecureStorage().read(
+      return await const FlutterSecureStorage().read(
         key: SettingKeys.appLockKey,
       );
     } catch (e, s) {
       Logs().d('Unable to read PIN from Secure storage', e, s);
+      return null;
     }
   }
 
-  // Preload first client
   final firstClient = clients.firstOrNull;
-  await firstClient?.roomsLoading;
-  await firstClient?.accountDataLoading;
+  final (pin, _, _) = await (
+    loadPin(),
+    firstClient?.roomsLoading ?? Future<void>.value(),
+    firstClient?.accountDataLoading ?? Future<void>.value(),
+  ).wait;
 
   ErrorWidget.builder = (details) => PluslyErrorWidget(details);
   Logs().w("${clients.length} clients");

@@ -19,7 +19,6 @@ import 'package:Pulsly/pages/chat_list/space_view.dart';
 import 'package:Pulsly/pages/chat_list/status_msg_list.dart';
 import 'package:Pulsly/pages/dialer/back_to_call_button.dart';
 import 'package:Pulsly/shortcuts/chat_list/chat_list_shortcuts.dart';
-import 'package:Pulsly/services/chat_list_cache_service.dart';
 import 'package:Pulsly/utils/show_profile.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/public_room_dialog.dart';
 import 'package:Pulsly/widgets/avatar.dart';
@@ -92,9 +91,13 @@ class ChatListViewBody extends StatelessWidget {
         // Bewaar de chat list cache (gedebouncet) zodat de volgorde altijd
         // up-to-date is bij koude start, zonder per-sync main-thread writes.
         controller.scheduleRoomCacheSave();
+        final visiblePage = controller.isSearchMode
+            ? null
+            : controller.getVisibleRoomsPage();
         final rooms = controller.isSearchMode
             ? controller.searchRooms
-            : controller.visibleRooms;
+            : visiblePage!.rooms;
+        final hasMoreRooms = visiblePage?.hasMore ?? false;
 
         return ChatListShortcuts(
           onPreviousChat: () {
@@ -326,7 +329,7 @@ class ChatListViewBody extends StatelessWidget {
                 ),
                 if (client.prevBatch == null)
                   FutureBuilder<List<CachedRoom>?>(
-                    future: ChatListCacheService.loadRooms(),
+                    future: controller.cachedRoomsFuture,
                     builder: (context, cacheSnapshot) {
                       final cachedRooms = cacheSnapshot.data;
                       if (cachedRooms != null && cachedRooms.isNotEmpty) {
@@ -351,7 +354,7 @@ class ChatListViewBody extends StatelessWidget {
                   ),
                 if (client.prevBatch != null)
                   SliverList.builder(
-                    itemCount: rooms.length + (controller.hasMoreRooms ? 1 : 0),
+                    itemCount: rooms.length + (hasMoreRooms ? 1 : 0),
                     itemBuilder: (BuildContext context, int i) {
                       if (i == rooms.length) {
                         return Padding(

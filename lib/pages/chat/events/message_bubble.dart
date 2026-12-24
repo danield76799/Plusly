@@ -29,7 +29,6 @@ import 'message_reactions.dart';
 import '../../chat/swipe_to_reply.dart';
 import 'reply_content.dart';
 import 'state_message.dart';
-import '../../../widgets/chat_background.dart';
 import 'forwarded_badge.dart';
 
 class MessageBubble extends StatefulWidget {
@@ -92,7 +91,25 @@ class _MessageBubbleState extends State<MessageBubble> {
   Offset _tapPosition = Offset.zero;
   late Future<User?> _senderUserFuture;
   User? _cachedSenderUser;
+  String? _replyFutureForEventId;
+  Future<Event?>? _replyEventFuture;
   bool loadMedia = false;
+
+  static bool _hasAtMostParticipants(Room room, int maxCount) {
+    final members = room.states[EventTypes.RoomMember];
+    if (members == null || members.isEmpty) return true;
+    var count = 0;
+    for (final state in members.values) {
+      if (state.type != EventTypes.RoomMember) continue;
+      final membership = state.content.tryGet<String>('membership');
+      if (membership == 'join' ||
+          membership == 'invite' ||
+          membership == 'knock') {
+        if (++count > maxCount) return false;
+      }
+    }
+    return true;
+  }
 
   @override
   void initState() {
@@ -104,8 +121,13 @@ class _MessageBubbleState extends State<MessageBubble> {
   @override
   void didUpdateWidget(MessageBubble oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.event != widget.event) {
+    if (oldWidget.event.senderId != widget.event.senderId ||
+        oldWidget.event.room.id != widget.event.room.id) {
       _initFutures();
+    }
+    if (oldWidget.event.eventId != widget.event.eventId) {
+      _replyFutureForEventId = null;
+      _replyEventFuture = null;
     }
   }
 
@@ -115,11 +137,19 @@ class _MessageBubbleState extends State<MessageBubble> {
   }
 
   Future<User?> fetchSenderUser() async {
-    final client = Matrix.of(context).client;
+    final client = widget.event.room.client;
     if (widget.event.senderId != client.userID) {
       return await widget.event.fetchSenderUser();
     }
     return User(client.userID!, room: widget.event.room);
+  }
+
+  Future<Event?> _getOrCreateReplyFuture(Event event, Timeline timeline, String inReplyTo) {
+    if (_replyFutureForEventId == inReplyTo && _replyEventFuture != null) {
+      return _replyEventFuture!;
+    }
+    _replyFutureForEventId = inReplyTo;
+    return _replyEventFuture = event.getReplyEvent(timeline);
   }
 
   double? _calculateMediaWidth(Event event) {
@@ -147,6 +177,32 @@ class _MessageBubbleState extends State<MessageBubble> {
     }
   }
 
+  Widget _buildReplyPreview(
+    Event displayReplyEvent,
+    Timeline timeline,
+    bool noBubble,
+    bool ownMessage,
+  ) =>
+      Padding(
+        padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 8),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: ReplyContent.borderRadius,
+          child: InkWell(
+            borderRadius: ReplyContent.borderRadius,
+            onTap: () => widget.scrollToEventId(displayReplyEvent.eventId),
+            child: AbsorbPointer(
+              child: ReplyContent(
+                displayReplyEvent,
+                noBubble: noBubble,
+                ownMessage: ownMessage,
+                timeline: timeline,
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _buildBubble(BuildContext context, Event event, Timeline timeline, ThemeData theme,
       Color color, Color textColor, Color linkColor, BorderRadius borderRadius,
       bool noBubble, bool ownMessage, bool hasReply, Event? replyEvent,
@@ -167,24 +223,27 @@ class _MessageBubbleState extends State<MessageBubble> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            if (hasReply)
+            if (hasReply && replyEvent != null)
+              _buildReplyPreview(replyEvent, timeline, noBubble, ownMessage)
+            else if (hasReply)
               FutureBuilder<Event?>(
-                future: replyEvent != null ? Future.value(replyEvent) : event.getReplyEvent(timeline),
+                future: _getOrCreateReplyFuture(event, timeline, inReplyTo!),
                 builder: (context, snapshot) {
-                  final displayReplyEvent = snapshot.data ?? Event(eventId: inReplyTo!, content: {'msgtype': 'm.text', 'body': '...'}, senderId: event.senderId, type: 'm.room.message', room: event.room, status: EventStatus.sent, originServerTs: DateTime.now());
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 8),
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: ReplyContent.borderRadius,
-                      child: InkWell(
-                        borderRadius: ReplyContent.borderRadius,
-                        onTap: () => widget.scrollToEventId(displayReplyEvent.eventId),
-                        child: AbsorbPointer(
-                          child: ReplyContent(displayReplyEvent, noBubble: noBubble, ownMessage: ownMessage, timeline: timeline),
-                        ),
-                      ),
-                    ),
+                  final displayReplyEvent = snapshot.data ??
+                      Event(
+                        eventId: inReplyTo,
+                        content: {'msgtype': 'm.text', 'body': '...'},
+                        senderId: event.senderId,
+                        type: 'm.room.message',
+                        room: event.room,
+                        status: EventStatus.sent,
+                        originServerTs: DateTime.now(),
+                      );
+                  return _buildReplyPreview(
+                    displayReplyEvent,
+                    timeline,
+                    noBubble,
+                    ownMessage,
                   );
                 },
               ),
@@ -214,17 +273,21 @@ class _MessageBubbleState extends State<MessageBubble> {
       ),
     );
 
-    final bubbleColor = AppSettings.enableChatFrostedGlass.value && hasChatBackground(widget.chatController?.room.id) ? color.withValues(alpha: 0.7) : color;
+    final bubbleColor = AppSettings.enableChatFrostedGlass.value && widget.wallpaperMode
+        ? color.withValues(alpha: 0.7)
+        : color;
 
     // WhatsApp-vorm: een klein staartje onder de buitenste hoek van de
     // bubbel. De staart zit ACHTER de bubbel, zodat de bubbel zijn hoek
     // erover tekent; alleen het stukje onder de bubbel blijft zichtbaar.
+    // Single clip layer: ClipRRect clips the bubble while inner Material uses
+    // Clip.none to avoid creating a second redundant clip layer per bubble.
     final bubble = ClipRRect(
       borderRadius: borderRadius,
       child: Material(
         color: noBubble ? Colors.transparent : bubbleColor,
         borderRadius: borderRadius,
-        clipBehavior: Clip.antiAlias,
+        clipBehavior: Clip.none,
         child: BubbleBackground(
           colors: widget.colors,
           ignore: noBubble || !ownMessage || !widget.gradient || MediaQuery.highContrastOf(context),
@@ -275,7 +338,8 @@ class _MessageBubbleState extends State<MessageBubble> {
     final client = Matrix.of(context).client;
     final ownMessage = event.senderId == client.userID;
     final alignment = ownMessage ? Alignment.topRight : Alignment.topLeft;
-    final isOneOnOne = event.room.isDirectChat || event.room.getParticipants().length <= 4;
+    final isOneOnOne =
+        event.room.isDirectChat || _hasAtMostParticipants(event.room, 4);
 
     var color = theme.incomingBubbleColor;
 

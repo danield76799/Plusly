@@ -71,6 +71,13 @@ class ChatListItem extends StatelessWidget {
     );
   }
 
+  static final _bridgeSuffixRegex = RegExp(
+    r'\s*\((WA|TG|Signal|Discord|Slack|Matrix|Telegram|WhatsApp)\)\s*$',
+  );
+  static final _bridgePrefixRegex = RegExp(
+    r'^(Telegram|WhatsApp|Signal|Discord|Matrix)\s+',
+  );
+
   @override
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;
@@ -96,10 +103,12 @@ class ChatListItem extends StatelessWidget {
             ? accent.withValues(alpha: 0.07)
             : Colors.transparent;
     final displayname = room.getLocalizedDisplayname(
-    MatrixLocals(L10n.of(context)),
-  );
-  // Strip bridge type suffixes like "(WA)", "(TG)", "(Telegram)" from displayname
-  final cleanDisplayname = displayname.replaceAll(RegExp(r'\s*\((WA|TG|Signal|Discord|Slack|Matrix|Telegram|WhatsApp)\)\s*$'), '').replaceAll(RegExp(r'^(Telegram|WhatsApp|Signal|Discord|Matrix)\s+'), '');
+      MatrixLocals(L10n.of(context)),
+    );
+    // Strip bridge type suffixes like "(WA)", "(TG)", "(Telegram)" from displayname
+    final cleanDisplayname = displayname
+        .replaceAll(_bridgeSuffixRegex, '')
+        .replaceAll(_bridgePrefixRegex, '');
     final filter = this.filter;
     if (filter != null && !displayname.toLowerCase().contains(filter)) {
       return const SizedBox.shrink();
@@ -109,7 +118,7 @@ class ChatListItem extends StatelessWidget {
         ? false
         : room.getState(EventTypes.RoomMember, lastEvent.senderId) == null;
 
-    final borderRadius = BorderRadius.circular(14.0);
+    const borderRadius = BorderRadius.all(Radius.circular(14.0));
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),

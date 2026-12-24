@@ -28,21 +28,42 @@ class _PresenceBuilderState extends State<PresenceBuilder> {
 
   void _updatePresence(CachedPresence? presence) {
     if (!mounted) return;
+    if (_presence == presence) return;
     setState(() {
       _presence = presence;
     });
   }
 
+  void _subscribe() {
+    _sub?.cancel();
+    _sub = null;
+    final userId = widget.userId;
+    if (userId == null) {
+      _presence = null;
+      return;
+    }
+    final client = widget.client ?? Matrix.of(context).client;
+    client.fetchCurrentPresence(userId).then((p) {
+      if (!mounted || widget.userId != userId) return;
+      _updatePresence(p);
+    });
+    _sub = client.onPresenceChanged.stream
+        .where((presence) => presence.userid == userId)
+        .listen(_updatePresence);
+  }
+
   @override
   void initState() {
     super.initState();
-    final client = widget.client ?? Matrix.of(context).client;
-    final userId = widget.userId;
-    if (userId != null) {
-      client.fetchCurrentPresence(userId).then(_updatePresence);
-      _sub = client.onPresenceChanged.stream
-          .where((presence) => presence.userid == userId)
-          .listen(_updatePresence);
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(PresenceBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId || oldWidget.client != widget.client) {
+      _presence = null;
+      _subscribe();
     }
   }
 
