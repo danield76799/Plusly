@@ -400,10 +400,13 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
                   children: filters.map((filter) {
                     final isActive = controller.activeFilter == filter;
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
                       child: InkWell(
                         onTap: () => controller.setActiveFilter(filter),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(99),
                         overlayColor: WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.pressed)) {
                             return theme.colorScheme.primary.withValues(alpha: 0.12);
@@ -414,20 +417,15 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
                           return Colors.transparent;
                         }),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: isActive
                                 ? theme.colorScheme.primaryContainer
-                                : null,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border(
-                              bottom: BorderSide(
-                                color: isActive
-                                    ? theme.colorScheme.primary
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
+                                : headerForeground.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(99),
                           ),
                           child: Center(
                             child: Row(

@@ -287,14 +287,44 @@ class GalleryContent extends StatelessWidget {
       );
     }
 
-    final columnCount = gridColumnCount(gridTiles.length);
+    const maxVisibleTiles = 4;
+    final overflowCount = gridTiles.length > maxVisibleTiles
+        ? gridTiles.length - maxVisibleTiles
+        : 0;
+    final visibleTiles = overflowCount > 0
+        ? [
+            ...gridTiles.take(maxVisibleTiles - 1),
+            Stack(
+              fit: StackFit.expand,
+              children: [
+                gridTiles[maxVisibleTiles - 1],
+                IgnorePointer(
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '+$overflowCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ]
+        : gridTiles;
+
+    final columnCount = gridColumnCount(visibleTiles.length);
     final width = gridWidth(columnCount);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        if (gridTiles.isNotEmpty)
+        if (visibleTiles.isNotEmpty)
           Padding(
             padding: const .all(2),
             child: Container(
@@ -302,7 +332,7 @@ class GalleryContent extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               width: width,
               child: _GridLayout(
-                tiles: gridTiles,
+                tiles: visibleTiles,
                 tileSize: gridTileSize,
                 columns: columnCount,
                 spacing: gridSpacing,

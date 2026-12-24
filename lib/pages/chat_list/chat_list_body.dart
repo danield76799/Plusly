@@ -149,6 +149,41 @@ class ChatListViewBody extends StatelessWidget {
                       ),
                     ),
                   ),
+                // WhatsApp-stijl "Gearchiveerd"-balk bovenaan de chatlijst.
+                if (!controller.isSearchMode &&
+                    controller.activeFilter == ActiveFilter.allChats &&
+                    client.prevBatch != null)
+                  SliverToBoxAdapter(
+                    child: InkWell(
+                      onTap: () => context.go('/rooms/archive'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.archive_outlined,
+                              size: 22,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              child: Text(
+                                L10n.of(context).archive,
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 SliverList(
                   delegate: SliverChildListDelegate([
                     if (controller.isSearchMode) ...[
