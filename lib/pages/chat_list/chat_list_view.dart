@@ -84,8 +84,11 @@ class ChatListView extends StatelessWidget {
                           tooltip: L10n.of(context).newChat,
                           backgroundColor:
                               Theme.of(context).whatsAppBadgeColor,
-                          foregroundColor: const Color(0xFF0B141A),
-                          child: const Icon(Icons.edit_outlined),
+                          foregroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF0B141A)
+                                  : Colors.white,
+                          child: const Icon(Icons.chat),
                         ),
                       ),
                   ],
