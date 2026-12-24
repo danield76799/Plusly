@@ -194,7 +194,14 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                             controller: controller.searchController,
                             focusNode: controller.searchFocusNode,
                             textInputAction: TextInputAction.search,
-                            style: const TextStyle(fontSize: 14),
+                            // De AppBar-tekst is wit, maar dit veld heeft een
+                            // lichte secondaryContainer-vulling. Zonder
+                            // expliciete kleur erfde de getypte tekst wit en
+                            // werd onleesbaar (zelfde oorzaak als het menu).
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
                             onChanged: (text) => controller.onSearchEnter(
                               text,
                               globalSearch: true,
@@ -289,6 +296,9 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                                         : TextButton.icon(
                                             onPressed: controller.setServer,
                                             style: TextButton.styleFrom(
+                                              foregroundColor: theme
+                                                  .colorScheme
+                                                  .onSecondaryContainer,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(99),
@@ -336,6 +346,12 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
 
 Widget _buildTabBar(BuildContext context, ThemeData theme) {
     final client = Matrix.of(context).client;
+    // Op mobiel is de header groen en de AppBar-tekst licht; in kolommodus
+    // ligt de header op surface en is de tekst donker. Gebruik dezelfde
+    // voorgrondkleur als de AppBar voor de inactieve tabbladen; onSurface op
+    // 60% was op de groene header vrijwel onleesbaar.
+    final headerForeground =
+        theme.appBarTheme.foregroundColor ?? theme.colorScheme.onSurface;
     final unreadCount = client.rooms
         .where((r) => r.isEffectivelyUnreadSync)
         .length;
@@ -423,9 +439,8 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: isActive
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurface
-                                            .withValues(alpha: 0.6),
+                                        ? theme.colorScheme.onPrimaryContainer
+                                        : headerForeground,
                                   ),
                                 ),
                                 if (filter == ActiveFilter.unread &&
