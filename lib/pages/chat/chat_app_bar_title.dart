@@ -82,7 +82,11 @@ class ChatAppBarTitle extends StatelessWidget {
     if (controller.selectedEvents.isNotEmpty) {
       return Text(
         controller.selectedEvents.length.toString(),
-        style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+        ),
       );
     }
     final centerTitle = AppSettings.enableAppBarCenterTitle.value;
@@ -123,11 +127,11 @@ class ChatAppBarTitle extends StatelessWidget {
                               name: room.getLocalizedDisplayname(
                                 MatrixLocals(L10n.of(context)),
                               ),
-                              size: 40,
+                              size: 38,
                             )
                           : Icon(
                               Icons.chat_bubble_outline,
-                              color: Theme.of(context).colorScheme.onSurface.withAlpha(200),
+                              color: Colors.white.withValues(alpha: 0.85),
                               size: 18,
                             ),
                     ),
@@ -160,15 +164,15 @@ class ChatAppBarTitle extends StatelessWidget {
                           name: room.getLocalizedDisplayname(
                             MatrixLocals(L10n.of(context)),
                           ),
-                          size: 40,
+                          size: 38,
                         )
                       : Icon(
                           Icons.chat_bubble_outline,
-                          color: Theme.of(context).colorScheme.onSurface.withAlpha(200),
+                          color: Colors.white.withValues(alpha: 0.85),
                           size: 20,
                         ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
