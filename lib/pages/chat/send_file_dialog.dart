@@ -12,6 +12,7 @@ import 'package:mime/mime.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
+import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/bridge_utils.dart';
 import 'package:Pulsly/utils/clean_exif.dart';
@@ -24,6 +25,7 @@ import 'package:Pulsly/utils/size_string.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/dialog_text_field.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/image_editor_dialog.dart';
 import 'package:Pulsly/widgets/matrix.dart';
+import 'package:Pulsly/widgets/whats_app_ticks.dart';
 import '../../utils/resize_video.dart';
 import '../../utils/resize_image.dart';
 import '../../utils/share_event_log.dart';
@@ -699,9 +701,20 @@ class SendFileDialogState extends State<SendFileDialog> {
                 child: Text(L10n.of(context).cancel),
               ),
             if (!isSending)
-              FilledButton(
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.sendButtonColor,
+                  foregroundColor: theme.sendButtonIconColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24.0),
+                  ),
+                ),
                 onPressed: _send,
-                child: Text(L10n.of(context).send),
+                icon: WhatsAppSendIcon(
+                  color: theme.sendButtonIconColor,
+                  size: 18,
+                ),
+                label: Text(L10n.of(context).send),
               ),
             if (isSending) const CircularProgressIndicator.adaptive(),
           ],
