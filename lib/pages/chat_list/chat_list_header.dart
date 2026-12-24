@@ -132,8 +132,8 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                           'Plusly',
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            letterSpacing: -1,
-                            color: theme.colorScheme.onSurface,
+                            letterSpacing: -0.5,
+                            color: Colors.white,
                           ),
                         ),
                       ],
