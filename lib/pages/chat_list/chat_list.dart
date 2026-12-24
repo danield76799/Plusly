@@ -17,6 +17,7 @@ import 'package:Pulsly/pages/chat_list/chat_list_view.dart';
 import 'package:Pulsly/pages/chat_list/invite_dialog.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
 import 'package:Pulsly/utils/localized_exception_extension.dart';
+import 'package:Pulsly/models/cached_room.dart';
 import 'package:Pulsly/services/chat_list_cache_service.dart';
 import 'package:Pulsly/services/timeline_cache.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -206,16 +207,21 @@ class ChatListController extends State<ChatList>
   /// een build-cyclus kan.
   bool syncBridgeTypes() {
     // Cache for 5 seconds to avoid recomputation
-    if (DateTime.now().difference(_lastBridgeSync) < Duration(seconds: 5)) {
+    if (DateTime.now().difference(_lastBridgeSync) < const Duration(seconds: 5)) {
       return false;
     }
 
     final client = Matrix.of(context).client;
-    final hasMatrixRooms = client.rooms.any((room) => getBridgeType(room) == null);
-    final detectedTypes = client.rooms
-        .map((room) => getBridgeType(room))
-        .whereType<String>()
-        .toSet();
+    var hasMatrixRooms = false;
+    final detectedTypes = <String>{};
+    for (final room in client.rooms) {
+      final type = getBridgeType(room);
+      if (type == null) {
+        hasMatrixRooms = true;
+      } else {
+        detectedTypes.add(type);
+      }
+    }
     if (hasMatrixRooms) {
       detectedTypes.add('matrix');
     }
@@ -308,7 +314,7 @@ class ChatListController extends State<ChatList>
     if (room.isSpace) return true;
     // Geen netwerken gedetecteerd of geen selectie → alles zichtbaar.
     if (visibleBridgeTypes.isEmpty) return true;
-    final type = isBridgeRoom(room) ? (getBridgeType(room) ?? 'other') : 'matrix';
+    final type = getBridgeType(room) ?? 'matrix';
     return visibleBridgeTypes.contains(type);
   }
 
@@ -361,12 +367,26 @@ class ChatListController extends State<ChatList>
   // Lazy loading pagination
   static const int _pageSize = 40;
   int _visibleCount = _pageSize;
-  
+
+  Future<List<CachedRoom>?>? _cachedRoomsFuture;
+  Future<List<CachedRoom>?> get cachedRoomsFuture =>
+      _cachedRoomsFuture ??= ChatListCacheService.loadRooms();
+
+  /// Computes visible rooms and pagination flag in a single filter+sort pass.
+  ({List<Room> rooms, bool hasMore}) getVisibleRoomsPage() {
+    final all = filteredRooms;
+    final hasMore = all.length > _visibleCount;
+    return (
+      rooms: hasMore ? all.sublist(0, _visibleCount) : all,
+      hasMore: hasMore,
+    );
+  }
+
   List<Room> get visibleRooms {
     final all = filteredRooms;
-    return all.take(_visibleCount).toList();
+    return all.length > _visibleCount ? all.sublist(0, _visibleCount) : all;
   }
-  
+
   bool get hasMoreRooms => filteredRooms.length > _visibleCount;
   
   void resetPagination() {
@@ -561,10 +581,14 @@ class ChatListController extends State<ChatList>
       final batch = rooms.skip(i).take(batchSize);
       final batchResults = await Future.wait(
         batch.map((room) async {
+          Timeline? temporaryTimeline;
           try {
             // Prefer cached timeline for speed
             final cached = TimelineCache.getTimeline(room.id);
             final timeline = cached ?? await room.getTimeline();
+            if (cached == null) {
+              temporaryTimeline = timeline;
+            }
             final events = timeline.events
                 .where((e) => e.body.toLowerCase().contains(lowerQuery))
                 .take(10)
@@ -572,6 +596,8 @@ class ChatListController extends State<ChatList>
             return events;
           } catch (_) {
             return <sdk.Event>[];
+          } finally {
+            temporaryTimeline?.cancelSubscriptions();
           }
         }),
         eagerError: false,
@@ -916,15 +942,11 @@ class ChatListController extends State<ChatList>
   }
 
   void _preloadChats() {
-    // Preload chat timelines in background — instant opens.
-    // preloadRooms sorts by most recent and limits to 40.
     final client = Matrix.of(context).client;
     Future.microtask(() async {
-      final rooms = client.rooms
-          .where((r) => r.isDirectChat || !r.isSpace)
-          .toList();
-      TimelineCache.preloadRooms(rooms);
-      ChatListCacheService.saveRooms(client.rooms);
+      if (client.prevBatch != null && client.rooms.isNotEmpty) {
+        ChatListCacheService.saveRooms(client.rooms);
+      }
     });
 
     // Save a lightweight cache of the chat list every 30s for instant startup.
@@ -1108,6 +1130,7 @@ class ChatListController extends State<ChatList>
     _intentFileStreamSubscription?.cancel();
     _intentUriStreamSubscription?.cancel();
     scrollController.removeListener(_onScroll);
+    scrollController.dispose();
     AppSettingsNotifier.of(
       AppSettings.showBridgeFilter.key,
     ).removeListener(_onBridgeFilterSettingChanged);

@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 // import 'package:android_system_font/android_system_font.dart'; // TEMPORARILY DISABLED - causes Kotlin daemon crash on cross-drive builds
@@ -14,6 +15,8 @@ import 'package:Pulsly/pages/download_manager/download_manager.dart';
 import 'package:Pulsly/utils/check_updates.dart';
 import 'package:Pulsly/widgets/app_lock.dart';
 import 'package:Pulsly/widgets/background_audio_player.dart';
+import 'package:Pulsly/widgets/blur_hash.dart';
+import 'package:Pulsly/widgets/mxc_image.dart';
 import 'package:Pulsly/widgets/theme_builder.dart';
 import '../config/app_config.dart';
 import '../utils/app_text_scale.dart';
@@ -60,7 +63,7 @@ class PluslyApp extends StatefulWidget {
   static final GoRouter router = GoRouter(
     initialLocation: '/',
     routes: AppRoutes.routes,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: kDebugMode,
     redirect: (context, state) {
       // Altijd content:// URIs afvangen (koudstart share-intent).
       // Deze redirect mag elke keer draaien; hij veroorzaakt geen
@@ -123,6 +126,12 @@ class _PluslyAppState extends State<PluslyApp> with WidgetsBindingObserver {
         checkForUpdates(routerContext);
       }
     });
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    MxcImage.clearCache();
+    BlurHash.clearCache();
   }
 
   @override

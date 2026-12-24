@@ -24,21 +24,71 @@ const List<String> kChatBackgrounds = <String>[
   'lattice',
 ];
 
+String? _cachedBackgroundRaw;
+Map<String, String> _cachedBackgroundMap = const {};
+
+Map<String, String> _decodedBackgroundMap() {
+  final raw = AppSettings.chatBackgroundPerRoom.value;
+  if (raw == _cachedBackgroundRaw) return _cachedBackgroundMap;
+  _cachedBackgroundRaw = raw;
+  if (raw.trim().isEmpty) {
+    _cachedBackgroundMap = const {};
+    return _cachedBackgroundMap;
+  }
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) {
+      final result = <String, String>{};
+      decoded.forEach((k, v) {
+        if (v is String && v.isNotEmpty) {
+          result[k.toString()] = v;
+        }
+      });
+      _cachedBackgroundMap = result;
+      return _cachedBackgroundMap;
+    }
+  } catch (_) {
+    // Kapotte JSON: negeren en terugvallen op de globale instelling.
+  }
+  _cachedBackgroundMap = const {};
+  return _cachedBackgroundMap;
+}
+
+String? _cachedWallpaperRaw;
+Map<String, String> _cachedWallpaperMap = const {};
+
+Map<String, String> _decodedWallpaperMap() {
+  final raw = AppSettings.chatWallpaperPerRoom.value;
+  if (raw == _cachedWallpaperRaw) return _cachedWallpaperMap;
+  _cachedWallpaperRaw = raw;
+  if (raw.trim().isEmpty) {
+    _cachedWallpaperMap = const {};
+    return _cachedWallpaperMap;
+  }
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) {
+      final result = <String, String>{};
+      decoded.forEach((k, v) {
+        if (v is String && v.isNotEmpty) {
+          result[k.toString()] = v;
+        }
+      });
+      _cachedWallpaperMap = result;
+      return _cachedWallpaperMap;
+    }
+  } catch (_) {
+    // Kapotte JSON: negeren.
+  }
+  _cachedWallpaperMap = const {};
+  return _cachedWallpaperMap;
+}
+
 /// De per-chat override uit de JSON-kaart, of null als die er niet/ongeldig is.
 /// Een override is 'default', 'none' of een id uit [kChatBackgrounds].
 String? _perRoomOverride(String? roomId) {
   if (roomId == null || roomId.isEmpty) return null;
-  final raw = AppSettings.chatBackgroundPerRoom.value;
-  if (raw.trim().isEmpty) return null;
-  try {
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map) return null;
-    final v = decoded[roomId];
-    if (v is String && v.isNotEmpty) return v;
-  } catch (_) {
-    // Kapotte JSON: negeren en terugvallen op de globale instelling.
-  }
-  return null;
+  return _decodedBackgroundMap()[roomId];
 }
 
 /// De ruwe override voor [roomId]: 'default' | 'none' | 'wallpaper' | een ingebouwd id.
@@ -69,18 +119,7 @@ Future<void> setChatBackgroundForRoom(String roomId, String value) async {
 /// Het absolute pad naar de eigen foto van [roomId], of null als er geen is.
 String? perRoomWallpaperPath(String? roomId) {
   if (roomId == null || roomId.isEmpty) return null;
-  final raw = AppSettings.chatWallpaperPerRoom.value;
-  if (raw.trim().isEmpty) return null;
-  try {
-    final decoded = jsonDecode(raw);
-    if (decoded is Map) {
-      final v = decoded[roomId];
-      if (v is String && v.isNotEmpty) return v;
-    }
-  } catch (_) {
-    // Kapotte JSON: negeren.
-  }
-  return null;
+  return _decodedWallpaperMap()[roomId];
 }
 
 /// Slaat de per-chat foto-opslag op: kopieert [file] naar de app-documenten-

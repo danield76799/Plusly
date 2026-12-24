@@ -10,11 +10,22 @@ class SyncDebugger {
   factory SyncDebugger() => _instance;
   SyncDebugger._internal();
 
+  static const int _maxLogs = 100;
+
   final List<Map<String, dynamic>> _syncLogs = [];
   StreamSubscription? _syncSub;
+  StreamSubscription? _syncUpdateSub;
+  Timer? _connectionTimer;
   bool _isMonitoring = false;
 
   List<Map<String, dynamic>> get syncLogs => List.unmodifiable(_syncLogs);
+
+  void _addLog(Map<String, dynamic> log) {
+    _syncLogs.add(log);
+    if (_syncLogs.length > _maxLogs) {
+      _syncLogs.removeRange(0, _syncLogs.length - _maxLogs);
+    }
+  }
 
   void startMonitoring(Client client) {
     if (_isMonitoring) return;
@@ -24,25 +35,19 @@ class SyncDebugger {
 
     // Monitor sync status
     _syncSub = client.onSyncStatus.stream.listen((status) {
-      final log = {
+      _addLog({
         'timestamp': DateTime.now().toIso8601String(),
         'type': 'sync_status',
         'status': status.toString(),
         'userId': client.userID,
-      };
-      _syncLogs.add(log);
+      });
       Logs().i('[SyncDebugger] Sync status: $status');
-
-      // Keep only last 100 logs
-      if (_syncLogs.length > 100) {
-        _syncLogs.removeAt(0);
-      }
     });
 
     // Monitor sync errors
-    client.onSync.stream.listen(
+    _syncUpdateSub = client.onSync.stream.listen(
       (syncUpdate) {
-        final log = {
+        _addLog({
           'timestamp': DateTime.now().toIso8601String(),
           'type': 'sync_update',
           'nextBatch': syncUpdate.nextBatch,
@@ -55,39 +60,36 @@ class SyncDebugger {
                 ].join(', ')
               : 'none',
           'userId': client.userID,
-        };
-        _syncLogs.add(log);
+        });
         Logs().i('[SyncDebugger] Sync update received, nextBatch: ${syncUpdate.nextBatch}');
       },
       onError: (error, stackTrace) {
-        final log = {
+        _addLog({
           'timestamp': DateTime.now().toIso8601String(),
           'type': 'sync_error',
           'error': error.toString(),
           'stackTrace': stackTrace.toString(),
           'userId': client.userID,
-        };
-        _syncLogs.add(log);
+        });
         Logs().e('[SyncDebugger] Sync error!', error, stackTrace);
       },
     );
 
     // Monitor connection state
-    Timer.periodic(const Duration(seconds: 30), (timer) {
+    _connectionTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
       if (!_isMonitoring) {
         timer.cancel();
         return;
       }
 
-      final log = {
+      _addLog({
         'timestamp': DateTime.now().toIso8601String(),
         'type': 'connection_check',
         'isLoggedIn': client.isLogged(),
         'backgroundSync': 'N/A', // backgroundSync not available in this SDK version
         'syncPresence': client.syncPresence.toString(),
         'userId': client.userID,
-      };
-      _syncLogs.add(log);
+      });
       Logs().i('[SyncDebugger] Connection check - loggedIn: ${client.isLogged()}');
     });
   }
@@ -96,6 +98,10 @@ class SyncDebugger {
     _isMonitoring = false;
     _syncSub?.cancel();
     _syncSub = null;
+    _syncUpdateSub?.cancel();
+    _syncUpdateSub = null;
+    _connectionTimer?.cancel();
+    _connectionTimer = null;
     Logs().i('[SyncDebugger] Stopped sync monitoring');
   }
 

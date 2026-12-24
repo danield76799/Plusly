@@ -124,22 +124,25 @@ class _AvatarVisuals extends StatelessWidget {
           side: border ?? BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
-        child: MxcImage(
-          client: client,
-          borderRadius: borderRadius,
-          // Optimization: Use Object key directly, avoid .toString() allocation
-          key: ValueKey(mxContent),
-          cacheKey: '${mxContent}_$size',
-          uri: mxContent,
-          fit: BoxFit.cover,
-          width: size,
-          height: size,
-          // Optimization: Show fallback immediately for avatars without image
-          placeholder: (_) => _buildFallback(theme),
-          // On a failed load show the initials fallback too — never a spinner
-          // or a broken-image icon.
-          errorPlaceholder: (_) => _buildFallback(theme),
-        ),
+        child: mxContent == null
+            ? _buildFallback(theme)
+            : MxcImage(
+                client: client,
+                // Material above already clips to borderRadius with Clip.antiAlias.
+                borderRadius: BorderRadius.zero,
+                // Optimization: Use Object key directly, avoid .toString() allocation
+                key: ValueKey(mxContent),
+                cacheKey: '${mxContent}_$size',
+                uri: mxContent,
+                fit: BoxFit.cover,
+                width: size,
+                height: size,
+                // Optimization: Show fallback immediately for avatars without image
+                placeholder: (_) => _buildFallback(theme),
+                // On a failed load show the initials fallback too — never a spinner
+                // or a broken-image icon.
+                errorPlaceholder: (_) => _buildFallback(theme),
+              ),
       ),
     );
   }

@@ -8,32 +8,30 @@ class TimelineCache {
   static const int _maxCacheSize = 20;
 
   static Timeline? getTimeline(String roomId) {
-    return _cache[roomId];
+    final timeline = _cache.remove(roomId);
+    if (timeline != null) {
+      _cache[roomId] = timeline;
+    }
+    return timeline;
   }
 
   static void setTimeline(String roomId, Timeline timeline) {
     // Cancel subscriptions on the old timeline before replacing it
-    final old = _cache[roomId];
-    if (old != null) {
+    final old = _cache.remove(roomId);
+    if (old != null && !identical(old, timeline)) {
       old.cancelSubscriptions();
     }
     _cache[roomId] = timeline;
 
-    // Evict oldest entries if cache is too large
-    if (_cache.length > _maxCacheSize) {
-      final toRemove = _cache.keys.toList()
-        ..remove(roomId); // Don't evict the one we just added
-      final excess = _cache.length - _maxCacheSize;
-      for (final key in toRemove.take(excess)) {
-        _cache[key]?.cancelSubscriptions();
-        _cache.remove(key);
-      }
+    // Evict least-recently-used entries if cache is too large
+    while (_cache.length > _maxCacheSize) {
+      final oldestKey = _cache.keys.first;
+      _cache.remove(oldestKey)?.cancelSubscriptions();
     }
   }
 
   static void clearTimeline(String roomId) {
-    _cache[roomId]?.cancelSubscriptions();
-    _cache.remove(roomId);
+    _cache.remove(roomId)?.cancelSubscriptions();
   }
 
   static void clearAll() {
@@ -45,8 +43,15 @@ class TimelineCache {
 
   /// Preload the first N rooms' timelines in the background.
   /// Call this once at app startup (non-blocking).
-  /// Loads the most recent chats first in parallel batches of 10.
-  static Future<void> preloadRooms(List<Room> rooms, {int limit = 40}) async {
+  /// Clamped to [_maxCacheSize] so most-recent rooms are never evicted by
+  /// older rooms loaded later in the same preload pass.
+  static Future<void> preloadRooms(
+    List<Room> rooms, {
+    int limit = _maxCacheSize,
+  }) async {
+    final effectiveLimit = limit.clamp(0, _maxCacheSize);
+    if (effectiveLimit == 0) return;
+
     final toLoad = rooms
         .where((r) => r.isDirectChat || !r.isSpace)
         .toList()
@@ -57,7 +62,7 @@ class TimelineCache {
         return bTs.compareTo(aTs);
       });
 
-    final limited = toLoad.take(limit).toList();
+    final limited = toLoad.take(effectiveLimit).toList();
 
     // Eagerly await the top 5 most recent rooms so chat opens instantly
     final priorityRooms = limited.take(5).toList();

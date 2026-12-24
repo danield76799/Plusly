@@ -66,7 +66,7 @@ class ChatEventList extends StatelessWidget {
     final hasWallpaper = hasChatBackground(controller.room.id);
 
     final latestReadEventIndex = latestReadEvent != null
-        ? events.indexWhere((event) => event.eventId == latestReadEvent)
+        ? (thisEventsKeyMap[latestReadEvent] ?? -1)
         : -1;
 
     // Waar de ongelezen-scheiding hoort: boven het eerste bericht dat je bij
@@ -75,12 +75,26 @@ class ChatEventList extends StatelessWidget {
     final dividerEventId = controller.unreadDividerEventId;
     final dividerIndex = dividerEventId == null
         ? -1
-        : events.indexWhere((event) => event.eventId == dividerEventId);
+        : (thisEventsKeyMap[dividerEventId] ?? -1);
     // Het AANTAL is een snapshot (zie _tryLoadTimeline): het staat vast zodra
     // je de chat opent. Nieuwe berichten die binnenkomen terwijl je in de chat
     // zit verhogen de teller niet meer — anders verscheen er "1 ongelezen
     // bericht" terwijl je dat bericht al las.
     final unreadCount = controller.unreadCountNotifier.value;
+
+    final selectedEvents = controller.selectedEvents;
+    final hasSelection = selectedEvents.isNotEmpty;
+    final singleSelectedEventId =
+        selectedEvents.length == 1 ? selectedEvents.first.eventId : null;
+    final selectedEventIds = hasSelection
+        ? {for (final e in selectedEvents) e.eventId}
+        : const <String>{};
+    final enableGradient = AppSettings.enableGradient.value;
+    final messageLayout = switch (AppSettings.messageStyle.value) {
+      'bubbles_legacy' => MessageLayout.bubblesLegacy,
+      'modern' => MessageLayout.modern,
+      _ => MessageLayout.bubbles,
+    };
 
     return CustomScrollView(
       controller: controller.scrollController,
@@ -95,10 +109,11 @@ class ChatEventList extends StatelessWidget {
         SliverToBoxAdapter(
           child: ValueListenableBuilder<double>(
             valueListenable: controller.inputBarHeight,
-            builder: (context, height, _) => Column(
+            child: SeenByRow(controller),
+            builder: (context, height, seenByRow) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SeenByRow(controller),
+                seenByRow!,
                 SizedBox(height: height + 8),
               ],
             ),
@@ -216,10 +231,7 @@ class ChatEventList extends StatelessWidget {
                       event,
                       animateIn: animateIn,
                       thread: thread,
-                      singleSelected:
-                          controller.selectedEvents.length == 1 &&
-                          controller.selectedEvents.first.eventId ==
-                              event.eventId,
+                      singleSelected: singleSelectedEventId == event.eventId,
                       onSwipe: (Event e) => controller.replyAction(replyTo: e),
                       hasBeenRead:
                           latestReadEventIndex != -1 && latestReadEventIndex <= i,
@@ -235,10 +247,9 @@ class ChatEventList extends StatelessWidget {
                             eventId,
                             position: AutoScrollPosition.end,
                           ),
-                      longPressSelect: controller.selectedEvents.isNotEmpty,
-                      selected: controller.selectedEvents.any(
-                        (e) => e.eventId == event.eventId,
-                      ),
+                      longPressSelect: hasSelection,
+                      selected: hasSelection &&
+                          selectedEventIds.contains(event.eventId),
                       timeline: timeline,
                       displayReadMarker:
                           i > 0 && controller.readMarkerEventId == event.eventId,
@@ -246,13 +257,9 @@ class ChatEventList extends StatelessWidget {
                       previousEvent: i > 0 ? events[i - 1] : null,
                       wallpaperMode: hasWallpaper,
                       colors: colors,
-                      gradient: AppSettings.enableGradient.value,
+                      gradient: enableGradient,
                       chatController: controller,
-                      layout: switch (AppSettings.messageStyle.value) {
-                        'bubbles_legacy' => MessageLayout.bubblesLegacy,
-                        'modern' => MessageLayout.modern,
-                        _ => MessageLayout.bubbles,
-                      },
+                      layout: messageLayout,
                     ),
                       ],
                     ),

@@ -53,8 +53,17 @@ class MxcImage extends StatefulWidget {
     super.key,
   });
 
-  /// LRU cache shared across all MxcImage instances (in-memory decoded bytes).
-  static final _imageDataCache = _LruCache<String, Uint8List>(maxSize: 500);
+  /// Byte-bounded LRU cache shared across all MxcImage instances.
+  /// Caps both entry count and total compressed bytes (32 MB) so scrolling
+  /// through photo-heavy chats cannot exhaust mobile RAM.
+  static final _imageDataCache = _ByteLruCache<String>(
+    maxEntries: 250,
+    maxBytes: 32 * 1024 * 1024,
+    maxEntryBytes: 8 * 1024 * 1024,
+  );
+
+  /// Clears the in-memory image byte cache (e.g. on OS memory pressure).
+  static void clearCache() => _imageDataCache.clear();
 
   /// Preload a single image into the shared cache.
   static Future<void> preload(Event event, {required double thumbnailSize}) async {
@@ -168,6 +177,7 @@ class _MxcImageState extends State<MxcImage> {
   }
 
   void _ensureLoaded() {
+    if (widget.uri == null && widget.event == null) return;
     if (_currentData != null && _currentData!.isNotEmpty) return;
     if (_isLoading || _retryCount >= _maxRetries) return;
     _startLoad();
@@ -322,6 +332,28 @@ class _MxcImageState extends State<MxcImage> {
     );
   }
 
+  (int?, int?) _decodeDimensions(BuildContext context) {
+    if (widget.animated) return (null, null);
+    final w = widget.width;
+    final h = widget.height;
+    final hasW = w != null && w.isFinite && w > 0;
+    final hasH = h != null && h.isFinite && h > 0;
+    if (!hasW && !hasH) return (null, null);
+
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    if (widget.fit == BoxFit.cover) {
+      // Allow 2x headroom so non-square photos stay crisp when cropped by cover
+      // while still avoiding full-resolution (e.g. 4000x3000) bitmap decodes.
+      final maxSide = max(hasW ? w : 0.0, hasH ? h : 0.0);
+      final target = (maxSide * dpr * 2).round().clamp(64, 1024);
+      return (target, null);
+    }
+    if (hasW) {
+      return ((w * dpr).round().clamp(1, 2048), null);
+    }
+    return (null, (h! * dpr).round().clamp(1, 2048));
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = _currentData;
@@ -337,18 +369,25 @@ class _MxcImageState extends State<MxcImage> {
       );
     }
 
-    final repaintKey = ValueKey<Object>([
+    // Use a Dart record (structural ==/hashCode) rather than a List (identity ==)
+    // so rebuilds reuse the existing RepaintBoundary and GPU texture instead of
+    // unmounting and re-decoding the image on every parent rebuild.
+    final repaintKey = ValueKey((
       _effectiveCacheKey ?? widget.uri,
       widget.width,
       widget.height,
       widget.isThumbnail,
       widget.fit,
-    ]);
+    ));
+
+    final (cacheWidth, cacheHeight) = _decodeDimensions(context);
 
     final imageWidget = Image.memory(
       data,
       width: widget.width,
       height: widget.height,
+      cacheWidth: cacheWidth,
+      cacheHeight: cacheHeight,
       fit: widget.fit,
       gaplessPlayback: true,
       filterQuality: widget.isThumbnail
@@ -362,21 +401,29 @@ class _MxcImageState extends State<MxcImage> {
       },
     );
 
-    return RepaintBoundary(
-      key: repaintKey,
-      child: ClipRRect(borderRadius: widget.borderRadius, child: imageWidget),
-    );
+    final child = widget.borderRadius == BorderRadius.zero
+        ? imageWidget
+        : ClipRRect(borderRadius: widget.borderRadius, child: imageWidget);
+
+    return RepaintBoundary(key: repaintKey, child: child);
   }
 }
 
-/// Simple LRU cache for image data
-class _LruCache<K, V> {
-  final int maxSize;
-  final _map = <K, V>{};
+/// Byte- and entry-bounded LRU cache for encoded image bytes.
+class _ByteLruCache<K> {
+  final int maxEntries;
+  final int maxBytes;
+  final int maxEntryBytes;
+  final _map = <K, Uint8List>{};
+  int _totalBytes = 0;
 
-  _LruCache({required this.maxSize});
+  _ByteLruCache({
+    required this.maxEntries,
+    required this.maxBytes,
+    required this.maxEntryBytes,
+  });
 
-  V? get(K key) {
+  Uint8List? get(K key) {
     final value = _map.remove(key);
     if (value != null) {
       _map[key] = value;
@@ -386,13 +433,29 @@ class _LruCache<K, V> {
 
   bool containsKey(K key) => _map.containsKey(key);
 
-  void put(K key, V value) {
-    _map.remove(key);
+  void put(K key, Uint8List value) {
+    final size = value.lengthInBytes;
+    if (size > maxEntryBytes) return;
+
+    final previous = _map.remove(key);
+    if (previous != null) {
+      _totalBytes -= previous.lengthInBytes;
+    }
     _map[key] = value;
-    while (_map.length > maxSize) {
-      _map.remove(_map.keys.first);
+    _totalBytes += size;
+
+    while (_map.length > maxEntries || _totalBytes > maxBytes) {
+      if (_map.isEmpty) break;
+      final oldestKey = _map.keys.first;
+      final removed = _map.remove(oldestKey);
+      if (removed != null) {
+        _totalBytes -= removed.lengthInBytes;
+      }
     }
   }
 
-  void clear() => _map.clear();
+  void clear() {
+    _map.clear();
+    _totalBytes = 0;
+  }
 }

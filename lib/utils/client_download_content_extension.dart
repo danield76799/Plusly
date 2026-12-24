@@ -1,7 +1,15 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:image/image.dart' as img;
 import 'package:matrix/matrix.dart';
+
+final Map<String, Future<Uint8List>> _inFlightMxcDownloads = {};
+
+Uint8List _cropCirclePng(Uint8List imageData) {
+  final image = img.decodeImage(imageData);
+  if (image == null) return imageData;
+  return Uint8List.fromList(img.encodePng(img.copyCropCircle(image)));
+}
 
 extension ClientDownloadContentExtension on Client {
   Future<Uint8List> downloadMxcCached(
@@ -12,7 +20,7 @@ extension ClientDownloadContentExtension on Client {
     bool? animated,
     ThumbnailMethod? thumbnailMethod,
     bool rounded = false,
-  }) async {
+  }) {
     // To stay compatible with previous storeKeys:
     final cacheKey = isThumbnail
         // ignore: deprecated_member_use
@@ -25,6 +33,35 @@ extension ClientDownloadContentExtension on Client {
           )
         : mxc;
 
+    final inflightKey = '$clientName|$cacheKey|$rounded';
+    final existing = _inFlightMxcDownloads[inflightKey];
+    if (existing != null) return existing;
+
+    final future = _downloadMxcCachedImpl(
+      mxc,
+      cacheKey: cacheKey,
+      width: width,
+      height: height,
+      isThumbnail: isThumbnail,
+      animated: animated,
+      thumbnailMethod: thumbnailMethod,
+      rounded: rounded,
+    );
+    _inFlightMxcDownloads[inflightKey] = future;
+    future.whenComplete(() => _inFlightMxcDownloads.remove(inflightKey));
+    return future;
+  }
+
+  Future<Uint8List> _downloadMxcCachedImpl(
+    Uri mxc, {
+    required Uri cacheKey,
+    num? width,
+    num? height,
+    required bool isThumbnail,
+    bool? animated,
+    ThumbnailMethod? thumbnailMethod,
+    required bool rounded,
+  }) async {
     final cachedData = await database.getFile(cacheKey);
     if (cachedData != null) return cachedData;
 
@@ -50,10 +87,7 @@ extension ClientDownloadContentExtension on Client {
     var imageData = response.bodyBytes;
 
     if (rounded) {
-      final image = img.decodeImage(imageData);
-      if (image != null) {
-        imageData = img.encodePng(img.copyCropCircle(image));
-      }
+      imageData = await compute(_cropCirclePng, imageData);
     }
 
     await database.storeFile(cacheKey, imageData, 0);
