@@ -49,6 +49,10 @@ class ChatListLegacyHeader extends StatelessWidget
                   controller: controller.searchController,
                   focusNode: controller.searchFocusNode,
                   textInputAction: TextInputAction.search,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                  cursorColor: theme.colorScheme.onSecondaryContainer,
                   onChanged: (text) =>
                       controller.onSearchEnter(text, globalSearch: false),
                   onSubmitted: (text) => controller.onSearchEnter(
@@ -121,14 +125,20 @@ class ChatListLegacyHeader extends StatelessWidget
                               : TextButton.icon(
                                   onPressed: controller.setServer,
                                   style: TextButton.styleFrom(
+                                    foregroundColor:
+                                        theme.colorScheme.onSecondaryContainer,
+                                    iconColor:
+                                        theme.colorScheme.onSecondaryContainer,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     textStyle: const TextStyle(fontSize: 12),
                                   ),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.edit_outlined,
                                     size: 16,
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
                                   ),
                                   label: Text(
                                     controller.searchServer ??
@@ -136,6 +146,11 @@ class ChatListLegacyHeader extends StatelessWidget
                                           context,
                                         ).client.homeserver!.host,
                                     maxLines: 2,
+                                    style: TextStyle(
+                                      color: theme
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                    ),
                                   ),
                                 )
                         : null,

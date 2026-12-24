@@ -194,7 +194,11 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                             controller: controller.searchController,
                             focusNode: controller.searchFocusNode,
                             textInputAction: TextInputAction.search,
-                            style: const TextStyle(fontSize: 14),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                            cursorColor: theme.colorScheme.onSecondaryContainer,
                             onChanged: (text) => controller.onSearchEnter(
                               text,
                               globalSearch: true,
@@ -289,6 +293,12 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                                         : TextButton.icon(
                                             onPressed: controller.setServer,
                                             style: TextButton.styleFrom(
+                                              foregroundColor: theme
+                                                  .colorScheme
+                                                  .onSecondaryContainer,
+                                              iconColor: theme
+                                                  .colorScheme
+                                                  .onSecondaryContainer,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(99),
@@ -297,9 +307,12 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                                                 fontSize: 11,
                                               ),
                                             ),
-                                            icon: const Icon(
+                                            icon: Icon(
                                               Icons.edit_outlined,
                                               size: 14,
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSecondaryContainer,
                                             ),
                                             label: Text(
                                               controller.searchServer ??
@@ -307,6 +320,11 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                                                     context,
                                                   ).client.homeserver!.host,
                                               maxLines: 2,
+                                              style: TextStyle(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSecondaryContainer,
+                                              ),
                                             ),
                                           )
                                   : null,
@@ -346,6 +364,10 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
       ActiveFilter.pinned,
       ActiveFilter.favorites,
     ];
+    final isColumnMode = FluffyThemes.isColumnMode(context);
+    final inactiveTabColor = isColumnMode
+        ? theme.colorScheme.onSurface
+        : (theme.appBarTheme.foregroundColor ?? Colors.white);
     return Container(
       decoration: BoxDecoration(
         border: Border(
@@ -423,9 +445,8 @@ Widget _buildTabBar(BuildContext context, ThemeData theme) {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: isActive
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurface
-                                            .withValues(alpha: 0.6),
+                                        ? theme.colorScheme.onPrimaryContainer
+                                        : inactiveTabColor,
                                   ),
                                 ),
                                 if (filter == ActiveFilter.unread &&
