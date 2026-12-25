@@ -8,7 +8,6 @@ import 'package:matrix/matrix.dart';
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
-import 'package:Pulsly/utils/report_content.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
 import 'package:Pulsly/services/favorites_service.dart';
 import 'package:Pulsly/pages/download_manager/download_manager.dart';
@@ -632,6 +631,22 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                             },
                           ),
                           const ListDivider(),
+                          if (event.canRedact ||
+                              (clients!.any(
+                                (cl) => event.senderId == cl!.userID,
+                              ))) ...[
+                            _buildMenuItem(
+                              event: event,
+                              icon: Icons.delete_outlined,
+                              color: Colors.red,
+                              label: L10n.of(context).delete,
+                              onPressed: () {
+                                controller.closeMessageMenu();
+                                controller.redactEventsAction(event: event);
+                              },
+                            ),
+                            const ListDivider(),
+                          ],
                           _buildMenuItem(
                             event: event,
                             icon: Icons.star_outline,
@@ -690,21 +705,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                             ),
                             const ListDivider(),
                           ],
-                          _buildMenuItem(
-                            event: event,
-                            icon: Icons.outlined_flag,
-                            label: L10n.of(context).reportMessage,
-                            onPressed: () {
-                              final ctx = controller.context;
-                              controller.closeMessageMenu();
-                              showReportFlow(
-                                ctx,
-                                roomId: event.room.id,
-                                eventId: event.eventId,
-                              );
-                            },
-                          ),
-                          const ListDivider(),
                           if (event.redacted) ...[
                             _buildMenuItem(
                               event: event,
@@ -752,22 +752,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                       borderRadius: borderRadius,
                       child: Column(
                         children: [
-                          if (event.canRedact ||
-                              (clients!.any(
-                                (cl) => event.senderId == cl!.userID,
-                              ))) ...[
-                            _buildMenuItem(
-                              event: event,
-                              icon: Icons.delete_outlined,
-                              color: Colors.red,
-                              label: L10n.of(context).delete,
-                              onPressed: () {
-                                controller.closeMessageMenu();
-                                controller.redactEventsAction(event: event);
-                              },
-                            ),
-                            const ListDivider(),
-                          ],
                           _buildMenuItem(
                             event: event,
                             icon: Icons.report_outlined,
