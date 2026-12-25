@@ -145,26 +145,23 @@ extension ChatListContextActions on ChatListController {
                 ],
               ),
             ),
-          if (!room.isFavourite)
-            PopupMenuItem(
-              value: ChatContextAction.lowPriority,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    room.isLowPriority
-                        ? Icons.low_priority
-                        : Icons.low_priority_outlined,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    room.isFavourite
-                        ? L10n.of(context).unsetLowPriority
-                        : L10n.of(context).setLowPriority,
-                  ),
-                ],
-              ),
+          PopupMenuItem(
+            value: ChatContextAction.lowPriority,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  room.isLowPriority
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  room.isLowPriority ? 'Uit archief halen' : 'Archiveren',
+                ),
+              ],
             ),
+          ),
           if (spacesWithPowerLevels.isNotEmpty)
             PopupMenuItem(
               value: ChatContextAction.addToSpace,
@@ -274,7 +271,13 @@ extension ChatListContextActions on ChatListController {
       case ChatContextAction.lowPriority:
         await showFutureLoadingSnackbar(
           context: context,
-          future: () => room.setLowPriority(!room.isLowPriority),
+          future: () async {
+            final archive = !room.isLowPriority;
+            if (archive && room.isFavourite) {
+              await room.setFavourite(false);
+            }
+            await room.setLowPriority(archive);
+          },
         );
         return;
       case ChatContextAction.markUnread:
