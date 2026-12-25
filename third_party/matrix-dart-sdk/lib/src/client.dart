@@ -1223,9 +1223,8 @@ class Client extends MatrixApi {
         accountData: EventFilter(notTypes: ['*']),
         presence: EventFilter(notTypes: ['*']),
         room: RoomFilter(
-          // Sla alle actieve (joined/invited) kamers over: we willen alleen
-          // de verlaten/gearchiveerde kamers ophalen.
-          notRooms: rooms.map((r) => r.id).toList(),
+          // Geen notRooms in inline GET /sync?filter=...: bij veel kamers
+          // wordt de URL te lang (HTTP 414 URI Too Long).
           accountData: StateFilter(notTypes: ['*']),
           ephemeral: StateFilter(notTypes: ['*']),
           state: StateFilter(
