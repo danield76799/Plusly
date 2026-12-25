@@ -285,29 +285,60 @@ class _MessageBubbleState extends State<MessageBubble> {
                 },
               ),
             ForwardedBadge(event: event, textColor: textColor),
-            Padding(
-              padding: const EdgeInsets.only(top: 0),
-              child: MessageContent(
-                displayEvent,
-                textColor: textColor,
-                linkColor: linkColor,
-                textPadding: 6,
-                onInfoTab: widget.onInfoTab,
-                borderRadius: isFramedImage
-                    ? BorderRadius.circular(max(4.0, AppSettings.bubbleCornerRadius.value - 2.0))
-                    : borderRadius,
-                timeline: timeline,
-                loadMedia: loadMedia,
-                onLoadMedia: () => setState(() => loadMedia = true),
-                selectable: PlatformInfos.isMobile ? widget.longPressSelect : true,
-                imageStatusOverlay: imageStatusOverlay,
-              ),
+            Builder(
+              builder: (context) {
+                final inlineStatus = showTimestamp &&
+                    displayEvent.messageType == MessageTypes.Text &&
+                    !displayEvent.redacted &&
+                    !displayEvent.onlyEmotes &&
+                    !displayEvent.body.contains('\n') &&
+                    displayEvent.body.length <= 28;
+                final contentWidget = MessageContent(
+                  displayEvent,
+                  textColor: textColor,
+                  linkColor: linkColor,
+                  textPadding: 6,
+                  onInfoTab: widget.onInfoTab,
+                  borderRadius: isFramedImage
+                      ? BorderRadius.circular(max(4.0, AppSettings.bubbleCornerRadius.value - 2.0))
+                      : borderRadius,
+                  timeline: timeline,
+                  loadMedia: loadMedia,
+                  onLoadMedia: () => setState(() => loadMedia = true),
+                  selectable: PlatformInfos.isMobile ? widget.longPressSelect : true,
+                  imageStatusOverlay: imageStatusOverlay,
+                );
+                if (inlineStatus) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Flexible(child: contentWidget),
+                      const SizedBox(width: 4),
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: 1,
+                          right: ownMessage ? 4 : 2,
+                        ),
+                        child: messageStatusRow,
+                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    contentWidget,
+                    if (showTimestamp)
+                      Padding(
+                        padding: EdgeInsets.only(top: 2, right: ownMessage ? 6 : 4, left: ownMessage ? 4 : 6),
+                        child: Align(alignment: Alignment.centerRight, child: messageStatusRow),
+                      ),
+                  ],
+                );
+              },
             ),
-            if (showTimestamp)
-              Padding(
-                padding: EdgeInsets.only(top: 2, right: ownMessage ? 6 : 4, left: ownMessage ? 4 : 6),
-                child: Align(alignment: Alignment.centerRight, child: messageStatusRow),
-              ),
           ],
         ),
       ),
@@ -614,25 +645,26 @@ class _MessageBubbleState extends State<MessageBubble> {
               ],
             ),
             if (showReactionsRow)
-              Padding(
-                // Reactie-rij ónder de bubbel, net als in de andere layouts,
-                // zodat de pil nooit op de tekst van de bubbel valt. Links
-                // ingesprongen op avatarbreedte bij inkomende berichten,
-                // uitgelijnd rechts bij eigen berichten.
-                padding: EdgeInsets.only(
-                  top: 4.0,
-                  left: ownMessage
-                      ? 0.0
-                      : ((previousEventSameSender || !isOneOnOne)
-                                ? Avatar.defaultSize
-                                : 0.0) +
-                          12.0,
-                  right: ownMessage ? 0.0 : 12.0,
-                ),
-                child: MessageReactions(
-                  event,
-                  timeline,
-                  chatController: widget.chatController,
+              Transform.translate(
+                offset: const Offset(0, -8),
+                child: Padding(
+                  // WhatsApp-stijl: reactiepil valt iets over de onderrand van
+                  // de bubbel heen. Links ingesprongen op avatarbreedte bij
+                  // inkomende berichten, rechts uitgelijnd bij eigen berichten.
+                  padding: EdgeInsets.only(
+                    left: ownMessage
+                        ? 0.0
+                        : ((previousEventSameSender || !isOneOnOne)
+                                  ? Avatar.defaultSize
+                                  : 0.0) +
+                              16.0,
+                    right: ownMessage ? 16.0 : 12.0,
+                  ),
+                  child: MessageReactions(
+                    event,
+                    timeline,
+                    chatController: widget.chatController,
+                  ),
                 ),
               ),
           ],

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
@@ -227,7 +230,7 @@ class ChatListItem extends StatelessWidget {
             .where((receipt) => receipt.user.id != client.userID!)
             .isNotEmpty;
 
-    return Material(
+    final rowContent = Material(
       color: noBackgroundColor ? null : backgroundColor,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -591,6 +594,88 @@ class ChatListItem extends StatelessWidget {
             ),
         ],
       ),
+    );
+
+    if (room.membership != Membership.join || onForget != null) {
+      return rowContent;
+    }
+
+    return Dismissible(
+      key: ValueKey('chat_swipe_${room.id}'),
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.28,
+        DismissDirection.endToStart: 0.28,
+      },
+      background: Container(
+        color: theme.colorScheme.primary,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              room.isFavourite ? Icons.push_pin_outlined : Icons.push_pin,
+              color: theme.colorScheme.onPrimary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              room.isFavourite
+                  ? L10n.of(context).unpin
+                  : L10n.of(context).pin,
+              style: TextStyle(
+                color: theme.colorScheme.onPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        color: theme.colorScheme.secondary,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              room.markedUnread
+                  ? L10n.of(context).markAsRead
+                  : L10n.of(context).markAsUnread,
+              style: TextStyle(
+                color: theme.colorScheme.onSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              room.markedUnread
+                  ? Icons.mark_chat_read_outlined
+                  : Icons.mark_chat_unread_outlined,
+              color: theme.colorScheme.onSecondary,
+            ),
+          ],
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        HapticFeedback.mediumImpact();
+        if (direction == DismissDirection.startToEnd) {
+          await showFutureLoadingDialog(
+            context: context,
+            future: () => room.setFavourite(!room.isFavourite),
+          );
+        } else if (direction == DismissDirection.endToStart) {
+          final markUnreadValue = !room.markedUnread;
+          await showFutureLoadingDialog(
+            context: context,
+            future: () => room.markUnread(markUnreadValue),
+          );
+          if (!markUnreadValue) {
+            unawaited(room.markeerLokaalGelezen());
+          }
+        }
+        return false;
+      },
+      child: rowContent,
     );
   }
 }
