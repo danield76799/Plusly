@@ -23,11 +23,9 @@ void main() {
     expect(tabBlok.contains('headerForeground.withValues(alpha: 0.14)'), isTrue);
   });
 
-  test('chatlijst toont de compacte Gearchiveerd-balk richting /rooms/archive', () {
+  test('chatlijst toont geen losse Archief-balk bovenaan', () {
     final body = _code('lib/pages/chat_list/chat_list_body.dart');
-    expect(body.contains("context.go('/rooms/archive')"), isTrue);
-    expect(body.contains('Icons.archive_outlined'), isTrue);
-    expect(body.contains('L10n.of(context).archive'), isTrue);
+    expect(body.contains("context.go('/rooms/archive')"), isFalse);
   });
 
   test('galerij beperkt het 2x2-raster tot 4 tegels met +N-overlay', () {
