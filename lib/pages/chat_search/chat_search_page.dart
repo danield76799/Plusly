@@ -109,6 +109,7 @@ class ChatSearchController extends State<ChatSearchPage>
           nextBatch: messagesNextBatch,
           limit: 1500,
         );
+        if (!mounted) return;
         var events = result.events;
         events = _applyTextFilter(events, searchQuery);
         events = _applyFilters(events);
@@ -134,6 +135,7 @@ class ChatSearchController extends State<ChatSearchPage>
           }.contains(event.messageType),
           nextBatch: imagesNextBatch,
         );
+        if (!mounted) return;
         var events = result.events;
         if (searchController.text.isNotEmpty) {
           events = _applyTextFilter(events, searchController.text);
@@ -161,6 +163,7 @@ class ChatSearchController extends State<ChatSearchPage>
           searchFunc: (event) => bevatLink(event.body),
           nextBatch: linksNextBatch,
         );
+        if (!mounted) return;
         var linksEvents = result.events;
         if (searchController.text.isNotEmpty) {
           linksEvents = _applyTextFilter(
@@ -193,6 +196,7 @@ class ChatSearchController extends State<ChatSearchPage>
           nextBatch: filesNextBatch,
           limit: 1500,
         );
+        if (!mounted) return;
         var events = result.events;
         if (searchController.text.isNotEmpty) {
           events = _applyTextFilter(events, searchController.text);
@@ -215,14 +219,29 @@ class ChatSearchController extends State<ChatSearchPage>
   }
 
   void _onTabChanged() {
+    if (tabController.indexIsChanging) return;
     switch (tabController.index) {
-      case 1:
-      case 2:
-        startSearch();
-        break;
       case 0:
-      default:
-        restartSearch();
+        if (messages.isEmpty &&
+            !messagesEndReached &&
+            searchController.text.trim().isNotEmpty) {
+          startSearch();
+        }
+        break;
+      case 1:
+        if (images.isEmpty && !imagesEndReached) {
+          startSearch();
+        }
+        break;
+      case 2:
+        if (links.isEmpty && !linksEndReached) {
+          startSearch();
+        }
+        break;
+      case 3:
+        if (files.isEmpty && !filesEndReached) {
+          startSearch();
+        }
         break;
     }
   }

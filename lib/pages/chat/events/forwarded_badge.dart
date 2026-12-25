@@ -13,9 +13,13 @@ class ForwardedBadge extends StatelessWidget {
   final Event event;
   final Color textColor;
 
-  bool get isForwarded =>
-      event.content.tryGetMap<String, Object?>('m.forwarded')?.tryGet<String>('user_id') !=
-      null;
+  bool get isForwarded {
+    final forwarded =
+        event.content['m.forwarded'] ??
+        event.content['org.matrix.msc4553.forwarded'];
+    if (forwarded == null || forwarded == false) return false;
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
