@@ -39,9 +39,20 @@ class ArchiveView extends StatelessWidget {
             builder: (BuildContext context) {
               if (snapshot.hasError) {
                 return Center(
-                  child: Text(
-                    L10n.of(context).oopsSomethingWentWrong,
-                    textAlign: TextAlign.center,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        L10n.of(context).oopsSomethingWentWrong,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: controller.retryArchive,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(L10n.of(context).tryToSendAgain),
+                      ),
+                    ],
                   ),
                 );
               }

@@ -24,7 +24,11 @@ void main() {
     expect(start, greaterThan(0));
     final blok = sdk.substring(start, start + 1200);
 
-    expect(blok.contains('notRooms: rooms.map((r) => r.id).toList()'), isTrue);
+    expect(
+      blok.contains('notRooms:'),
+      isFalse,
+      reason: 'notRooms in inline GET /sync?filter=... veroorzaakt HTTP 414 bij veel kamers',
+    );
     expect(blok.contains("presence: EventFilter(notTypes: ['*'])"), isTrue);
     expect(blok.contains("accountData: EventFilter(notTypes: ['*'])"), isTrue);
     expect(blok.contains("ephemeral: StateFilter(notTypes: ['*'])"), isTrue);

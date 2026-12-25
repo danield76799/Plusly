@@ -56,6 +56,12 @@ class ArchiveController extends State<Archive> {
     });
   }
 
+  void retryArchive() {
+    setState(() {
+      _archiveFuture = null;
+    });
+  }
+
   void forgetRoomAction(int i) async {
     final userKey = Matrix.of(context).client.userID ?? '';
     await showFutureLoadingDialog(
