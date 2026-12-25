@@ -123,13 +123,19 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
     final borderRadius = BorderRadius.circular(AppConfig.borderRadius);
     final imagePacks = controller.room.getImagePacks(ImagePackUsage.emoticon);
 
-    final recentEmojis = controller.localRecentEmojis.isNotEmpty
+    const defaultQuickReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+    final rawRecentEmojis = controller.localRecentEmojis.isNotEmpty
         ? controller.localRecentEmojis.take(5).toList()
         : client.recentEmojis.entries
               .sortedByCompare((element) => element.value, (a, b) => b - a)
               .map((entry) => entry.key)
               .take(5)
               .toList();
+    final recentEmojis = <String>[
+      ...rawRecentEmojis,
+      for (final emoji in defaultQuickReactions)
+        if (!rawRecentEmojis.contains(emoji)) emoji,
+    ].take(5).toList();
 
     final receipts = room
         .getReceipts(timeline!, eventId: event.eventId)
@@ -210,7 +216,7 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                         child: Material(
                           color: theme.colorScheme.surfaceContainerHigh,
                           clipBehavior: Clip.hardEdge,
-                          borderRadius: borderRadius,
+                          borderRadius: BorderRadius.circular(28),
                           child: Row(
                             mainAxisSize: MainAxisSize.max,
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -232,7 +238,7 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                                           : Text(
                                               emoji,
                                               style: const TextStyle(
-                                                fontSize: 20,
+                                                fontSize: 22,
                                               ),
                                               textAlign: TextAlign.center,
                                             ),
@@ -509,8 +515,6 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                               },
                             ),
                             const ListDivider(),
-                          ],
-                          if (event.text.trim().isNotEmpty) ...[
                           ],
                           if (event.type ==
                               'org.matrix.msc3381.poll.start') ...[
