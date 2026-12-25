@@ -66,6 +66,103 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   final TextEditingController _labelTextController = TextEditingController();
 
+  void _openFullscreenPreview(Uint8List bytes, int index) {
+    final theme = Theme.of(context);
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: L10n.of(context).close,
+      barrierColor: Colors.black,
+      pageBuilder: (dialogContext, _, _) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black54,
+          foregroundColor: Colors.white,
+          leading: IconButton(
+            tooltip: L10n.of(dialogContext).close,
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+          actions: [
+            IconButton(
+              tooltip: L10n.of(dialogContext).edit,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                editImage(index);
+              },
+            ),
+          ],
+        ),
+        body: Center(
+          child: InteractiveViewer(
+            minScale: 0.8,
+            maxScale: 4.0,
+            child: Image.memory(bytes, fit: BoxFit.contain),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 12,
+              right: 12,
+              top: 8,
+              bottom: MediaQuery.viewInsetsOf(dialogContext).bottom + 12,
+            ),
+            child: Row(
+              children: [
+                if (widget.files.length == 1)
+                  Expanded(
+                    child: TextField(
+                      controller: _labelTextController,
+                      style: const TextStyle(color: Colors.white),
+                      minLines: 1,
+                      maxLines: 3,
+                      maxLength: 255,
+                      decoration: InputDecoration(
+                        hintText: L10n.of(dialogContext).optionalMessage,
+                        hintStyle: const TextStyle(color: Colors.white60),
+                        counterText: '',
+                        filled: true,
+                        fillColor: Colors.white12,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 8),
+                IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: theme.sendButtonColor,
+                    foregroundColor: theme.sendButtonIconColor,
+                    padding: const EdgeInsets.all(12),
+                  ),
+                  tooltip: L10n.of(dialogContext).send,
+                  icon: WhatsAppSendIcon(
+                    color: theme.sendButtonIconColor,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    _send();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final scaffoldMessenger = ScaffoldMessenger.of(widget.outerContext);
     final l10n = L10n.of(context);
@@ -495,30 +592,51 @@ class SendFileDialogState extends State<SendFileDialog> {
                                     }
                                     return Stack(
                                       children: [
-                                        Image.memory(
-                                          bytes,
-                                          height: 256,
-                                          width: widget.files.length == 1
-                                              ? 256 - 36
-                                              : null,
-                                          fit: BoxFit.contain,
-                                          errorBuilder: (context, e, s) {
-                                            Logs().w(
-                                              'Unable to preview image',
-                                              e,
-                                              s,
-                                            );
-                                            return const Center(
-                                              child: SizedBox(
-                                                width: 256,
-                                                height: 256,
-                                                child: Icon(
-                                                  Icons.broken_image_outlined,
-                                                  size: 64,
+                                        GestureDetector(
+                                          onTap: () => _openFullscreenPreview(
+                                            bytes,
+                                            i,
+                                          ),
+                                          child: Image.memory(
+                                            bytes,
+                                            height: 256,
+                                            width: widget.files.length == 1
+                                                ? 256 - 36
+                                                : null,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (context, e, s) {
+                                              Logs().w(
+                                                'Unable to preview image',
+                                                e,
+                                                s,
+                                              );
+                                              return const Center(
+                                                child: SizedBox(
+                                                  width: 256,
+                                                  height: 256,
+                                                  child: Icon(
+                                                    Icons.broken_image_outlined,
+                                                    size: 64,
+                                                  ),
                                                 ),
-                                              ),
-                                            );
-                                          },
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        Positioned(
+                                          left: 8,
+                                          bottom: 8,
+                                          child: IconButton.filledTonal(
+                                            tooltip: 'Volledig scherm',
+                                            onPressed: () =>
+                                                _openFullscreenPreview(
+                                                  bytes,
+                                                  i,
+                                                ),
+                                            icon: const Icon(
+                                              Icons.fullscreen,
+                                            ),
+                                          ),
                                         ),
                                         Positioned(
                                           right: 8,

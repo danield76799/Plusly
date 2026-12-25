@@ -4,12 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:matrix/matrix.dart';
 
-import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat/events/html_message.dart';
 import 'package:Pulsly/utils/url_launcher.dart';
+import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/background_audio_player.dart';
 import '../../../utils/matrix_sdk_extensions/event_extension.dart';
 
@@ -301,34 +301,54 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                                     ),
                                     const SizedBox(width: 8),
                                     AnimatedCrossFade(
-                                      firstChild: Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 8.0,
-                                        ),
-                                        child: Icon(
-                                          Icons.mic_none_outlined,
-                                          color: widget.color,
-                                        ),
+                                      firstChild: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Avatar(
+                                            mxContent: widget
+                                                .event
+                                                .senderFromMemoryOrFallback
+                                                .avatarUrl,
+                                            name: widget
+                                                .event
+                                                .senderFromMemoryOrFallback
+                                                .calcDisplayname(),
+                                            size: 36,
+                                          ),
+                                          Positioned(
+                                            right: -2,
+                                            bottom: -2,
+                                            child: Container(
+                                              padding: const EdgeInsets.all(2),
+                                              decoration: BoxDecoration(
+                                                color: theme.colorScheme.surface,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.mic,
+                                                size: 12,
+                                                color: theme.sendButtonColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                       secondChild: Material(
-                                        color: widget.color.withAlpha(64),
-                                        borderRadius: BorderRadius.circular(
-                                          AppConfig.borderRadius,
-                                        ),
+                                        color: widget.color.withAlpha(56),
+                                        borderRadius: BorderRadius.circular(14),
                                         child: InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            AppConfig.borderRadius,
-                                          ),
+                                          borderRadius: BorderRadius.circular(14),
                                           onTap: _toggleSpeed,
                                           child: SizedBox(
-                                            width: 32,
-                                            height: 20,
+                                            width: 40,
+                                            height: 24,
                                             child: Center(
                                               child: Text(
-                                                '${isThisTrack ? playbackRate : 1.0}x',
+                                                '${(isThisTrack ? playbackRate : 1.0) == (isThisTrack ? playbackRate : 1.0).truncateToDouble() ? (isThisTrack ? playbackRate : 1.0).toInt() : (isThisTrack ? playbackRate : 1.0)}x',
                                                 style: TextStyle(
                                                   color: widget.color,
-                                                  fontSize: 9,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                             ),
