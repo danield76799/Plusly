@@ -1220,10 +1220,27 @@ class Client extends MatrixApi {
 
     final filter = jsonEncode(
       Filter(
+        accountData: EventFilter(notTypes: ['*']),
+        presence: EventFilter(notTypes: ['*']),
         room: RoomFilter(
-          state: StateFilter(lazyLoadMembers: true),
+          // Sla alle actieve (joined/invited) kamers over: we willen alleen
+          // de verlaten/gearchiveerde kamers ophalen.
+          notRooms: rooms.map((r) => r.id).toList(),
+          accountData: StateFilter(notTypes: ['*']),
+          ephemeral: StateFilter(notTypes: ['*']),
+          state: StateFilter(
+            lazyLoadMembers: true,
+            types: [
+              EventTypes.RoomName,
+              EventTypes.RoomAvatar,
+              EventTypes.RoomMember,
+              EventTypes.RoomCanonicalAlias,
+              EventTypes.RoomCreate,
+              EventTypes.Encryption,
+            ],
+          ),
           includeLeave: true,
-          timeline: StateFilter(limit: 10),
+          timeline: StateFilter(limit: 1),
         ),
       ).toJson(),
     );

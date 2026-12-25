@@ -55,17 +55,21 @@ class ArchiveView extends StatelessWidget {
                     child: Icon(Icons.archive_outlined, size: 80),
                   );
                 }
-                return ListView.builder(
-                  itemCount: controller.archive.length,
-                  itemBuilder: (BuildContext context, int i) => ChatListItem(
-                    controller.archive[i].room,
-                    onForget: () => controller.forgetRoomAction(i),
-                    onTap: () => context.go(
-                      '/rooms/archive/${controller.archive[i].room.id}',
-                      // Timeline gaat mee: de chat hergebruikt hem i.p.v.
-                      // opnieuw laden. Type-check (geen cast): extra draagt
-                      // elders shareItems.
-                      extra: controller.archive[i].timeline,
+                return RefreshIndicator.adaptive(
+                  onRefresh: controller.refreshArchive,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: controller.archive.length,
+                    itemBuilder: (BuildContext context, int i) => ChatListItem(
+                      controller.archive[i].room,
+                      onForget: () => controller.forgetRoomAction(i),
+                      onTap: () => context.go(
+                        '/rooms/archive/${controller.archive[i].room.id}',
+                        // Timeline gaat mee: de chat hergebruikt hem i.p.v.
+                        // opnieuw laden. Type-check (geen cast): extra draagt
+                        // elders shareItems.
+                        extra: controller.archive[i].timeline,
+                      ),
                     ),
                   ),
                 );
