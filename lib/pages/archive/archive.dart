@@ -16,22 +16,55 @@ class Archive extends StatefulWidget {
 }
 
 class ArchiveController extends State<Archive> {
+  // Eenvoudige in-memory cache per client zodat heropenen van het Archief
+  // direct toont zonder opnieuw een volledige initial /sync te wachten.
+  static final Map<String, List<ArchivedRoom>> _cachedArchiveByUser = {};
+
   // Met timeline per kamer (loadArchiveWithTimeline): openen uit het archief
   // hergebruikt die timeline i.p.v. opnieuw laden (upstream FluffyChat).
   List<ArchivedRoom> archive = [];
+  Future<List<ArchivedRoom>>? _archiveFuture;
 
-  Future<List<ArchivedRoom>> getArchive(BuildContext context) async {
-    if (archive.isNotEmpty) return archive;
-    return archive = await Matrix.of(context).client.loadArchiveWithTimeline();
+  Future<List<ArchivedRoom>> getArchive(BuildContext context) {
+    final existing = _archiveFuture;
+    if (existing != null) return existing;
+
+    final client = Matrix.of(context).client;
+    final userKey = client.userID ?? '';
+    final cached = _cachedArchiveByUser[userKey];
+    if (cached != null) {
+      archive = List<ArchivedRoom>.from(cached);
+      return _archiveFuture = Future.value(archive);
+    }
+
+    return _archiveFuture = client.loadArchiveWithTimeline().then((loaded) {
+      archive = List<ArchivedRoom>.from(loaded);
+      _cachedArchiveByUser[userKey] = List<ArchivedRoom>.from(loaded);
+      return archive;
+    });
+  }
+
+  Future<void> refreshArchive() async {
+    final client = Matrix.of(context).client;
+    final userKey = client.userID ?? '';
+    final loaded = await client.loadArchiveWithTimeline();
+    if (!mounted) return;
+    setState(() {
+      archive = List<ArchivedRoom>.from(loaded);
+      _cachedArchiveByUser[userKey] = List<ArchivedRoom>.from(loaded);
+      _archiveFuture = Future.value(archive);
+    });
   }
 
   void forgetRoomAction(int i) async {
+    final userKey = Matrix.of(context).client.userID ?? '';
     await showFutureLoadingDialog(
       context: context,
       future: () async {
-        Logs().v('Forget room ${archive.last.room.getLocalizedDisplayname()}');
+        Logs().v('Forget room ${archive[i].room.getLocalizedDisplayname()}');
         await archive[i].room.forget();
         archive.removeAt(i);
+        _cachedArchiveByUser[userKey] = List<ArchivedRoom>.from(archive);
       },
     );
     setState(() {});
@@ -40,6 +73,7 @@ class ArchiveController extends State<Archive> {
   void forgetAllAction() async {
     final archive = this.archive;
     final client = Matrix.of(context).client;
+    final userKey = client.userID ?? '';
     if (archive.isEmpty) return;
     if (await showOkCancelAlertDialog(
           useRootNavigator: false,
@@ -65,6 +99,7 @@ class ArchiveController extends State<Archive> {
       },
     );
     client.clearArchivesFromCache();
+    _cachedArchiveByUser.remove(userKey);
     setState(() {});
   }
 
