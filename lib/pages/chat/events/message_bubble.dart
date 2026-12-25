@@ -26,7 +26,6 @@ import 'package:Pulsly/widgets/member_actions_popup_menu_button.dart';
 import '../../../config/app_config.dart';
 import 'message_content.dart';
 import 'message_reactions.dart';
-import '../quick_reactions_overlay.dart';
 import '../../chat/swipe_to_reply.dart';
 import 'reply_content.dart';
 import 'state_message.dart';
@@ -90,27 +89,11 @@ class MessageBubble extends StatefulWidget {
 
 class _MessageBubbleState extends State<MessageBubble> {
   Offset _tapPosition = Offset.zero;
-  OverlayEntry? _quickReactionsOverlay;
   late Future<User?> _senderUserFuture;
   User? _cachedSenderUser;
   String? _replyFutureForEventId;
   Future<Event?>? _replyEventFuture;
   bool loadMedia = false;
-
-  void _showQuickReactionsOverlay(Event event) {
-    _quickReactionsOverlay?.remove();
-    _quickReactionsOverlay = OverlayEntry(
-      builder: (context) => QuickReactionsOverlay(
-        event: event,
-        onDismiss: () {
-          _quickReactionsOverlay?.remove();
-          _quickReactionsOverlay = null;
-        },
-        onSelect: () => widget.onSelect(event, _tapPosition),
-      ),
-    );
-    Overlay.of(context).insert(_quickReactionsOverlay!);
-  }
 
   static bool _hasAtMostParticipants(Room room, int maxCount) {
     final members = room.states[EventTypes.RoomMember];
@@ -596,12 +579,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                               ? null
                               : () {
                                   HapticFeedback.heavyImpact();
-                                  if (PlatformInfos.isMobile &&
-                                      event.room.canSendDefaultMessages) {
-                                    _showQuickReactionsOverlay(event);
-                                  } else {
-                                    widget.onSelect(event, _tapPosition);
-                                  }
+                                  widget.onSelect(event, _tapPosition);
                                 },
                           child: _buildBubble(
                             context,
@@ -666,8 +644,6 @@ class _MessageBubbleState extends State<MessageBubble> {
 
   @override
   void dispose() {
-    _quickReactionsOverlay?.remove();
-    _quickReactionsOverlay = null;
     super.dispose();
   }
 }
