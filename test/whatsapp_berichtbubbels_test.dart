@@ -89,11 +89,11 @@ void main() {
       expect(reply.contains('MxcImage('), isTrue);
     });
 
-    test('QuickReactionsOverlay gebruikt de 6 WhatsApp-emojis en werkt in MessageBubble', () {
+    test('QuickReactionsOverlay heeft de 6 WhatsApp-emojis en long-press opent het berichtmenu', () {
       for (final emoji in ['👍', '❤️', '😂', '😮', '😢', '🙏']) {
         expect(overlay.contains("'$emoji'"), isTrue, reason: '$emoji ontbreekt');
       }
-      expect(bubble.contains('_showQuickReactionsOverlay(event)'), isTrue);
+      expect(bubble.contains('widget.onSelect(event, _tapPosition)'), isTrue);
     });
   });
 }
