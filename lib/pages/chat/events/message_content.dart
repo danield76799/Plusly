@@ -379,10 +379,16 @@ class MessageContent extends StatelessWidget {
             // (ongeacht hoeveel) wordt groot getoond. De SDK telt emotes
             // al; de bovengrens van 3 liet "🎉🎉🎉🎉" klein — die weg.
             final bigEmotes = event.onlyEmotes && event.numberEmotes > 0;
-            final messageText = event.calcLocalizedBodyFallback(
+            final rawMessageText = event.calcLocalizedBodyFallback(
               MatrixLocals(L10n.of(context)),
               hideReply: true,
             );
+            final messageText = event.inReplyToEventId() != null
+                ? rawMessageText.replaceFirst(
+                    RegExp(r'^(?:>[^\n]*\n)+\s*'),
+                    '',
+                  )
+                : rawMessageText;
             // WhatsApp-style line-height: keep text on a tight 1.2 line
             // so multi-line messages stay compact, not airy.
             final messageStyle = TextStyle(

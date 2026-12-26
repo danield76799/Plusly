@@ -540,10 +540,16 @@ class ChatController extends State<ChatPageWithRoom>
       }
 
       if (readMarkerEventId.isNotEmpty && readMarkerEventIndex == -1) {
-        await timeline?.requestHistory(historyCount: _loadHistoryCount);
-        readMarkerEventIndex = timeline!.events
-            .filterByVisibleInGui(exceptionEventId: readMarkerEventId)
-            .indexWhere((e) => e.eventId == readMarkerEventId);
+        try {
+          await timeline?.requestHistory(historyCount: _loadHistoryCount);
+          if (timeline != null) {
+            readMarkerEventIndex = timeline!.events
+                .filterByVisibleInGui(exceptionEventId: readMarkerEventId)
+                .indexWhere((e) => e.eventId == readMarkerEventId);
+          }
+        } catch (e, s) {
+          Logs().w('Unable to load history for read marker', e, s);
+        }
       }
 
       if (readMarkerEventIndex >= 0) {
@@ -1245,6 +1251,7 @@ class ChatController extends State<ChatPageWithRoom>
     bool highlightEvent = true,
     AutoScrollPosition position = AutoScrollPosition.middle,
   }) async {
+    if (!mounted || timeline == null) return;
     final foundEvent = timeline!.events.firstWhereOrNull(
       (event) => event.eventId == eventId);
 
@@ -1267,7 +1274,7 @@ class ChatController extends State<ChatPageWithRoom>
       });
       await loadTimelineFuture;
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-        if (!context.mounted) return;
+        if (!mounted) return;
         scrollToEventId(eventId, position: position);
       });
       return;
@@ -1282,6 +1289,7 @@ class ChatController extends State<ChatPageWithRoom>
       duration: FluffyThemes.animationDuration,
       preferPosition: position,
     );
+    if (!mounted) return;
     _scrollDateController.update();
   }
 
