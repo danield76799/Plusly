@@ -21,6 +21,7 @@ enum AppSettings<T> {
   openAtFirstUnread<bool>('xyz.plusly.openAtFirstUnread', false),
   bubbleCornerRadius<double>('xyz.plusly.bubbleCornerRadius', 8.0),
   showBubbleTail<bool>('xyz.plusly.showBubbleTail', true),
+  showReadReceiptAvatars<bool>('xyz.plusly.showReadReceiptAvatars', false),
   showCameraButton<bool>('xyz.plusly.cameraButton', true),
   stickerScale<double>('xyz.plusly.stickerScale', 2),
   wallpaperPath<String>('xyz.plusly.wallpaper_path', ''),

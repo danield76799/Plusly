@@ -4284,5 +4284,6 @@
   "markAsSpoiler": "Markeer als spoiler",
   "fullscreen": "Volledig scherm",
   "inviteParticipants": "Deelnemers uitnodigen ({count})",
-  "locationPublicOrLargeWarning": "Let op: je deelt je locatie in een openbare of grote groep."
+  "locationPublicOrLargeWarning": "Let op: je deelt je locatie in een openbare of grote groep.",
+  "showReadReceiptAvatars": "Leesbewijzen als avatars tonen"
 }

@@ -291,6 +291,11 @@ class SettingsStyleView extends StatelessWidget {
                       subtitle: L10n.of(context).showBubbleTailDescription,
                       setting: AppSettings.showBubbleTail,
                     ),
+                    const ListDivider(),
+                    SettingsSwitchListTile.adaptive(
+                      title: L10n.of(context).showReadReceiptAvatars,
+                      setting: AppSettings.showReadReceiptAvatars,
+                    ),
                     const SizedBox(height: 8),
                     Column(
                       mainAxisSize: MainAxisSize.min,
