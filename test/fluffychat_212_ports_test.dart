@@ -25,7 +25,7 @@ void main() {
     );
     expect(source, contains('bool isSpoiler = false;'));
     expect(source, contains("'org.matrix.msc4193.spoiler'"));
-    expect(source, contains("'Markeer als spoiler'"));
+    expect(source, contains('markAsSpoiler'));
   });
 
   test('NewGroup ondersteunt direct uitnodigen van deelnemers tijdens aanmaken', () {
@@ -39,6 +39,6 @@ void main() {
     expect(ctrl, contains('toggleInviteUser'));
     expect(ctrl, contains('invite: invitedUserIds.isNotEmpty'));
     expect(view, contains('FilterChip('));
-    expect(view, contains('Deelnemers uitnodigen'));
+    expect(view, contains('inviteParticipants'));
   });
 }

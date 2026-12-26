@@ -34,8 +34,8 @@ void main() {
     );
     expect(source, contains('Icons.archive_outlined'));
     expect(source, contains('Icons.unarchive_outlined'));
-    expect(source, contains("'Archiveren'"));
-    expect(source, contains("'Uit archief halen'"));
+    expect(source, contains('archiveChat'));
+    expect(source, contains('unarchiveChat'));
     expect(source, contains('room.setLowPriority(archive)'));
   });
 
