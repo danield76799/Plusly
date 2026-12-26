@@ -55,7 +55,11 @@ class _SwipeToReplyState extends State<SwipeToReply>
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
-    _controller.value += details.primaryDelta! * _direction;
+    var delta = details.primaryDelta! * _direction;
+    if (_controller.value >= SwipeToReply.threshold && delta > 0) {
+      delta *= 0.35;
+    }
+    _controller.value += delta;
     final reached = _controller.value >= SwipeToReply.threshold;
     if (reached && !_thresholdReached) HapticFeedback.lightImpact();
     _thresholdReached = reached;
@@ -64,7 +68,11 @@ class _SwipeToReplyState extends State<SwipeToReply>
   void _onDragEnd([_]) {
     if (_thresholdReached) widget.onReply();
     _thresholdReached = false;
-    _controller.animateTo(0, curve: Curves.easeOut);
+    _controller.animateTo(
+      0,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -81,6 +89,7 @@ class _SwipeToReplyState extends State<SwipeToReply>
         child: widget.child,
         builder: (context, child) {
           final progress = min(1.0, _controller.value / SwipeToReply.threshold);
+          final iconScale = _thresholdReached ? 1.12 : (0.5 + progress / 2);
           return Stack(
             alignment: _direction > 0 ? .centerLeft : .centerRight,
             children: [
@@ -90,7 +99,7 @@ class _SwipeToReplyState extends State<SwipeToReply>
                   child: Opacity(
                     opacity: progress,
                     child: Transform.scale(
-                      scale: 0.5 + progress / 2,
+                      scale: iconScale,
                       child: Material(
                         color: theme.colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(64),
