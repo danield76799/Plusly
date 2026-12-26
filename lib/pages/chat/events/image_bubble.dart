@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -184,33 +186,40 @@ class ImageBubble extends StatelessWidget {
                     borderRadius: borderRadius,
                   ),
                   clipBehavior: Clip.hardEdge,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _onTap(context),
-                      child: Hero(
-                        tag: event.eventId,
-                        child: loadMedia
-                            ? MxcImage(
-                                event: event,
-                                width: _effectiveImageWidth,
-                                fit: fit,
-                                animated: animated,
-                                // Animated GIFs need the full (non-thumbnail)
-                                // variant to play; a thumbnail would be a
-                                // single static frame.
-                                isThumbnail: thumbnailOnly && !animated,
-                                // Stable per-event cache key so the shared in-memory
-                                // LRU survives widget rebuilds / off-screen disposal
-                                // while scrolling. Without it every re-render reloads
-                                // the thumbnail from disk.
-                                cacheKey:
-                                    '${event.eventId}_thumb_${_effectiveImageWidth.toInt()}',
-                                placeholder: event.messageType == MessageTypes.Sticker
-                                    ? null
-                                    : _buildPlaceholder,
-                              )
-                            : _buildUnloaded(context),
+                  child: _SpoilerMediaWrapper(
+                    isSpoiler: event.content.tryGet<bool>(
+                          'org.matrix.msc4193.spoiler',
+                        ) ==
+                        true,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _onTap(context),
+                        child: Hero(
+                          tag: event.eventId,
+                          child: loadMedia
+                              ? MxcImage(
+                                  event: event,
+                                  width: _effectiveImageWidth,
+                                  fit: fit,
+                                  animated: animated,
+                                  // Animated GIFs need the full (non-thumbnail)
+                                  // variant to play; a thumbnail would be a
+                                  // single static frame.
+                                  isThumbnail: thumbnailOnly && !animated,
+                                  // Stable per-event cache key so the shared in-memory
+                                  // LRU survives widget rebuilds / off-screen disposal
+                                  // while scrolling. Without it every re-render reloads
+                                  // the thumbnail from disk.
+                                  cacheKey:
+                                      '${event.eventId}_thumb_${_effectiveImageWidth.toInt()}',
+                                  placeholder:
+                                      event.messageType == MessageTypes.Sticker
+                                          ? null
+                                          : _buildPlaceholder,
+                                )
+                              : _buildUnloaded(context),
+                        ),
                       ),
                     ),
                   ),
@@ -307,3 +316,70 @@ class ImageBubble extends StatelessWidget {
     );
   }
 }
+
+class _SpoilerMediaWrapper extends StatefulWidget {
+  final bool isSpoiler;
+  final Widget child;
+
+  const _SpoilerMediaWrapper({
+    required this.isSpoiler,
+    required this.child,
+  });
+
+  @override
+  State<_SpoilerMediaWrapper> createState() => _SpoilerMediaWrapperState();
+}
+
+class _SpoilerMediaWrapperState extends State<_SpoilerMediaWrapper> {
+  bool _revealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isSpoiler || _revealed) return widget.child;
+    return GestureDetector(
+      onTap: () => setState(() => _revealed = true),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AbsorbPointer(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: widget.child,
+            ),
+          ),
+          Container(
+            color: Colors.black.withValues(alpha: 0.35),
+            alignment: Alignment.center,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.visibility_off_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Spoiler',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
