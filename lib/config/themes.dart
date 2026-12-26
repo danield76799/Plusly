@@ -99,11 +99,17 @@ abstract class FluffyThemes {
           surfaceContainer: extraDarkColors['surfaceContainer'],
           surfaceContainerHigh: extraDarkColors['surfaceContainerHigh'],
           surfaceContainerHighest: extraDarkColors['surfaceContainerHighest'],
+          surfaceContainerLow: extraDarkColors['surfaceContainerLow'],
+          surfaceContainerLowest: extraDarkColors['surfaceContainerLowest'],
+          surfaceDim: extraDarkColors['surfaceDim'],
           surfaceTint: extraDarkColors['surfaceTint'],
         );
-    // WhatsApp-kop: donkergroen in licht, leigrijs in donker.
+    // WhatsApp-kop: donkergroen in licht, puur zwart in AMOLED-donker, anders leigrijs.
+    final isPureBlackDark = brightness == Brightness.dark && pureBlack == true;
     final headerColor = brightness == Brightness.light
         ? const Color(0xFF008069)
+        : isPureBlackDark
+        ? Colors.black
         : const Color(0xFF1F2C34);
     final onHeaderColor = brightness == Brightness.light
         ? Colors.white
@@ -114,6 +120,7 @@ abstract class FluffyThemes {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      scaffoldBackgroundColor: isPureBlackDark ? Colors.black : null,
       useSystemColors: false,
       fontFamily: AppSettings.systemFont.value ? 'SystemFont' : null,
       fontFamilyFallback: twemoji == true
