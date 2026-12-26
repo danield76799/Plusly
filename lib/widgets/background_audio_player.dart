@@ -236,7 +236,7 @@ class BackgroundAudioPlayerState extends State<BackgroundAudioPlayer>
 
         // Convert ogg to caf on iOS
         if (Platform.isIOS &&
-            matrixFile.mimeType.toLowerCase() == 'audio/ogg') {
+            matrixFile.mimeType.toLowerCase().startsWith('audio/ogg')) {
           Logs().v('Convert ogg audio file for iOS...');
           final convertedFile = File('${file.path}.caf');
           if (await convertedFile.exists() == false) {

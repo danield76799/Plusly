@@ -1062,7 +1062,7 @@ class ChatController extends State<ChatPageWithRoom>
         ? MatrixAudioFile(
             bytes: Uint8List.fromList(sendBytes),
             name: 'voice_message_${DateTime.now().millisecondsSinceEpoch}.ogg',
-            mimeType: 'audio/ogg',
+            mimeType: 'audio/ogg; codecs=opus',
           )
         : MatrixAudioFile(bytes: bytes, name: fileName);
 

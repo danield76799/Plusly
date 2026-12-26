@@ -16,10 +16,10 @@ void main() {
     final file = MatrixAudioFile(
       bytes: Uint8List.fromList(fix.bytes),
       name: 'voice_message_1700000000000.ogg',
-      mimeType: 'audio/ogg',
+      mimeType: 'audio/ogg; codecs=opus',
     );
     expect(file.msgType, 'm.audio');
-    expect(file.info['mimetype'], 'audio/ogg');
+    expect(file.info['mimetype'], 'audio/ogg; codecs=opus');
     expect(file.info['size'], fix.bytes.length);
   });
 }
