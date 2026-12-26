@@ -271,7 +271,12 @@ class ChatController extends State<ChatPageWithRoom>
         scrollController: scrollController,
         scrolledUp: _scrolledUp,
         floatingDate: floatingDateNotifier,
-        onReachedTop: setReadMarker,
+        onReachedTop: () {
+          if (unreadCountNotifier.value != 0) {
+            unreadCountNotifier.value = 0;
+          }
+          setReadMarker();
+        },
         currentTimeline: () => timeline,
         showThreadRoots: () => showThreadRoots == true,
         inThread: () => thread != null,
@@ -835,6 +840,14 @@ class ChatController extends State<ChatPageWithRoom>
     final text = sendController.text;
     if (text.trim().isEmpty) return;
 
+    // Eigen bericht verstuurd: je bent bijgewerkt tot onderaan, dus wis de
+    // ongelezen-badge en verberg de scroll-naar-beneden-knop.
+    unreadCountNotifier.value = 0;
+    _scrolledUp.value = false;
+    if (scrollController.hasClients && scrollController.offset > 0) {
+      scrollController.jumpTo(0);
+    }
+
     // --- Geplande berichten: /schedule <delay> <boodschap> ---
     // delay: 5m, 2h, 1d, etc. Verwerkt hier, NICHT door sdk.
     final parsed = ScheduledMessageManager.parseSchedule(text);
@@ -1286,6 +1299,8 @@ class ChatController extends State<ChatPageWithRoom>
       });
       await loadTimelineFuture;
     }
+    unreadCountNotifier.value = 0;
+    _scrolledUp.value = false;
     scrollController.jumpTo(0);
     setReadMarker();
   }
