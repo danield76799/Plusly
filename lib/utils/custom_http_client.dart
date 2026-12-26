@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cronet_http/cronet_http.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/isrg_x1.dart';
 import 'package:Pulsly/config/setting_keys.dart';
@@ -40,5 +42,22 @@ class CustomHttpClient {
     return client;
   }
 
-  static http.Client createHTTPClient() => IOClient(customHttpClient(ISRG_X1));
+  static http.Client createHTTPClient() {
+    if (PlatformInfos.isAndroid && AppSettings.httpProxy.value.isEmpty) {
+      try {
+        return CronetClient.fromCronetEngine(
+          CronetEngine.build(
+            enableQuic: true,
+            enableHttp2: true,
+          ),
+          closeEngine: true,
+        );
+      } catch (e) {
+        Logs().d(
+          'No Cronet provider available, falling back to IOClient: $e',
+        );
+      }
+    }
+    return IOClient(customHttpClient(ISRG_X1));
+  }
 }
