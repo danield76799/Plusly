@@ -749,7 +749,9 @@ class __AnimateInState extends State<_AnimateIn> {
   Widget build(BuildContext context) {
     if (!widget.animateIn) return widget.child;
     if (!_animationFinished) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => setState(() => _animationFinished = true));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _animationFinished = true);
+      });
     }
     return AnimatedOpacity(
       duration: FluffyThemes.animationDuration,
