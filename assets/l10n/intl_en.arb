@@ -4292,5 +4292,6 @@
       }
     }
   },
-  "locationPublicOrLargeWarning": "Note: you are sharing your location in a public or large group."
+  "locationPublicOrLargeWarning": "Note: you are sharing your location in a public or large group.",
+  "showReadReceiptAvatars": "Show read receipts as avatars"
 }

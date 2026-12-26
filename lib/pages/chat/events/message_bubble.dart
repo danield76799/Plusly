@@ -26,6 +26,7 @@ import 'package:Pulsly/widgets/member_actions_popup_menu_button.dart';
 import '../../../config/app_config.dart';
 import 'message_content.dart';
 import 'message_reactions.dart';
+import 'message_read_receipts.dart';
 import '../../chat/swipe_to_reply.dart';
 import 'reply_content.dart';
 import 'state_message.dart';
@@ -665,6 +666,19 @@ class _MessageBubbleState extends State<MessageBubble> {
                     timeline,
                     chatController: widget.chatController,
                   ),
+                ),
+              ),
+            if (AppSettings.showReadReceiptAvatars.value &&
+                widget.readReceipts != null &&
+                widget.readReceipts!.isNotEmpty)
+              Align(
+                alignment: ownMessage
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: MessageReadReceipts(
+                  receipts: widget.readReceipts!,
+                  isOwnMessage: ownMessage,
+                  ownUserId: client.userID,
                 ),
               ),
           ],
