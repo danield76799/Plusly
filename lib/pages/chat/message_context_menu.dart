@@ -487,16 +487,18 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                             ),
                             const ListDivider(),
                           ],
-                          if (room.canSendDefaultMessages) ...[
+                          if (event.canRedact ||
+                              (clients!.any(
+                                (cl) => event.senderId == cl!.userID,
+                              ))) ...[
                             _buildMenuItem(
                               event: event,
-                              icon: Icons.chat_bubble_outline,
-                              label: L10n.of(context).discuss,
+                              icon: Icons.delete_outlined,
+                              color: Colors.red,
+                              label: L10n.of(context).delete,
                               onPressed: () {
                                 controller.closeMessageMenu();
-                                controller.discussAction(
-                                  threadRootEvent: event,
-                                );
+                                controller.redactEventsAction(event: event);
                               },
                             ),
                             const ListDivider(),
@@ -635,18 +637,16 @@ class _MessageContextMenuState extends State<MessageContextMenu> {
                             },
                           ),
                           const ListDivider(),
-                          if (event.canRedact ||
-                              (clients!.any(
-                                (cl) => event.senderId == cl!.userID,
-                              ))) ...[
+                          if (room.canSendDefaultMessages) ...[
                             _buildMenuItem(
                               event: event,
-                              icon: Icons.delete_outlined,
-                              color: Colors.red,
-                              label: L10n.of(context).delete,
+                              icon: Icons.chat_bubble_outline,
+                              label: L10n.of(context).discuss,
                               onPressed: () {
                                 controller.closeMessageMenu();
-                                controller.redactEventsAction(event: event);
+                                controller.discussAction(
+                                  threadRootEvent: event,
+                                );
                               },
                             ),
                             const ListDivider(),
