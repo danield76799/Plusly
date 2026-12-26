@@ -7,6 +7,7 @@ import 'package:Pulsly/pages/new_group/new_group.dart';
 import 'package:Pulsly/utils/localized_exception_extension.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/layouts/max_width_body.dart';
+import 'package:Pulsly/widgets/matrix.dart';
 
 class NewGroupView extends StatelessWidget {
   final NewGroupController controller;
@@ -160,6 +161,62 @@ class NewGroupView extends StatelessWidget {
                                   : controller.setEnableEncryption,
                             ),
                     ),
+                    if (controller.createGroupType == CreateGroupType.group)
+                      Builder(
+                        builder: (context) {
+                          final directRooms = Matrix.of(context)
+                              .client
+                              .rooms
+                              .where(
+                                (r) =>
+                                    r.isDirectChat &&
+                                    r.directChatMatrixID != null,
+                              )
+                              .take(20)
+                              .toList();
+                          if (directRooms.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Deelnemers uitnodigen (${controller.invitedUserIds.length})',
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: directRooms.map((room) {
+                                    final userId = room.directChatMatrixID!;
+                                    final selected = controller.invitedUserIds
+                                        .contains(userId);
+                                    return FilterChip(
+                                      selected: selected,
+                                      avatar: Avatar(
+                                        mxContent: room.avatar,
+                                        name: room.getLocalizedDisplayname(),
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        room.getLocalizedDisplayname(),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      onSelected: controller.loading
+                                          ? null
+                                          : (_) => controller
+                                              .toggleInviteUser(userId),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     AnimatedSize(
                       duration: FluffyThemes.animationDuration,
                       curve: FluffyThemes.animationCurve,

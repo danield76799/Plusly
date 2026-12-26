@@ -26,6 +26,7 @@ class NewGroupController extends State<NewGroup> {
   bool publicGroup = false;
   bool groupCanBeFound = false;
   bool enableEncryption = false;
+  final Set<String> invitedUserIds = {};
 
   Uint8List? avatar;
 
@@ -50,6 +51,14 @@ class NewGroupController extends State<NewGroup> {
 
   void setEnableEncryption(bool b) => setState(() => enableEncryption = b);
 
+  void toggleInviteUser(String userId) {
+    setState(() {
+      if (!invitedUserIds.remove(userId)) {
+        invitedUserIds.add(userId);
+      }
+    });
+  }
+
   void selectPhoto() async {
     final photo = await selectFiles(
       context,
@@ -72,6 +81,7 @@ class NewGroupController extends State<NewGroup> {
           : sdk.Visibility.private,
       enableEncryption: enableEncryption,
       groupName: nameController.text.isNotEmpty ? nameController.text : null,
+      invite: invitedUserIds.isNotEmpty ? invitedUserIds.toList() : null,
       initialState: [
         if (avatar != null)
           sdk.StateEvent(
@@ -86,7 +96,11 @@ class NewGroupController extends State<NewGroup> {
     );
     Matrix.of(context).client.getRoomById(roomId);
     if (!mounted) return;
-    context.go('/rooms/$roomId/invite');
+    if (invitedUserIds.isNotEmpty) {
+      context.go('/rooms/$roomId');
+    } else {
+      context.go('/rooms/$roomId/invite');
+    }
   }
 
   Future<void> _createSpace() async {

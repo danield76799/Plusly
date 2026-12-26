@@ -59,6 +59,7 @@ class SendFileDialog extends StatefulWidget {
 
 class SendFileDialogState extends State<SendFileDialog> {
   bool compress = true;
+  bool isSpoiler = false;
   bool isSending = false;
 
   /// Images smaller than 20kb don't need compression.
@@ -377,6 +378,10 @@ class SendFileDialogState extends State<SendFileDialog> {
           extraContent['m.relates_to'] = {
             'm.in_reply_to': {'event_id': widget.replyEvent!.eventId},
           };
+        }
+
+        if (isSpoiler) {
+          extraContent['org.matrix.msc4193.spoiler'] = true;
         }
 
         widget.onClearReply?.call();
@@ -801,6 +806,26 @@ class SendFileDialogState extends State<SendFileDialog> {
                           ),
                         ),
                       ],
+                    ),
+                  if ({'image', 'video'}.contains(uniqueFileType))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Switch.adaptive(
+                            value: isSpoiler,
+                            onChanged: (v) => setState(() => isSpoiler = v),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              'Markeer als spoiler',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ),
