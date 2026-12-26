@@ -4278,5 +4278,19 @@
   "openAtFirstUnreadDescription": "Open a chat at the first unread message instead of at the newest messages at the bottom.",
   "bubbleCornerRadius": "Message bubble corner radius",
   "showBubbleTail": "Tail on message bubbles",
-  "showBubbleTailDescription": "Shows the small tail at the bottom of the last message in a group."
+  "showBubbleTailDescription": "Shows the small tail at the bottom of the last message in a group.",
+  "archiveChat": "Archive",
+  "unarchiveChat": "Unarchive",
+  "spoiler": "Spoiler",
+  "markAsSpoiler": "Mark as spoiler",
+  "fullscreen": "Fullscreen",
+  "inviteParticipants": "Invite participants ({count})",
+  "@inviteParticipants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "locationPublicOrLargeWarning": "Note: you are sharing your location in a public or large group."
 }

@@ -183,7 +183,9 @@ class NewGroupView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Deelnemers uitnodigen (${controller.invitedUserIds.length})',
+                                  L10n.of(context).inviteParticipants(
+                                    controller.invitedUserIds.length,
+                                  ),
                                   style: theme.textTheme.labelLarge,
                                 ),
                                 const SizedBox(height: 8),

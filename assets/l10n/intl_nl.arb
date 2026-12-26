@@ -4277,5 +4277,12 @@
   "openAtFirstUnreadDescription": "Begin bij het openen van een chat bij het eerste ongelezen bericht in plaats van onderaan de nieuwste berichten.",
   "bubbleCornerRadius": "Hoekradius van berichtbubbels",
   "showBubbleTail": "Staartje op berichtbubbels",
-  "showBubbleTailDescription": "Toont het kleine staartje onderaan het laatste bericht van een groep."
+  "showBubbleTailDescription": "Toont het kleine staartje onderaan het laatste bericht van een groep.",
+  "archiveChat": "Archiveren",
+  "unarchiveChat": "Uit archief halen",
+  "spoiler": "Spoiler",
+  "markAsSpoiler": "Markeer als spoiler",
+  "fullscreen": "Volledig scherm",
+  "inviteParticipants": "Deelnemers uitnodigen ({count})",
+  "locationPublicOrLargeWarning": "Let op: je deelt je locatie in een openbare of grote groep."
 }

@@ -632,7 +632,7 @@ class SendFileDialogState extends State<SendFileDialog> {
                                           left: 8,
                                           bottom: 8,
                                           child: IconButton.filledTonal(
-                                            tooltip: 'Volledig scherm',
+                                            tooltip: L10n.of(context).fullscreen,
                                             onPressed: () =>
                                                 _openFullscreenPreview(
                                                   bytes,
@@ -820,7 +820,7 @@ class SendFileDialogState extends State<SendFileDialog> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: Text(
-                              'Markeer als spoiler',
+                              L10n.of(context).markAsSpoiler,
                               style: theme.textTheme.titleMedium,
                             ),
                           ),

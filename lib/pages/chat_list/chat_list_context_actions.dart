@@ -157,7 +157,9 @@ extension ChatListContextActions on ChatListController {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  room.isLowPriority ? 'Uit archief halen' : 'Archiveren',
+                  room.isLowPriority
+                      ? L10n.of(context).unarchiveChat
+                      : L10n.of(context).archiveChat,
                 ),
               ],
             ),

@@ -125,7 +125,7 @@ class SendLocationDialogState extends State<SendLocationDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Let op: je deelt je locatie in een openbare of grote groep.',
+                      L10n.of(context).locationPublicOrLargeWarning,
                       style: TextStyle(
                         fontSize: 12.5,
                         color: Theme.of(context).colorScheme.onErrorContainer,
