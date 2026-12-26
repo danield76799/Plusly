@@ -95,11 +95,48 @@ class SendLocationDialogState extends State<SendLocationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isPublicOrLargeRoom =
+        widget.room.joinRules == JoinRules.public ||
+        (widget.room.summary.mJoinedMemberCount ?? 0) > 10;
     Widget contentWidget;
     if (position != null) {
-      contentWidget = MapBubble(
-        latitude: position!.latitude,
-        longitude: position!.longitude,
+      contentWidget = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MapBubble(
+            latitude: position!.latitude,
+            longitude: position!.longitude,
+          ),
+          if (isPublicOrLargeRoom) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Let op: je deelt je locatie in een openbare of grote groep.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       );
     } else if (disabled) {
       contentWidget = Text(L10n.of(context).locationDisabledNotice);
