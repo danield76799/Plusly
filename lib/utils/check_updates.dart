@@ -254,10 +254,18 @@ bool isNewerVersion(String latest, String current) {
       final latestBuild = int.tryParse(latestBuildNumber) ?? 0;
       final currentBuild = int.tryParse(currentBuildNumber) ?? 0;
       if (latestBuild == currentBuild) return false;
-      final direct = latestBuild - currentBuild;
-      final withOffset = (latestBuild - 2000) - currentBuild;
-      final diff = withOffset.abs() < direct.abs() ? withOffset : direct;
-      return diff > 0;
+      // Vergelijk op 0 (arm64-v8a), 1000 (armeabi-v7a) en 2000 (Play Store AAB)
+      // offset ten opzichte van de release-tag. Bij gelijke afstand wint de
+      // conservatieve (<= 0) interpretatie zodat er geen valse update-melding komt.
+      var bestDiff = latestBuild - currentBuild;
+      for (final offset in const [1000, 2000]) {
+        final candidate = (latestBuild - offset) - currentBuild;
+        if (candidate.abs() < bestDiff.abs() ||
+            (candidate.abs() == bestDiff.abs() && candidate <= 0)) {
+          bestDiff = candidate;
+        }
+      }
+      return bestDiff > 0;
     }
     return false;
   }
