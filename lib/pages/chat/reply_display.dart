@@ -16,6 +16,7 @@ class ReplyDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final timeline = controller.timeline;
     return AnimatedContainer(
       duration: FluffyThemes.animationDuration,
       curve: FluffyThemes.animationCurve,
@@ -35,13 +36,15 @@ class ReplyDisplay extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: controller.replyEvent != null
+            child: controller.replyEvent != null && timeline != null
                 ? ReplyContent(
                     controller.replyEvent!,
-                    timeline: controller.timeline!,
+                    timeline: timeline,
                   )
                 : _EditContent(
-                    controller.editEvent?.getDisplayEvent(controller.timeline!),
+                    timeline != null
+                        ? controller.editEvent?.getDisplayEvent(timeline)
+                        : controller.editEvent,
                   ),
           ),
           Padding(
