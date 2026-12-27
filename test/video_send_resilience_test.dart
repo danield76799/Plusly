@@ -24,5 +24,7 @@ void main() {
     );
     expect(source, contains('if (widget.outerContext.mounted)'));
     expect(source, contains('Theme.of(widget.outerContext)'));
+    expect(source, contains('if (hasVideo)'));
+    expect(source, contains('compress = false;'));
   });
 }
