@@ -21,10 +21,11 @@ extension ResizeImage on XFile {
         mediaInfo = await VideoCompress.compressVideo(
           path,
           quality: VideoQuality.DefaultQuality,
-        );
+        ).timeout(const Duration(seconds: 45));
       }
     } catch (e, s) {
       Logs().w('Error while compressing video', e, s);
+      VideoCompress.cancelCompression();
       compressFailed = true;
     }
 
@@ -39,32 +40,34 @@ extension ResizeImage on XFile {
         final lower = await VideoCompress.compressVideo(
           path,
           quality: VideoQuality.MediumQuality,
-        );
+        ).timeout(const Duration(seconds: 45));
         if (lower?.file != null) {
           mediaInfo = lower;
           if (await mediaInfo!.file!.length() > maxBytes) {
             final lowest = await VideoCompress.compressVideo(
               path,
               quality: VideoQuality.LowQuality,
-            );
+            ).timeout(const Duration(seconds: 45));
             if (lowest?.file != null) mediaInfo = lowest;
           }
         }
       } catch (e, s) {
         Logs().w('Error while re-compressing video', e, s);
+        VideoCompress.cancelCompression();
         // behoud de 720p-versie
       }
     }
 
     // Fallback naar originele bytes als compressie faalde
-    final bytes = (compressFailed || mediaInfo?.file == null)
+    final usedOriginal = compressFailed || mediaInfo?.file == null;
+    final bytes = usedOriginal
         ? await readAsBytes()
         : await mediaInfo!.file!.readAsBytes();
 
     return MatrixVideoFile(
       bytes: bytes,
-      name: name,
-      mimeType: mimeType,
+      name: name.isNotEmpty ? name : 'video.mp4',
+      mimeType: usedOriginal ? (mimeType ?? 'video/mp4') : 'video/mp4',
       width: mediaInfo?.width,
       height: mediaInfo?.height,
       duration: mediaInfo?.duration?.round(),

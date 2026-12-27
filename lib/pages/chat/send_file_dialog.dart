@@ -445,8 +445,8 @@ class SendFileDialogState extends State<SendFileDialog> {
         });
       }
       scaffoldMessenger.clearSnackBars();
-      if (mounted && widget.outerContext.mounted) {
-        final theme = Theme.of(context);
+      if (widget.outerContext.mounted) {
+        final theme = Theme.of(widget.outerContext);
         scaffoldMessenger.showSnackBar(
           SnackBar(
             backgroundColor: theme.colorScheme.errorContainer,
