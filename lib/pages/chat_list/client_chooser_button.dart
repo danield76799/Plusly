@@ -152,6 +152,7 @@ class ClientChooserButton extends StatelessWidget {
                             ),
                           ),
                         IconButton(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           icon: const Icon(Icons.edit_outlined, size: 18),
                           onPressed: () => controller.editBundlesForAccount(
                             client.userID,
