@@ -1,26 +1,26 @@
-# v1.4.17 — WhatsApp-stijl UX, Extera Next & FluffyChat 2.12 (december 2026)
+# v1.4.17 — WhatsApp-style UX, Extera Next & FluffyChat 2.12 (December 2026)
 
-## Nieuwe functies & WhatsApp-stijl verbeteringen
-- **Strakkere chat-AppBar & invoerbalk** (#26): dubbele iconen opgeruimd, aparte bel- en videobelknoppen, zwevende invoerpil en gekleurde bijlagen-iconen.
-- **WhatsApp-stijl berichtbubbels** (#27, #35): staartje aan de bovenhoek, subtiele schaduw, afzendernaam in de bubbel bij groepen, inline tijdstip bij korte berichten en overlappende reactiepil op de bubbelrand.
-- **Chatlijst & veegacties** (#28, #29, #35): vlakke rijen met ingesprongen scheidingslijn, avatar-preview bij tikken, ronde filter-pillen, en veegacties op chats (naar rechts = vastpinnen, naar links = ongelezen/gelezen markeren).
-- **Spraakberichten** (#37, #39): WhatsApp-groene verzendknop, rode opname-indicator, naar links vegen om opname te annuleren, afzender-avatar met microfoonbadge en `1x / 1.5x / 2x` snelheidspil; verstuurd als `audio/ogg; codecs=opus` voor volledige WhatsApp-compatibiliteit.
-- **Echt archiveren zonder verlaten** (#37): **Archiveren / Uit archief halen** in het chatmenu (via `low_priority`) zonder de kamer te verlaten.
-- **Fullscreen media-preview & spoiler-media (MSC4193)** (#37, #40): foto's schermvullend bekijken met inzoomen en bijschriftbalk vóór verzenden, plus optie om foto's/video's vervaagd als spoiler te versturen.
-- **Nieuwe groep aanmaken met uitnodigingslijst** (#40): direct deelnemers selecteren uit je contacten via chips tijdens het aanmaken van een groep.
-- **HTTP/3 (QUIC) & Android systeemproxy** (#41, #42): snellere en stabielere verbinding op Android via `cronet_http` met veilige fallback.
-- **AMOLED echt-zwart thema** (#50): **Puur zwart**-modus maakt nu ook de AppBar-kop, scaffold en alle containers echt `#000000`.
-- **Leesbewijzen als avatars (optie)** (#52): nieuwe schakelaar onder *Instellingen → Stijl* om leesbewijzen als kleine profielfoto's onder berichten te tonen.
-- **Extera Next & FluffyChat 2.12 ports** (#38, #46, #47): verfijnde zwevende datum-chip, snellere chat-zoekfunctie (behoudt resultaten bij tabwissel), MSC4553 doorgestuurde berichten, locatie-waarschuwing in openbare/grote groepen en soepelere swipe-to-reply.
+## New Features & WhatsApp-style Improvements
+- **Cleaner chat AppBar & input bar** (#26): removed duplicate icons, added separate voice and video call buttons, floating input pill, and colored attachment icons.
+- **WhatsApp-style message bubbles** (#27, #35): top-corner bubble tail, subtle shadow, sender name inside group bubbles, inline timestamp for short messages, and overlapping reaction pill on the bubble edge.
+- **Chat list & swipe actions** (#28, #29, #35): flat rows with indented dividers, tap-to-preview avatar dialog, rounded filter pills, and swipe actions (swipe right to pin/unpin, swipe left to mark unread/read).
+- **Voice messages** (#37, #39): WhatsApp-green send button, red recording indicator, swipe-left to cancel recording, sender avatar with mic badge, `1x / 1.5x / 2x` speed pill, and `audio/ogg; codecs=opus` MIME type for full WhatsApp compatibility.
+- **True archiving without leaving** (#37): **Archive / Unarchive** in the chat menu (via `low_priority`) without leaving the room.
+- **Fullscreen media preview & spoiler media (MSC4193)** (#37, #40): pinch-to-zoom fullscreen preview with caption bar before sending, plus option to send blurred spoiler images/videos.
+- **Improved group creation with invite list** (#40): select contacts directly via chips while creating a new group.
+- **HTTP/3 (QUIC) & Android system proxy** (#41, #42): faster, more resilient networking on Android via `cronet_http` with safe fallback.
+- **AMOLED pure black theme** (#50): **Pure black** mode now also makes the AppBar header, scaffold, and all surface containers true `#000000`.
+- **Read receipts as avatars (optional)** (#52): new toggle under *Settings → Style* to display small user avatars as read receipts below messages.
+- **Extera Next & FluffyChat 2.12 ports** (#38, #46, #47): polished floating date chip, faster chat search (preserves results across tab switches), MSC4553 forwarded messages, location sharing warning in public/large groups, and smoother swipe-to-reply.
 
-## Bugfixes & opschoning
-- **Datumscheiding (`Vandaag`)** (#53): opgelost dat er altijd een `Vandaag`-kopje verscheen boven het laatst verstuurde bericht.
-- **ReplyDisplay crash** (#51): null-check crash opgelost wanneer de timeline nog laadt tijdens bewerken/beantwoorden.
-- **Ongelezen-badge rechtsonder** (#45): ongelezen-teller en scroll-knop worden nu direct gewist bij het versturen van een bericht of onderaan komen.
-- **In-app updater** (#44): herkent nu alle buildnummer-offsets (`0` / `1000` / `2000`) zodat er geen valse update-meldingen meer komen.
-- **Berichtenmenu** (#33, #34, #35, #43): long-press opent weer het volledige berichtenmenu, dubbele *Bericht rapporteren* verwijderd, standaard 6 snelreacties toegevoegd, en *Verwijderen* direct onder *Beantwoorden* gezet.
-- **Archief** (#30, #31, #32): snellere laadtijd, HTTP 414-fout opgelost en losse Archief-balk bovenaan de chatlijst weggehaald.
-- **Meertaligheid & repo-opschoning** (#36, #49): alle nieuwe UI-teksten ondergebracht in `intl_en.arb` en `intl_nl.arb` (0 ontbrekende NL-vertalingen) en oude tijdelijke root-bestanden verwijderd.
+## Bug Fixes & Maintenance
+- **Date separator (`Today`)** (#53): fixed reversed-list index bug that showed a `Today` separator above every newly sent message.
+- **ReplyDisplay crash** (#51): fixed null-check crash when the timeline is reloading while replying or editing.
+- **Unread badge at bottom right** (#45): unread counter and scroll-down button are now cleared immediately when sending a message or reaching the bottom.
+- **In-app updater** (#44): recognizes all build-number offsets (`0` / `1000` / `2000`) to prevent false update notifications.
+- **Message context menu** (#33, #34, #35, #43): long-press opens the full context menu again, removed duplicate *Report message*, added 6 default quick reactions, and moved *Delete* directly below *Reply*.
+- **Archive** (#30, #31, #32): faster loading, fixed HTTP 414 error, and removed the top Archive banner from the chat list.
+- **Localization & repo cleanup** (#36, #49): moved all new UI strings into `intl_en.arb` and `intl_nl.arb` (0 missing Dutch translations) and removed stray root files.
 
 ---
 
