@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:matrix/matrix.dart';
-import 'package:video_compress/video_compress.dart';
+import 'package:light_compressor_v2/light_compressor_v2.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
@@ -234,13 +234,15 @@ class _VideoNoteRecordingDialogState extends State<VideoNoteRecordingDialog>
       // Compress and send in background
       var finalPath = xFile.path;
       try {
-        final mediaInfo = await VideoCompress.compressVideo(
-          xFile.path,
-          quality: VideoQuality.MediumQuality,
-          includeAudio: true,
+        final result = await LightCompressor().compressVideo(
+          path: xFile.path,
+          videoQuality: VideoQuality.medium,
+          android: AndroidConfig(isSharedStorage: false),
+          ios: IOSConfig(saveInGallery: false),
+          video: Video(videoName: capturedFileName, targetSizeMb: 5),
         );
-        if (mediaInfo?.file != null) {
-          finalPath = mediaInfo!.file!.path;
+        if (result is OnSuccess) {
+          finalPath = result.destinationPath;
         }
       } catch (e, s) {
         Logs().w('Video compression failed, using original', e, s);

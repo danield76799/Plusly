@@ -7,6 +7,7 @@
 - **Voice messages** (#37, #39): green send button, red recording indicator, swipe-left to cancel recording, sender avatar with mic badge, `1x / 1.5x / 2x` speed pill, and `audio/ogg; codecs=opus` MIME type for broad bridge compatibility.
 - **True archiving without leaving** (#37): **Archive / Unarchive** in the chat menu (via `low_priority`) without leaving the room.
 - **Fullscreen media preview & spoiler media (MSC4193)** (#37, #40): pinch-to-zoom fullscreen preview with caption bar before sending, plus option to send blurred spoiler images/videos.
+- **Hardware video compression** (#58, #60): migrated to `light_compressor_v2` for fast, reliable video compression on modern Android devices with timeout and safe fallback, plus visible error reporting if an upload fails.
 - **Improved group creation with invite list** (#40): select contacts directly via chips while creating a new group.
 - **HTTP/3 (QUIC) & Android system proxy** (#41, #42): faster, more resilient networking on Android via `cronet_http` with safe fallback.
 - **AMOLED pure black theme** (#50): **Pure black** mode now also makes the AppBar header, scaffold, and all surface containers true `#000000`.
