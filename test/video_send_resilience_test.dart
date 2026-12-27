@@ -9,12 +9,13 @@ String _stripComments(String source) {
 }
 
 void main() {
-  test('resizeVideo heeft timeout en valt veilig terug met video/mp4 MIME-type', () {
+  test('resizeVideo gebruikt LightCompressor met timeout en video/mp4 MIME-fallback', () {
     final source = _stripComments(
       File('lib/utils/resize_video.dart').readAsStringSync(),
     );
-    expect(source, contains('.timeout(const Duration(seconds: 45))'));
-    expect(source, contains('VideoCompress.cancelCompression()'));
+    expect(source, contains('LightCompressor()'));
+    expect(source, contains('.timeout(const Duration(seconds: 60))'));
+    expect(source, contains('LightCompressor().cancelCompression()'));
     expect(source, contains("'video/mp4'"));
   });
 
@@ -24,7 +25,5 @@ void main() {
     );
     expect(source, contains('if (widget.outerContext.mounted)'));
     expect(source, contains('Theme.of(widget.outerContext)'));
-    expect(source, contains('if (hasVideo)'));
-    expect(source, contains('compress = false;'));
   });
 }

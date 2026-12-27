@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 
 import 'package:camera/camera.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:light_compressor_v2/light_compressor_v2.dart';
 import 'package:matrix/matrix.dart';
 import 'package:path/path.dart' as path_lib;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
-import 'package:video_compress/video_compress.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:Pulsly/config/setting_keys.dart';
@@ -539,13 +539,15 @@ class RecordingViewModelState extends State<RecordingViewModel>
       // Compress video to square 1:1 aspect ratio
       var finalPath = xFile.path;
       try {
-        final mediaInfo = await VideoCompress.compressVideo(
-          xFile.path,
-          quality: VideoQuality.MediumQuality,
-          includeAudio: true,
+        final result = await LightCompressor().compressVideo(
+          path: xFile.path,
+          videoQuality: VideoQuality.medium,
+          android: AndroidConfig(isSharedStorage: false),
+          ios: IOSConfig(saveInGallery: false),
+          video: Video(videoName: fileName ?? 'video_note.mp4', targetSizeMb: 5),
         );
-        if (mediaInfo?.file != null) {
-          finalPath = mediaInfo!.file!.path;
+        if (result is OnSuccess) {
+          finalPath = result.destinationPath;
         }
       } catch (e, s) {
         Logs().w('Video compression failed, using original', e, s);

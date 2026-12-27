@@ -83,6 +83,7 @@ dependencies:
   intl: ^0.20.2
   latext: ^0.5.1
   latlong2: ^0.10.1
+  light_compressor_v2: ^1.15.0
   linkify: ^5.0.0
   marquee: ^2.3.0
   matrix:
@@ -121,7 +122,6 @@ dependencies:
   universal_html: ^2.3.0
   url_launcher: ^6.3.2
   uuid: ^4.5.3
-  video_compress: ^3.1.4
   video_player: ^2.11.1
   vodozemac: ^0.5.0
   wakelock_plus: ^1.5.2

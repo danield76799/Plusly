@@ -67,20 +67,6 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   final TextEditingController _labelTextController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    // Video-compressie via video_compress hapert op moderne Android-toestellen
-    // (o.a. HDR/HEVC); standaard uit voor video's, wel aan voor foto's.
-    final hasVideo = widget.files.any((f) {
-      final mime = f.mimeType ?? lookupMimeType(f.path);
-      return (mime ?? '').startsWith('video');
-    });
-    if (hasVideo) {
-      compress = false;
-    }
-  }
-
   void _openFullscreenPreview(Uint8List bytes, int index) {
     final theme = Theme.of(context);
     showGeneralDialog<void>(
