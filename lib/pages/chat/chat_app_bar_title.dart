@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:async/async.dart';
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
@@ -34,7 +35,13 @@ class ChatAppBarTitle extends StatelessWidget {
     final room = controller.room;
     final theme = Theme.of(context);
     return StreamBuilder(
-      stream: room.client.onSyncStatus.stream,
+      // Niet alleen op sync-status: een m.typing-ephemeral verandert de
+      // status niet, maar moet de kop wél meteen bijwerken. FluffyChat doet
+      // dit via de room-stream; hier combineren we beide bronnen.
+      stream: StreamGroup.merge<Object>([
+        room.client.onSyncStatus.stream,
+        room.client.onSync.stream,
+      ]),
       builder: (context, snapshot) {
         final status =
             room.client.onSyncStatus.value ??

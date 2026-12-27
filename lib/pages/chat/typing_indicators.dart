@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/pages/chat/chat.dart';
+import 'package:Pulsly/utils/stream_extension.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
@@ -19,12 +20,12 @@ class TypingIndicators extends StatelessWidget {
     const avatarSize = Avatar.defaultSize / 2;
 
     return StreamBuilder<Object>(
-      stream: controller.room.client.onSync.stream.where(
-        (syncUpdate) =>
-            syncUpdate.rooms?.join?[controller.room.id]?.ephemeral?.any(
-              (ephemeral) => ephemeral.type == 'm.typing',
-            ) ??
-            false,
+      // Rebuild op elke sync, niet alleen op een sync waarvan de SDK de
+      // m.typing-ephemeral in dit update-object meestuurt. Sommige
+      // sync-paden werken room.typingUsers wél bij maar laten het
+      // ephemeral-veld leeg; dan bleef de indicator onterecht weg.
+      stream: controller.room.client.onSync.stream.rateLimit(
+        const Duration(seconds: 1),
       ),
       builder: (context, _) {
         // FIX #13: create a copy to avoid mutating SDK internal list

@@ -142,26 +142,30 @@ class ChatEventList extends StatelessWidget {
                   }
                 }
                 if (i == 0) {
-                  if (timeline.canRequestFuture) {
-                    return Center(
-                      child: ElevatedButton(
-                        onPressed: controller.requestFuture,
-                        child: timeline.isRequestingFuture
-                            ? const LinearProgressIndicator()
-                            : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.arrow_downward),
-                                  const SizedBox(width: 5),
-                                  Text(L10n.of(context).loadMore),
-                                ],
-                              ),
-                      ),
-                    );
-                  }
+                  // Typing indicator hoort óók zichtbaar te zijn als er een
+                  // 'laad nieuwere berichten'-knop staat; voorheen verving die
+                  // knop het indicator-widget volledig.
                   return Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: [TypingIndicators(controller)],
+                    children: [
+                      TypingIndicators(controller),
+                      if (timeline.canRequestFuture)
+                        Center(
+                          child: ElevatedButton(
+                            onPressed: controller.requestFuture,
+                            child: timeline.isRequestingFuture
+                                ? const LinearProgressIndicator()
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.arrow_downward),
+                                      const SizedBox(width: 5),
+                                      Text(L10n.of(context).loadMore),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                    ],
                   );
                 }
 
