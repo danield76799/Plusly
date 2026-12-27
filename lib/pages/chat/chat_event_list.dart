@@ -278,15 +278,16 @@ class ChatEventList extends StatelessWidget {
     );
   }
 
-  /// Moet er een datum-scheiding voor dit bericht?
+  /// Moet er een datum-scheiding boven dit bericht?
   ///
-  /// Ja, als het bericht op een andere dag valt dan het vorige bericht.
-  /// Het allereerste bericht krijgt er ook één: dat geeft meteen houvast
-  /// over hoe oud het gesprek is.
+  /// In de omgekeerde lijst is `events[0]` het nieuwste bericht (onderaan) en
+  /// `events[index + 1]` het oudere bericht erboven. Een scheiding hoort boven
+  /// het oudste bericht van de lijst én wanneer dit bericht op een andere dag
+  /// valt dan het oudere bericht erboven.
   static bool _needsDateSeparator(List<Event> events, int index) {
-    if (index <= 0) return true;
-    final previous = events[index - 1];
+    if (index >= events.length - 1) return true;
+    final older = events[index + 1];
     final current = events[index];
-    return !previous.originServerTs.isSameDay(current.originServerTs);
+    return !older.originServerTs.isSameDay(current.originServerTs);
   }
 }
