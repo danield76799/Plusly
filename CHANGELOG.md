@@ -1,19 +1,20 @@
-# v1.4.17 — WhatsApp-style UX, Extera Next & FluffyChat 2.12 (December 2026)
+# v1.4.17 — UX, Networking & Stability Update (December 2026)
 
-## New Features & WhatsApp-style Improvements
+## New Features & Improvements
 - **Cleaner chat AppBar & input bar** (#26): removed duplicate icons, added separate voice and video call buttons, floating input pill, and colored attachment icons.
-- **WhatsApp-style message bubbles** (#27, #35): top-corner bubble tail, subtle shadow, sender name inside group bubbles, inline timestamp for short messages, and overlapping reaction pill on the bubble edge.
+- **Refined message bubbles** (#27, #35): top-corner bubble tail, subtle shadow, sender name inside group bubbles, inline timestamp for short messages, and overlapping reaction pill on the bubble edge.
 - **Chat list & swipe actions** (#28, #29, #35): flat rows with indented dividers, tap-to-preview avatar dialog, rounded filter pills, and swipe actions (swipe right to pin/unpin, swipe left to mark unread/read).
-- **Voice messages** (#37, #39): WhatsApp-green send button, red recording indicator, swipe-left to cancel recording, sender avatar with mic badge, `1x / 1.5x / 2x` speed pill, and `audio/ogg; codecs=opus` MIME type for full WhatsApp compatibility.
+- **Voice messages** (#37, #39): green send button, red recording indicator, swipe-left to cancel recording, sender avatar with mic badge, `1x / 1.5x / 2x` speed pill, and `audio/ogg; codecs=opus` MIME type for broad bridge compatibility.
 - **True archiving without leaving** (#37): **Archive / Unarchive** in the chat menu (via `low_priority`) without leaving the room.
 - **Fullscreen media preview & spoiler media (MSC4193)** (#37, #40): pinch-to-zoom fullscreen preview with caption bar before sending, plus option to send blurred spoiler images/videos.
 - **Improved group creation with invite list** (#40): select contacts directly via chips while creating a new group.
 - **HTTP/3 (QUIC) & Android system proxy** (#41, #42): faster, more resilient networking on Android via `cronet_http` with safe fallback.
 - **AMOLED pure black theme** (#50): **Pure black** mode now also makes the AppBar header, scaffold, and all surface containers true `#000000`.
 - **Read receipts as avatars (optional)** (#52): new toggle under *Settings → Style* to display small user avatars as read receipts below messages.
-- **Extera Next & FluffyChat 2.12 ports** (#38, #46, #47): polished floating date chip, faster chat search (preserves results across tab switches), MSC4553 forwarded messages, location sharing warning in public/large groups, and smoother swipe-to-reply.
+- **Chat polish & safety** (#38, #46, #47): polished floating date chip, faster chat search (preserves results across tab switches), MSC4553 forwarded messages, location sharing warning in public/large groups, and smoother swipe-to-reply.
 
 ## Bug Fixes & Maintenance
+- **Account menu edit icon** (#56): fixed white-on-white edit icon in light theme.
 - **Date separator (`Today`)** (#53): fixed reversed-list index bug that showed a `Today` separator above every newly sent message.
 - **ReplyDisplay crash** (#51): fixed null-check crash when the timeline is reloading while replying or editing.
 - **Unread badge at bottom right** (#45): unread counter and scroll-down button are now cleared immediately when sending a message or reaching the bottom.
