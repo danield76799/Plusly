@@ -183,6 +183,9 @@ class SendFileDialogState extends State<SendFileDialog> {
     final l10n = L10n.of(context);
     final errorBg = Theme.of(context).colorScheme.errorContainer;
     final errorFg = Theme.of(context).colorScheme.onErrorContainer;
+    final label = _labelTextController.text.trim();
+    final convertLinebreaks =
+        Matrix.of(context).client.convertLinebreaksInFormatting;
 
     try {
       setState(() {
@@ -381,8 +384,6 @@ class SendFileDialogState extends State<SendFileDialog> {
           scaffoldMessenger.clearSnackBars();
         }
 
-        if (!mounted) return;
-        final label = _labelTextController.text.trim();
         final extraContent = <String, dynamic>{};
 
         if (label.isNotEmpty) {
@@ -392,9 +393,7 @@ class SendFileDialogState extends State<SendFileDialog> {
             getEmotePacks: () =>
                 widget.room.getImagePacksFlat(ImagePackUsage.emoticon),
             getMention: widget.room.getMention,
-            convertLinebreaks: Matrix.of(
-              context,
-            ).client.convertLinebreaksInFormatting,
+            convertLinebreaks: convertLinebreaks,
           );
 
           // if the decoded html is the same as the body, there is no need in sending a formatted message
