@@ -17,13 +17,14 @@ void main() {
     expect(source, contains('.timeout(const Duration(seconds: 60))'));
     expect(source, contains('LightCompressor().cancelCompression()'));
     expect(source, contains("'video/mp4'"));
+    expect(source, contains('Unable to read compressed video'));
   });
 
   test('SendFileDialog toont verzendfouten ook nadat het dialoog is gesloten', () {
     final source = _stripComments(
       File('lib/pages/chat/send_file_dialog.dart').readAsStringSync(),
     );
-    expect(source, contains('if (widget.outerContext.mounted)'));
-    expect(source, contains('Theme.of(widget.outerContext)'));
+    expect(source, contains('final errorBg = Theme.of(context).colorScheme.errorContainer;'));
+    expect(source, contains('backgroundColor: errorBg'));
   });
 }

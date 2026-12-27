@@ -167,6 +167,8 @@ class SendFileDialogState extends State<SendFileDialog> {
   Future<void> _send() async {
     final scaffoldMessenger = ScaffoldMessenger.of(widget.outerContext);
     final l10n = L10n.of(context);
+    final errorBg = Theme.of(context).colorScheme.errorContainer;
+    final errorFg = Theme.of(context).colorScheme.onErrorContainer;
 
     try {
       setState(() {
@@ -445,21 +447,21 @@ class SendFileDialogState extends State<SendFileDialog> {
         });
       }
       scaffoldMessenger.clearSnackBars();
-      if (widget.outerContext.mounted) {
-        final theme = Theme.of(widget.outerContext);
-        scaffoldMessenger.showSnackBar(
-          SnackBar(
-            backgroundColor: theme.colorScheme.errorContainer,
-            closeIconColor: theme.colorScheme.onErrorContainer,
-            content: Text(
-              e.toLocalizedString(widget.outerContext),
-              style: TextStyle(color: theme.colorScheme.onErrorContainer),
-            ),
-            duration: const Duration(seconds: 30),
-            showCloseIcon: true,
+      final errorText = widget.outerContext.mounted
+          ? e.toLocalizedString(widget.outerContext)
+          : e.toString();
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          backgroundColor: errorBg,
+          closeIconColor: errorFg,
+          content: Text(
+            errorText,
+            style: TextStyle(color: errorFg),
           ),
-        );
-      }
+          duration: const Duration(seconds: 30),
+          showCloseIcon: true,
+        ),
+      );
       rethrow;
     } finally {
       await ForegroundServices.stopService('send_files');
