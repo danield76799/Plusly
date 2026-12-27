@@ -67,6 +67,20 @@ class SendFileDialogState extends State<SendFileDialog> {
 
   final TextEditingController _labelTextController = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    // Galerijvideo's worden standaard ongecomprimeerd verzonden. De
+    // hardware-transcoder (LightCompressor) kan op HDR/HEVC-video's van
+    // galerijen eindeloos hangen; met compressie uit werkt verzenden wel.
+    // De schakelaar blijft beschikbaar voor grote video's.
+    final heeftVideo = widget.files.any((file) {
+      final mime = file.mimeType ?? lookupMimeType(file.path);
+      return (mime ?? '').startsWith('video');
+    });
+    if (heeftVideo) compress = false;
+  }
+
   void _openFullscreenPreview(Uint8List bytes, int index) {
     final theme = Theme.of(context);
     showGeneralDialog<void>(
@@ -239,14 +253,19 @@ class SendFileDialogState extends State<SendFileDialog> {
             ? xfile.name
             : "file.${mimeType?.split('/').last ?? 'bin'}";
 
-        // If file is a video, shrink it!
+        // If file is a video, shrink it — maar alleen als dat nodig is.
+        // Elke video >20 KB door de hardware-transcoder halen kost tijd en
+        // kan op galerijvideo's (HDR/HEVC) mislukken; voor een video die al
+        // onder de uploadlimiet zit, is ongewijzigd verzenden sneller en
+        // betrouwbaarder.
+        final effectiveMax = (maxUploadSize > 30 * 1000 * 1000 ? 30 * 1000 * 1000 : maxUploadSize);
+        final videoNeedsCompression = length > effectiveMax;
         if (PlatformInfos.isMobile &&
             mimeType != null &&
             mimeType.startsWith('video') &&
-            length > minSizeToCompress &&
+            videoNeedsCompression &&
             compress) {
           scaffoldMessenger.showLoadingSnackBar(l10n.compressVideo);
-          final effectiveMax = (maxUploadSize > 30 * 1000 * 1000 ? 30 * 1000 * 1000 : maxUploadSize);
           ShareEventLog().add('share_video-compressie', {
             'bytes': length,
             'max': effectiveMax,
@@ -254,6 +273,18 @@ class SendFileDialogState extends State<SendFileDialog> {
           });
           file = await xfile.resizeVideo(maxBytes: effectiveMax);
           ShareEventLog().add('share_video-klaar', {'bytes': file.bytes.length});
+        } else if (mimeType != null &&
+            mimeType.startsWith('video') &&
+            !videoNeedsCompression) {
+          // Geen onnodige transcode: lees de oorspronkelijke video direct.
+          if (length > maxUploadSize) {
+            throw FileTooBigMatrixException(length, maxUploadSize);
+          }
+          file = MatrixVideoFile(
+            bytes: await xfile.readAsBytes(),
+            name: name,
+            mimeType: mimeType,
+          );
         } else if (mimeType != null &&
             mimeType.startsWith('image') &&
             length > minSizeToCompress &&

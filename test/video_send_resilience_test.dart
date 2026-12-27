@@ -18,6 +18,16 @@ void main() {
     expect(source, contains('LightCompressor().cancelCompression()'));
     expect(source, contains("'video/mp4'"));
     expect(source, contains('Unable to read compressed video'));
+    expect(source, contains('.timeout(const Duration(seconds: 10))'));
+  });
+
+  test('kleine galerijvideo wordt niet onnodig gecomprimeerd', () {
+    final source = _stripComments(
+      File('lib/pages/chat/send_file_dialog.dart').readAsStringSync(),
+    );
+    expect(source, contains('videoNeedsCompression'));
+    expect(source, contains('!videoNeedsCompression'));
+    expect(source, contains('if (heeftVideo) compress = false;'));
   });
 
   test('SendFileDialog toont verzendfouten ook nadat het dialoog is gesloten', () {

@@ -76,7 +76,9 @@ extension ResizeImage on XFile {
     if (!PlatformInfos.isMobile) return null;
 
     try {
-      final thumbnailPath = await LightCompressor().getVideoThumbnail(path);
+      final thumbnailPath = await LightCompressor()
+          .getVideoThumbnail(path)
+          .timeout(const Duration(seconds: 10));
       final bytes = await XFile(thumbnailPath).readAsBytes();
       return MatrixImageFile(bytes: bytes, name: name);
     } catch (e, s) {
