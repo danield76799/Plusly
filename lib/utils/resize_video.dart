@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cross_file/cross_file.dart';
 import 'package:light_compressor_v2/light_compressor_v2.dart';
 import 'package:matrix/matrix.dart';
@@ -45,9 +47,18 @@ extension ResizeImage on XFile {
       LightCompressor().cancelCompression();
     }
 
-    final bytes = destinationPath != null
-        ? await XFile(destinationPath).readAsBytes()
-        : await readAsBytes();
+    Uint8List bytes;
+    if (destinationPath != null) {
+      try {
+        bytes = await XFile(destinationPath).readAsBytes();
+      } catch (e, s) {
+        Logs().w('Unable to read compressed video, falling back to original', e, s);
+        destinationPath = null;
+        bytes = await readAsBytes();
+      }
+    } else {
+      bytes = await readAsBytes();
+    }
 
     return MatrixVideoFile(
       bytes: bytes,
