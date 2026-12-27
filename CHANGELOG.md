@@ -1,3 +1,29 @@
+# v1.4.17 — WhatsApp-stijl UX, Extera Next & FluffyChat 2.12 (december 2026)
+
+## Nieuwe functies & WhatsApp-stijl verbeteringen
+- **Strakkere chat-AppBar & invoerbalk** (#26): dubbele iconen opgeruimd, aparte bel- en videobelknoppen, zwevende invoerpil en gekleurde bijlagen-iconen.
+- **WhatsApp-stijl berichtbubbels** (#27, #35): staartje aan de bovenhoek, subtiele schaduw, afzendernaam in de bubbel bij groepen, inline tijdstip bij korte berichten en overlappende reactiepil op de bubbelrand.
+- **Chatlijst & veegacties** (#28, #29, #35): vlakke rijen met ingesprongen scheidingslijn, avatar-preview bij tikken, ronde filter-pillen, en veegacties op chats (naar rechts = vastpinnen, naar links = ongelezen/gelezen markeren).
+- **Spraakberichten** (#37, #39): WhatsApp-groene verzendknop, rode opname-indicator, naar links vegen om opname te annuleren, afzender-avatar met microfoonbadge en `1x / 1.5x / 2x` snelheidspil; verstuurd als `audio/ogg; codecs=opus` voor volledige WhatsApp-compatibiliteit.
+- **Echt archiveren zonder verlaten** (#37): **Archiveren / Uit archief halen** in het chatmenu (via `low_priority`) zonder de kamer te verlaten.
+- **Fullscreen media-preview & spoiler-media (MSC4193)** (#37, #40): foto's schermvullend bekijken met inzoomen en bijschriftbalk vóór verzenden, plus optie om foto's/video's vervaagd als spoiler te versturen.
+- **Nieuwe groep aanmaken met uitnodigingslijst** (#40): direct deelnemers selecteren uit je contacten via chips tijdens het aanmaken van een groep.
+- **HTTP/3 (QUIC) & Android systeemproxy** (#41, #42): snellere en stabielere verbinding op Android via `cronet_http` met veilige fallback.
+- **AMOLED echt-zwart thema** (#50): **Puur zwart**-modus maakt nu ook de AppBar-kop, scaffold en alle containers echt `#000000`.
+- **Leesbewijzen als avatars (optie)** (#52): nieuwe schakelaar onder *Instellingen → Stijl* om leesbewijzen als kleine profielfoto's onder berichten te tonen.
+- **Extera Next & FluffyChat 2.12 ports** (#38, #46, #47): verfijnde zwevende datum-chip, snellere chat-zoekfunctie (behoudt resultaten bij tabwissel), MSC4553 doorgestuurde berichten, locatie-waarschuwing in openbare/grote groepen en soepelere swipe-to-reply.
+
+## Bugfixes & opschoning
+- **Datumscheiding (`Vandaag`)** (#53): opgelost dat er altijd een `Vandaag`-kopje verscheen boven het laatst verstuurde bericht.
+- **ReplyDisplay crash** (#51): null-check crash opgelost wanneer de timeline nog laadt tijdens bewerken/beantwoorden.
+- **Ongelezen-badge rechtsonder** (#45): ongelezen-teller en scroll-knop worden nu direct gewist bij het versturen van een bericht of onderaan komen.
+- **In-app updater** (#44): herkent nu alle buildnummer-offsets (`0` / `1000` / `2000`) zodat er geen valse update-meldingen meer komen.
+- **Berichtenmenu** (#33, #34, #35, #43): long-press opent weer het volledige berichtenmenu, dubbele *Bericht rapporteren* verwijderd, standaard 6 snelreacties toegevoegd, en *Verwijderen* direct onder *Beantwoorden* gezet.
+- **Archief** (#30, #31, #32): snellere laadtijd, HTTP 414-fout opgelost en losse Archief-balk bovenaan de chatlijst weggehaald.
+- **Meertaligheid & repo-opschoning** (#36, #49): alle nieuwe UI-teksten ondergebracht in `intl_en.arb` en `intl_nl.arb` (0 ontbrekende NL-vertalingen) en oude tijdelijke root-bestanden verwijderd.
+
+---
+
 # Unreleased — Android toolchain-migratie (AGP 9 / Gradle 9)
 
 ## Toolchain & dependencies
