@@ -36,5 +36,6 @@ void main() {
     );
     expect(source, contains('final errorBg = Theme.of(context).colorScheme.errorContainer;'));
     expect(source, contains('backgroundColor: errorBg'));
+    expect(source, isNot(contains('if (!mounted) return;\n        final label')));
   });
 }
