@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/safe_file_name.dart';
 
 enum BackgroundAudioStatus { idle, loading, playing, paused, completed }
 
@@ -231,7 +232,11 @@ class BackgroundAudioPlayerState extends State<BackgroundAudioPlayer>
         final fileName = Uri.encodeComponent(
           event.attachmentOrThumbnailMxcUrl()!.pathSegments.last,
         );
-        var file = File('${tempDir.path}/${fileName}_${matrixFile.name}');
+        var file = safeFileInDirectory(
+          tempDir,
+          '${fileName}_${matrixFile.name}',
+          fallback: 'audio',
+        );
         await file.writeAsBytes(matrixFile.bytes);
 
         // Convert ogg to caf on iOS

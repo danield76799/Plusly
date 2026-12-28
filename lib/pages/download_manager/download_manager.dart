@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,7 @@ import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 
 import 'package:Pulsly/utils/downloads_directory.dart';
+import 'package:Pulsly/utils/safe_file_name.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
 sealed class DownloadEvent {
@@ -89,7 +91,10 @@ class Download {
   void start(BuildContext context) async {
     try {
       final mx = Matrix.of(context).client;
-      downloadPath = getDownloadsDirectory();
+      downloadPath = await getDownloadsDirectory();
+      final downloadDirectory = Directory(downloadPath);
+      await downloadDirectory.create(recursive: true);
+      final targetFile = safeFileInDirectory(downloadDirectory, name);
 
       httpUrl = (await Uri.parse(url).getDownloadUri(mx)).toString();
 
@@ -98,7 +103,7 @@ class Download {
 
       response = dio.download(
         httpUrl,
-        "$downloadPath/$name",
+        targetFile.path,
         onReceiveProgress: (received, total) {
           receivedBytes = received;
           totalBytes = total;
@@ -142,11 +147,11 @@ class Download {
             downloadName: name,
             downloadUrl: url,
             success: true,
-            filePath: "$downloadPath/$name",
+            filePath: targetFile.path,
           ),
         );
         manager._removeDownload(this);
-        Logs().w("Download completed and saved to $downloadPath/$name");
+        Logs().w("Download completed and saved to ${targetFile.path}");
       }
     } catch (e) {
       if (!_isCompleted) {

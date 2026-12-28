@@ -41,10 +41,9 @@ class LlmProviderConfig {
   });
 }
 
-// WARNING: These keys are embedded in the compiled APK binary.
-// Anyone decompiling the APK can extract them. For production,
-// consider a server-side proxy or per-user keys.
-// ── API keys injected at build time via --dart-define ──────────────
+// Keys worden NIET meer in publieke CI-builds ingebakken. Laat ze alleen
+// via --dart-define meekomen voor een privé/dev-build of gebruik een proxy.
+// De released APK bevat anders een uitleesbare provider-key.
 const _groqKey = String.fromEnvironment('GROQ_API_KEY');
 const _cerebrasKey = String.fromEnvironment('CEREBRAS_API_KEY');
 const _ollamaKey = String.fromEnvironment('OLLAMA_API_KEY');

@@ -64,7 +64,7 @@ dependencies:
   flutter_typeahead: ## Custom fork from flutter_typeahead since the package is not maintain well.
     git:
       url: https://github.com/famedly/flutter_typeahead.git
-      ref: main
+      ref: 3e209e67aa6e780cba61ced06cf49d2babbbcaa4
   flutter_vodozemac: ^0.5.0
   flutter_web_auth_2: ^6.1.0
   flutter_webrtc: ^1.4.1

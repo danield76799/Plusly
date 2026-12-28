@@ -13,6 +13,7 @@ import 'package:Pulsly/pages/image_viewer/image_viewer.dart';
 import 'package:Pulsly/utils/localized_exception_extension.dart';
 import 'package:Pulsly/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
+import 'package:Pulsly/utils/safe_file_name.dart';
 import 'package:Pulsly/widgets/blur_hash.dart';
 import '../../../utils/error_reporter.dart';
 import '../../widgets/mxc_image.dart';
@@ -76,7 +77,11 @@ class EventVideoPlayerState extends State<EventVideoPlayer> {
           final fileName = mxcUrl != null
               ? Uri.encodeComponent(mxcUrl.pathSegments.last)
               : 'video_${DateTime.now().millisecondsSinceEpoch}';
-          final file = File('${tempDir.path}/${fileName}_${videoFile.name}');
+          final file = safeFileInDirectory(
+            tempDir,
+            '${fileName}_${videoFile.name}',
+            fallback: 'video',
+          );
           if (await file.exists() == false) {
             await file.writeAsBytes(videoFile.bytes);
           }
