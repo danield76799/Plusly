@@ -47,18 +47,19 @@ class ReplyDisplay extends StatelessWidget {
                         : controller.editEvent,
                   ),
           ),
-          Padding(
-            padding: const .symmetric(horizontal: 8),
-            child: IconButton(
-              tooltip: L10n.of(context).mention,
-              icon: controller.replyMention
-                  ? const Icon(Icons.notifications_active_outlined)
-                  : const Icon(Icons.notifications_off_outlined),
-              onPressed: () {
-                controller.setReplyMention(!controller.replyMention);
-              },
+          if (controller.replyEvent != null)
+            Padding(
+              padding: const .symmetric(horizontal: 8),
+              child: IconButton(
+                tooltip: L10n.of(context).mention,
+                icon: controller.replyMention
+                    ? const Icon(Icons.notifications_active_outlined)
+                    : const Icon(Icons.notifications_off_outlined),
+                onPressed: () {
+                  controller.setReplyMention(!controller.replyMention);
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -80,16 +81,21 @@ class _EditContent extends StatelessWidget {
     return Row(
       children: <Widget>[
         Icon(Icons.edit, color: theme.colorScheme.primary),
-        Container(width: 15.0),
-        Text(
-          event.calcLocalizedBodyFallback(
-            MatrixLocals(L10n.of(context)),
-            withSenderNamePrefix: false,
-            hideReply: true,
+        const SizedBox(width: 15.0),
+        Expanded(
+          child: Text(
+            event
+                .calcLocalizedBodyFallback(
+                  MatrixLocals(L10n.of(context)),
+                  withSenderNamePrefix: false,
+                  hideReply: true,
+                )
+                .trim()
+                .replaceAll('\n', ' '),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TextStyle(color: theme.textTheme.bodyMedium!.color),
           ),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-          style: TextStyle(color: theme.textTheme.bodyMedium!.color),
         ),
       ],
     );
