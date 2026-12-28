@@ -92,7 +92,7 @@ class _PagedZoomableImagesState extends State<_PagedZoomableImages> {
     }
   }
 
-  void _onPointerUp(PointerUpEvent _) {
+  void _onPointerRelease() {
     _activePointers = (_activePointers - 1).clamp(0, 999);
     if (_activePointers < 2) {
       _scrollLocked.value = false;
@@ -107,10 +107,11 @@ class _PagedZoomableImagesState extends State<_PagedZoomableImages> {
 
   @override
   Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
     return Listener(
       onPointerDown: _onPointerDown,
-      onPointerUp: _onPointerUp,
-      onPointerCancel: (_) => _onPointerUp,
+      onPointerUp: (_) => _onPointerRelease(),
+      onPointerCancel: (_) => _onPointerRelease(),
       child: ValueListenableBuilder<bool>(
         valueListenable: _scrollLocked,
         builder: (context, locked, _) => PageView.builder(
@@ -147,6 +148,8 @@ class _PagedZoomableImagesState extends State<_PagedZoomableImages> {
                         child: MxcImage(
                           key: ValueKey(event.eventId),
                           event: event,
+                          width: viewport.width,
+                          height: viewport.height,
                           fit: BoxFit.contain,
                           isThumbnail: false,
                           animated: true,

@@ -104,15 +104,29 @@ class ImageViewerController extends State<ImageViewer> {
     final currentIndex = _index;
     // Preload next image
     if (currentIndex < allEvents.length - 1) {
-      unawaited(allEvents[currentIndex + 1].downloadAndDecryptAttachment(
-        getThumbnail: false,
-      ));
+      unawaited(
+        allEvents[currentIndex + 1]
+            .downloadAndDecryptAttachment(getThumbnail: false)
+            .then<void>(
+              (_) {},
+              onError: (e, s) {
+                Logs().d('Preload next image failed', e, s);
+              },
+            ),
+      );
     }
     // Preload previous image
     if (currentIndex > 0) {
-      unawaited(allEvents[currentIndex - 1].downloadAndDecryptAttachment(
-        getThumbnail: false,
-      ));
+      unawaited(
+        allEvents[currentIndex - 1]
+            .downloadAndDecryptAttachment(getThumbnail: false)
+            .then<void>(
+              (_) {},
+              onError: (e, s) {
+                Logs().d('Preload previous image failed', e, s);
+              },
+            ),
+      );
     }
   }
 
