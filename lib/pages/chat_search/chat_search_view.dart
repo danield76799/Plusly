@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:Pulsly/config/themes.dart';
+import 'package:Pulsly/utils/app_logger.dart';
 import 'package:Pulsly/utils/date_time_extension.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/chat_search/chat_search_files_tab.dart';
@@ -215,7 +216,8 @@ class ChatSearchView extends StatelessWidget {
     List<User> members;
     try {
       members = await room.requestParticipants();
-    } catch (_) {
+    } catch (e, s) {
+      AppLogger.warning('Deelnemers laden voor afzenderfilter mislukt', e, s);
       members = [];
     }
     if (!context.mounted) return;

@@ -594,7 +594,8 @@ class ChatListController extends State<ChatList>
                 .take(10)
                 .toList();
             return events;
-          } catch (_) {
+          } catch (e, s) {
+            Logs().w('Lokale zoekactie in chatlijst mislukt', e, s);
             return <sdk.Event>[];
           } finally {
             temporaryTimeline?.cancelSubscriptions();

@@ -257,8 +257,10 @@ Future<void> _initializeApp() async {
       await ScheduledMessageManager.flush(
         clients: {for (final c in clients) c.clientName: c},
       );
-    } catch (_) {
-      // UI not affected.
+    } catch (e, s) {
+      // Best-effort, maar niet spoorloos: een blijvende flush-fout moet in
+      // de diagnose zichtbaar zijn zonder de UI te blokkeren.
+      AppLogger.warning('Scheduled messages flush bij opstarten mislukt', e, s);
     }
   });
 
@@ -271,8 +273,9 @@ Future<void> _initializeApp() async {
       await ScheduledMessageManager.flush(
         clients: {for (final c in clients) c.clientName: c},
       );
-    } catch (_) {
-      // best-effort
+    } catch (e, s) {
+      // best-effort, maar loggen zodat een terugkerende fout opvalt
+      AppLogger.warning('Scheduled messages flush-timer mislukt', e, s);
     }
   });
 

@@ -606,7 +606,7 @@ class ChatController extends State<ChatPageWithRoom>
   @override
   void updateView() {
     if (!context.mounted) return;
-    Logs().d('[EchoDiag] updateView() — setState fires; timeline.events.length = ${timeline?.events.length ?? "null"}');
+    // (debug logging verwijderd: EchoDiag was alleen voor de ontwikkeling)
     setState(() {});
   }
 
@@ -763,7 +763,8 @@ class ChatController extends State<ChatPageWithRoom>
 
   Future<void> _insert(int index) async {
     final firstEvent = timeline?.events.firstOrNull;
-    Logs().d('[EchoDiag] _insert(index=$index) — timeline.events.length=${timeline?.events.length ?? "null"}, firstEventId=${firstEvent?.eventId}, firstTxid=${firstEvent?.transactionId}, firstType=${firstEvent?.type}');
+    // Debugtrace van de insert is verwijderd; de timeline-callbacks blijven
+    // de enige bron van waarheid.
     if (index > 0) return;
     final eventId = firstEvent?.transactionId ?? firstEvent?.eventId;
     animateInEventId = eventId;
@@ -942,7 +943,6 @@ class ChatController extends State<ChatPageWithRoom>
     // Fire-and-forget the actual send. We only react to failures here.
     // Generate our own txid so we can reliably identify the local echo.
     final txid = room.client.generateUniqueTransactionId();
-    Logs().d('[EchoDiag] send() pre-send — timeline.events.length=${timeline?.events.length ?? "null"}, txid=$txid');
     final sendFuture = room.sendTextEvent(
       text,
       txid: txid,
@@ -955,12 +955,7 @@ class ChatController extends State<ChatPageWithRoom>
           thread?.lastEvent?.eventId ?? thread?.rootEvent.eventId,
     );
 
-    sendFuture.then((_) {
-      Logs().d('[EchoDiag] sendFuture resolved — timeline.events.length=${timeline?.events.length ?? "null"}, txid=$txid');
-    }, onError: (e) {
-      Logs().e('[EchoDiag] sendFuture ERROR — txid=$txid, error=$e');
-    });
-    Logs().v('[SendEcho] txid=$txid');
+    // De sendFuture wordt hieronder gebruikt voor de UI-scroll en foutmelding.
 
     // FluffyChat-style: do NOT call requestFuture/requestHistory or clear
     // the timeline here. Those mutate timeline.events mid-send and can move
