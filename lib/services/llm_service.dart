@@ -41,9 +41,10 @@ class LlmProviderConfig {
   });
 }
 
-// Keys worden NIET meer in publieke CI-builds ingebakken. Laat ze alleen
-// via --dart-define meekomen voor een privé/dev-build of gebruik een proxy.
-// De released APK bevat anders een uitleesbare provider-key.
+// Let op: deze keys worden via --dart-define in de APK ingebakken en zijn
+// dus uitleesbaar voor wie de APK decompileert. De CI levert ze mee zodat
+// vertalen out-of-the-box werkt; een proxy of gebruikerskey blijft de
+// veiligere oplossing.
 const _groqKey = String.fromEnvironment('GROQ_API_KEY');
 const _cerebrasKey = String.fromEnvironment('CEREBRAS_API_KEY');
 const _ollamaKey = String.fromEnvironment('OLLAMA_API_KEY');
