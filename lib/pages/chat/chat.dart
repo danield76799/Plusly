@@ -937,10 +937,7 @@ class ChatController extends State<ChatPageWithRoom>
         okLabel: l10n.sendAsText,
         cancelLabel: l10n.cancel,
       );
-      if (dialogResult == OkCancelResult.cancel) {
-        _isSending = false;
-        return;
-      }
+      if (dialogResult == OkCancelResult.cancel) return;
     }
 
     // Fire-and-forget the actual send. We only react to failures here.
@@ -1483,26 +1480,17 @@ class ChatController extends State<ChatPageWithRoom>
     if (client == null) {
       return;
     }
-    // Alleen van client wisselen als dat echt nodig is. setSendingClient()
-    // cancelt de timeline en start een nieuwe load; dat mag een bewerking
-    // van een bericht in dezelfde account niet onderbreken.
-    if (sendingClient.userID != client.userID) {
-      setSendingClient(client);
-    }
-    final timelineBeforeEdit = timeline;
-    final body = timelineBeforeEdit == null
-        ? event.body
-        : event
-              .getDisplayEvent(timelineBeforeEdit)
-              .calcLocalizedBodyFallback(
-                MatrixLocals(L10n.of(context)),
-                withSenderNamePrefix: false,
-                hideReply: true,
-              );
+    setSendingClient(client);
     setState(() {
       pendingText = sendController.text;
       editEvent = event;
-      sendController.text = body;
+      sendController.text = editEvent!
+          .getDisplayEvent(timeline!)
+          .calcLocalizedBodyFallback(
+            MatrixLocals(L10n.of(context)),
+            withSenderNamePrefix: false,
+            hideReply: true,
+          );
       _selection.clear();
     });
     inputFocus.requestFocus();
