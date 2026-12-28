@@ -914,7 +914,15 @@ class ChatController extends State<ChatPageWithRoom>
     // Capture these BEFORE _clearComposer() wipes the composer state.
     final editEventId = editEvent?.eventId;
     final replyToEvent = replyEvent;
+    final restorePendingText = editEvent != null ? pendingText : '';
     _clearComposer();
+    if (restorePendingText.isNotEmpty) {
+      sendController.value = TextEditingValue(
+        text: restorePendingText,
+        selection: TextSelection.collapsed(offset: restorePendingText.length),
+      );
+      _inputTextIsEmpty = false;
+    }
     setState(() {});
 
     if (inputFocus.hasFocus) {
@@ -1472,6 +1480,8 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void editSelectedEventAction({Event? event}) {
+    final timeline = this.timeline;
+    if (timeline == null) return;
     event ??= selectedEvents.first;
     final client = currentRoomBundle.firstWhere(
       (cl) => event!.senderId == cl!.userID,
@@ -1481,16 +1491,24 @@ class ChatController extends State<ChatPageWithRoom>
       return;
     }
     setSendingClient(client);
+    final editedText = event
+        .getDisplayEvent(timeline)
+        .calcLocalizedBodyFallback(
+          MatrixLocals(L10n.of(context)),
+          withSenderNamePrefix: false,
+          hideReply: true,
+        );
     setState(() {
-      pendingText = sendController.text;
+      if (editEvent == null) {
+        pendingText = sendController.text;
+      }
+      replyEvent = null;
       editEvent = event;
-      sendController.text = editEvent!
-          .getDisplayEvent(timeline!)
-          .calcLocalizedBodyFallback(
-            MatrixLocals(L10n.of(context)),
-            withSenderNamePrefix: false,
-            hideReply: true,
-          );
+      sendController.value = TextEditingValue(
+        text: editedText,
+        selection: TextSelection.collapsed(offset: editedText.length),
+      );
+      _inputTextIsEmpty = editedText.isEmpty;
       _selection.clear();
     });
     inputFocus.requestFocus();
@@ -1832,7 +1850,11 @@ class ChatController extends State<ChatPageWithRoom>
 
   void cancelReplyEventAction() => setState(() {
     if (editEvent != null) {
-      sendController.text = pendingText;
+      sendController.value = TextEditingValue(
+        text: pendingText,
+        selection: TextSelection.collapsed(offset: pendingText.length),
+      );
+      _inputTextIsEmpty = pendingText.isEmpty;
       pendingText = '';
     }
     replyEvent = null;
