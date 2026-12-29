@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/utils/app_logger.dart';
+import 'package:Pulsly/utils/chat_snooze.dart';
 import 'package:Pulsly/utils/client_manager.dart';
 import 'package:Pulsly/utils/foreground_services.dart';
 import 'package:Pulsly/utils/notification_background_handler.dart';
@@ -137,6 +138,7 @@ Future<void> _initializeApp() async {
   // op de SDK-teller — precies waar de bridge hem terugzet. Zie
   // lib/utils/room_unread_extension.dart.
   await RoomUnreadX.hydrate();
+  await ChatSnoozeService.hydrate();
 
   // De app-brede tekstschaal begint op de BEWAARDE waarde, zodat een
   // herstart de gekozen maat meteen toont. De notifier is de brug naar de

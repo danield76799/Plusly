@@ -4290,5 +4290,15 @@
   "sharedMediaDescription": "Blader door foto's, video's, links en bestanden",
   "markAllAsRead": "Alles als gelezen markeren",
   "markAllAsReadDescription": "Markeer alle ongelezen chats als gelezen en wis ongelezen badges.",
-  "allChatsMarkedAsRead": "Alle chats als gelezen gemarkeerd"
+  "allChatsMarkedAsRead": "Alle chats als gelezen gemarkeerd",
+  "snoozeChat": "Snoozen",
+  "unsnoozeChat": "Snooze opheffen",
+  "chatUnsnoozed": "Snooze opgeheven",
+  "snoozeOneHour": "Over 1 uur",
+  "snoozeThisEvening": "Vanavond",
+  "snoozeTomorrowMorning": "Morgenochtend",
+  "snoozeNextMonday": "Volgende maandag",
+  "snoozeChooseDateTime": "Kies datum en tijd",
+  "callInOriginalApp": "Openen in {app}",
+  "callViaPhoneApp": "Bellen via Telefoon-app"
 }

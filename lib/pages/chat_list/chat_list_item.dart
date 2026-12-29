@@ -14,6 +14,7 @@ import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'package:Pulsly/widgets/hover_builder.dart';
 import 'package:Pulsly/utils/bridge_utils.dart';
+import 'package:Pulsly/utils/fuzzy_search.dart';
 import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 import 'package:Pulsly/widgets/mxc_image.dart';
@@ -217,7 +218,9 @@ class ChatListItem extends StatelessWidget {
         .replaceAll(_bridgeSuffixRegex, '')
         .replaceAll(_bridgePrefixRegex, '');
     final filter = this.filter;
-    if (filter != null && !displayname.toLowerCase().contains(filter)) {
+    if (filter != null &&
+        filter.isNotEmpty &&
+        !FuzzyQuery(filter).matches(displayname)) {
       return const SizedBox.shrink();
     }
 

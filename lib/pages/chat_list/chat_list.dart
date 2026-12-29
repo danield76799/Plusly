@@ -38,6 +38,7 @@ import 'package:Pulsly/utils/all_chats_search.dart';
 import '../../../utils/account_bundles.dart';
 import '../../config/setting_keys.dart';
 import '../../utils/bridge_utils.dart';
+import '../../utils/chat_snooze.dart';
 import '../../utils/room_unread_extension.dart';
 import '../../utils/share_event_log.dart';
 import '../../utils/url_launcher.dart';
@@ -335,6 +336,7 @@ class ChatListController extends State<ChatList>
     final rooms = client.rooms
         .where(getRoomFilterByActiveFilter(activeFilter))
         .where(_isBridgeTypeVisible)
+        .where((room) => isSearchMode || !ChatSnoozeService.isSnoozed(room.id))
         .toList();
 
     // Sort pinned rooms to the top in non-pinned tabs, then by latest event time.
@@ -972,6 +974,7 @@ class ChatListController extends State<ChatList>
     AppSettingsNotifier.of(
       AppSettings.showBridgeFilter.key,
     ).addListener(_onBridgeFilterSettingChanged);
+    ChatSnoozeService.version.addListener(_onSnoozeChanged);
     _waitForFirstSync();
     _hackyWebRTCFixForWeb();
     _preloadChats();
@@ -1121,6 +1124,10 @@ class ChatListController extends State<ChatList>
     }
   }
 
+  void _onSnoozeChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -1135,6 +1142,7 @@ class ChatListController extends State<ChatList>
     AppSettingsNotifier.of(
       AppSettings.showBridgeFilter.key,
     ).removeListener(_onBridgeFilterSettingChanged);
+    ChatSnoozeService.version.removeListener(_onSnoozeChanged);
     _clientStream.close();
     searchController.dispose();
     searchFocusNode.dispose();
@@ -1355,6 +1363,7 @@ enum ChatContextAction {
   goToSpace,
   favorite,
   lowPriority,
+  snooze,
   markUnread,
   mute,
   leave,

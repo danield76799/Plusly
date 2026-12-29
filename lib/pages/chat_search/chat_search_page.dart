@@ -6,6 +6,7 @@ import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/pages/chat_search/chat_search_links_tab.dart';
 import 'package:Pulsly/pages/chat_search/chat_search_view.dart';
+import 'package:Pulsly/utils/fuzzy_search.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
 class ChatSearchPage extends StatefulWidget {
@@ -67,12 +68,12 @@ class ChatSearchController extends State<ChatSearchPage>
   }
 
   List<Event> _applyTextFilter(List<Event> events, String query) {
-    if (query.isEmpty) return events;
-    final lower = query.toLowerCase();
+    final fuzzy = FuzzyQuery(query);
+    if (fuzzy.isEmpty) return events;
     return events.where((e) {
-      final body = e.body.toLowerCase();
       final filename = e.content.tryGet<String>('filename') ?? '';
-      return body.contains(lower) || filename.toLowerCase().contains(lower);
+      return fuzzy.matches(e.body) ||
+          (filename.isNotEmpty && fuzzy.matches(filename));
     }).toList();
   }
 
@@ -101,12 +102,18 @@ class ChatSearchController extends State<ChatSearchPage>
     switch (tabController.index) {
       case 0:
         final searchQuery = searchController.text.trim();
-        if (searchQuery.isEmpty) return;
+        final fuzzy = FuzzyQuery(searchQuery);
+        if (fuzzy.isEmpty) return;
         setState(() {
           isLoading = true;
         });
         final result = await room.searchEvents(
-          searchTerm: searchQuery,
+          searchFunc: (event) {
+            if (event.type != EventTypes.Message) return false;
+            final filename = event.content.tryGet<String>('filename') ?? '';
+            return fuzzy.matches(event.body) ||
+                (filename.isNotEmpty && fuzzy.matches(filename));
+          },
           nextBatch: messagesNextBatch,
           limit: 1500,
         );
