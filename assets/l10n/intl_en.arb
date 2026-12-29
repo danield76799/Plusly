@@ -4295,5 +4295,8 @@
   "locationPublicOrLargeWarning": "Note: you are sharing your location in a public or large group.",
   "showReadReceiptAvatars": "Show read receipts as avatars",
   "sharedMedia": "Media, links & files",
-  "sharedMediaDescription": "Browse photos, videos, links and files"
+  "sharedMediaDescription": "Browse photos, videos, links and files",
+  "markAllAsRead": "Mark all chats as read",
+  "markAllAsReadDescription": "Mark all unread conversations as read and clear unread badges.",
+  "allChatsMarkedAsRead": "All chats marked as read"
 }

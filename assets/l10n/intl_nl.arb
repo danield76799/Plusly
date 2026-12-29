@@ -4287,5 +4287,8 @@
   "locationPublicOrLargeWarning": "Let op: je deelt je locatie in een openbare of grote groep.",
   "showReadReceiptAvatars": "Leesbewijzen als avatars tonen",
   "sharedMedia": "Media, links & bestanden",
-  "sharedMediaDescription": "Blader door foto's, video's, links en bestanden"
+  "sharedMediaDescription": "Blader door foto's, video's, links en bestanden",
+  "markAllAsRead": "Alles als gelezen markeren",
+  "markAllAsReadDescription": "Markeer alle ongelezen chats als gelezen en wis ongelezen badges.",
+  "allChatsMarkedAsRead": "Alle chats als gelezen gemarkeerd"
 }
