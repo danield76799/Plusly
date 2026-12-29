@@ -279,10 +279,20 @@ jobs:
       # Console is gedeclareerd. Dat mag de GitHub-release en de in-app update
       # niet blokkeren; de Play-fout blijft zichtbaar in de log.
       - name: Deploy to Play Store (Production)
+        id: play_deploy
         if: steps.playstore.outputs.has_key == 'true'
         continue-on-error: true
         working-directory: android
         run: bundle exec fastlane deploy_production
+
+      # Als de AAB al eerder is geüpload (zelfde versionCode), faalt de
+      # binary-upload. De listing-afbeeldingen zijn dan nog niet bijgewerkt;
+      # deze stap uploadt ze alsnog zonder een tweede binary te sturen.
+      - name: Sync Play Store listing after failed binary upload
+        if: steps.playstore.outputs.has_key == 'true' && steps.play_deploy.outcome == 'failure'
+        continue-on-error: true
+        working-directory: android
+        run: bundle exec fastlane sync_listing version_code:${{ steps.bump.outputs.build_number }}
 
       # === GITHUB RELEASE ===
       #
