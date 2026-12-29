@@ -21,6 +21,7 @@ import 'package:Pulsly/pages/chat/jitsi_popup_button.dart';
 import 'package:Pulsly/pages/chat/pinned_events.dart';
 import 'package:Pulsly/pages/chat/reply_display.dart';
 import 'package:Pulsly/pages/dialer/back_to_call_button.dart';
+import 'package:Pulsly/utils/bridge_call.dart';
 import 'package:Pulsly/utils/url_launcher.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/chat_settings_popup_menu.dart';
@@ -152,6 +153,13 @@ class ChatView extends StatelessWidget {
     } else if (!controller.room.isArchived) {
       return [
         if (AppSettings.showCallButton.value &&
+            canCallInOriginalApp(controller.room))
+          IconButton(
+            onPressed: () => showBridgeCallSheet(context, controller.room),
+            icon: const Icon(Icons.call_outlined),
+            tooltip: L10n.of(context).voiceCall,
+          )
+        else if (AppSettings.showCallButton.value &&
             AppSettings.experimentalVoip.value &&
             Matrix.of(context).voipPlugin != null &&
             controller.room.isDirectChat) ...[

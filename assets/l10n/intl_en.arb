@@ -4298,5 +4298,22 @@
   "sharedMediaDescription": "Browse photos, videos, links and files",
   "markAllAsRead": "Mark all chats as read",
   "markAllAsReadDescription": "Mark all unread conversations as read and clear unread badges.",
-  "allChatsMarkedAsRead": "All chats marked as read"
+  "allChatsMarkedAsRead": "All chats marked as read",
+  "snoozeChat": "Snooze",
+  "unsnoozeChat": "Unsnooze",
+  "chatUnsnoozed": "Chat unsnoozed",
+  "snoozeOneHour": "In 1 hour",
+  "snoozeThisEvening": "This evening",
+  "snoozeTomorrowMorning": "Tomorrow morning",
+  "snoozeNextMonday": "Next Monday",
+  "snoozeChooseDateTime": "Choose date and time",
+  "callInOriginalApp": "Open in {app}",
+  "@callInOriginalApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "callViaPhoneApp": "Call via Phone app"
 }

@@ -164,6 +164,25 @@ extension ChatListContextActions on ChatListController {
               ],
             ),
           ),
+          PopupMenuItem(
+            value: ChatContextAction.snooze,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  ChatSnoozeService.isSnoozed(room.id)
+                      ? Icons.notifications_active_outlined
+                      : Icons.snooze,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  ChatSnoozeService.isSnoozed(room.id)
+                      ? L10n.of(context).unsnoozeChat
+                      : L10n.of(context).snoozeChat,
+                ),
+              ],
+            ),
+          ),
           if (spacesWithPowerLevels.isNotEmpty)
             PopupMenuItem(
               value: ChatContextAction.addToSpace,
@@ -281,6 +300,9 @@ extension ChatListContextActions on ChatListController {
             await room.setLowPriority(archive);
           },
         );
+        return;
+      case ChatContextAction.snooze:
+        await showSnoozeChatSheet(context, room);
         return;
       case ChatContextAction.markUnread:
         final nieuwWaarde = !room.markedUnread;
