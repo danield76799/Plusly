@@ -12,7 +12,9 @@ import 'package:Pulsly/pages/chat_list/client_chooser_button.dart';
 
 import 'package:Pulsly/utils/sync_status_localization.dart';
 import 'package:Pulsly/utils/room_unread_extension.dart';
+import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:Pulsly/widgets/clock_text.dart';
+import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import '../../widgets/matrix.dart';
 
 class ChatListHeader extends StatelessWidget {
@@ -157,6 +159,44 @@ class _ChatListHeaderDelegate extends SliverPersistentHeaderDelegate {
                           controller.searchFocusNode.requestFocus();
                         },
                         icon: const Icon(Icons.search),
+                      ),
+                    if (client.rooms.any(
+                      (r) =>
+                          !r.isSpace &&
+                          r.membership == Membership.join &&
+                          (r.isEffectivelyUnreadSync ||
+                              r.markedUnread ||
+                              r.notificationCount > 0),
+                    ))
+                      IconButton(
+                        tooltip: L10n.of(context).markAllAsRead,
+                        icon: const Icon(Icons.done_all),
+                        onPressed: () async {
+                          final l10n = L10n.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
+                          final confirmed = await showOkCancelAlertDialog(
+                            context: context,
+                            title: l10n.markAllAsRead,
+                            message: l10n.markAllAsReadDescription,
+                            okLabel: l10n.ok,
+                            cancelLabel: l10n.cancel,
+                          );
+                          if (confirmed != OkCancelResult.ok ||
+                              !context.mounted) {
+                            return;
+                          }
+                          final result = await showFutureLoadingDialog(
+                            context: context,
+                            future: () => markAllRoomsAsRead(client),
+                          );
+                          if (result.error == null) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.allChatsMarkedAsRead),
+                              ),
+                            );
+                          }
+                        },
                       ),
                     ClientChooserButton(controller),
                   ],

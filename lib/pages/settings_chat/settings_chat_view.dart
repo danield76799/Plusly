@@ -11,7 +11,9 @@ import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/app_badge_service.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
+import 'package:Pulsly/utils/room_unread_extension.dart';
 import 'package:Pulsly/widgets/emoji_picker.dart';
+import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'package:Pulsly/widgets/layouts/max_width_body.dart';
 import 'package:Pulsly/widgets/list_divider.dart';
 import 'package:Pulsly/widgets/matrix.dart';
@@ -128,6 +130,30 @@ class SettingsChatView extends StatelessWidget {
                               Matrix.of(context).client,
                             ),
                           );
+                        },
+                      ),
+                      const ListDivider(),
+                      ListTile(
+                        title: Text(L10n.of(context).markAllAsRead),
+                        subtitle: Text(
+                          L10n.of(context).markAllAsReadDescription,
+                        ),
+                        trailing: const Icon(Icons.done_all),
+                        onTap: () async {
+                          final client = Matrix.of(context).client;
+                          final l10n = L10n.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
+                          final result = await showFutureLoadingDialog(
+                            context: context,
+                            future: () => markAllRoomsAsRead(client),
+                          );
+                          if (result.error == null) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.allChatsMarkedAsRead),
+                              ),
+                            );
+                          }
                         },
                       ),
                       const ListDivider(),

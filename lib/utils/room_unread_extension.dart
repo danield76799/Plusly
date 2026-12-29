@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:Pulsly/utils/app_badge_service.dart';
+
 /// Lokale override van de ongelezen-status per kamer.
 ///
 /// Probleem: WhatsApp-bridgekamers komen steeds terug als ongelezen omdat de
@@ -168,4 +170,41 @@ extension RoomUnreadX on Room {
     if (!last.originServerTs.isAfter(gelezen)) return 0;
     return notificationCount;
   }
+}
+
+/// Markeert alle ongelezen chats van [client] als gelezen (zowel lokaal als op
+/// de server) en werkt de app-badge bij. Geeft het aantal bijgewerkte chats terug.
+Future<int> markAllRoomsAsRead(Client client) async {
+  final unreadRooms = client.rooms
+      .where(
+        (room) =>
+            !room.isSpace &&
+            room.membership == Membership.join &&
+            (room.isEffectivelyUnreadSync ||
+                room.markedUnread ||
+                room.notificationCount > 0),
+      )
+      .toList();
+
+  for (final room in unreadRooms) {
+    await room.markeerLokaalGelezen();
+    if (room.markedUnread) {
+      try {
+        await room.markUnread(false);
+      } catch (e, s) {
+        Logs().w('Unable to clear markedUnread for ${room.id}', e, s);
+      }
+    }
+    final lastEventId = room.lastEvent?.eventId;
+    if (lastEventId != null && lastEventId.isNotEmpty) {
+      try {
+        await room.setReadMarker(lastEventId, mRead: lastEventId);
+      } catch (e, s) {
+        Logs().w('Unable to set read marker for ${room.id}', e, s);
+      }
+    }
+  }
+
+  await AppBadgeService.instance.updateFromClient(client);
+  return unreadRooms.length;
 }
