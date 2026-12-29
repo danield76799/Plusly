@@ -25,20 +25,17 @@ void main() {
     expect(source, contains('room.client.onSync.stream'));
   });
 
-  test('de typing-indicator gebruikt een stabiele onSync-stream', () {
+  test('de typing-indicator gebruikt een stabiele, gefilterde onSync-stream', () {
     final source = _code('lib/pages/chat/typing_indicators.dart');
-    expect(source, contains('stream: controller.room.client.onSync.stream,'));
+    expect(source, contains('late Stream<Object> _typingStream;'));
+    expect(source, contains('syncUpdate.rooms?.join?[roomId]?.ephemeral?.any'));
+    expect(source, contains("ephemeral.type == 'm.typing'"));
     expect(
       source,
       isNot(contains('onSync.stream.rateLimit')),
       reason:
           'een rate-limit-stream in build() wordt bij elke rebuild opnieuw '
           'aangemaakt en kan typing-events laten verdwijnen',
-    );
-    expect(
-      source,
-      isNot(contains("ephemeral?.any")),
-      reason: 'het filter liet typing-updates zonder ephemeral-veld liggen',
     );
   });
 

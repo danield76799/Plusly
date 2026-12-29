@@ -8,9 +8,49 @@ import 'package:Pulsly/pages/chat/chat.dart';
 import 'package:Pulsly/widgets/avatar.dart';
 import 'package:Pulsly/widgets/matrix.dart';
 
-class TypingIndicators extends StatelessWidget {
+class TypingIndicators extends StatefulWidget {
   final ChatController controller;
   const TypingIndicators(this.controller, {super.key});
+
+  @override
+  State<TypingIndicators> createState() => _TypingIndicatorsState();
+}
+
+class _TypingIndicatorsState extends State<TypingIndicators> {
+  ChatController get controller => widget.controller;
+
+  late Stream<Object> _typingStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _typingStream = _createTypingStream();
+  }
+
+  /// Eén stabiele stream per chat/account. De stream wordt bewust niet in
+  /// build() gemaakt: dan zou elke rebuild opnieuw subscriben en kunnen
+  /// typing-events tussen twee subscriptions verdwijnen.
+  Stream<Object> _createTypingStream() {
+    final client = controller.room.client;
+    final roomId = controller.room.id;
+    return client.onSync.stream.where(
+      (syncUpdate) =>
+          syncUpdate.rooms?.join?[roomId]?.ephemeral?.any(
+            (ephemeral) => ephemeral.type == 'm.typing',
+          ) ??
+          false,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant TypingIndicators oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.controller.room.id != controller.room.id ||
+        oldWidget.controller.room.client != controller.room.client) {
+      _typingStream = _createTypingStream();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,10 +59,7 @@ class TypingIndicators extends StatelessWidget {
     const avatarSize = Avatar.defaultSize / 2;
 
     return StreamBuilder<Object>(
-      // Gebruik de stabiele onSync-stream rechtstreeks. Deze stream mag niet
-      // binnen build() opnieuw worden gemaakt: dan maakt elke rebuild een
-      // nieuwe rate-limit-subscription aan en gaan typing-events verloren.
-      stream: controller.room.client.onSync.stream,
+      stream: _typingStream,
       builder: (context, _) {
         // FIX #13: create a copy to avoid mutating SDK internal list
         final typingUsers = controller.room.typingUsers
