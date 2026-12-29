@@ -1,23 +1,73 @@
 package com.danield.plusly.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragment
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
 
 import org.unifiedpush.android.connector.UnifiedPush as UpConnector
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
+    private var lastOrientation: Int = Configuration.ORIENTATION_UNDEFINED
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lastOrientation = resources.configuration.orientation
         handleWidgetIntent(intent)
     }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.orientation != lastOrientation) {
+            lastOrientation = newConfig.orientation
+            // Op Android 17 kan FlutterSurfaceView na rotatie de oude hoogte
+            // (landschaphoogte) vasthouden, waardoor de onderste helft zwart
+            // wordt afgesneden. Na de rotatie forceren we een verse Surface-maat.
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed) {
+                    refreshFlutterSurfaces(window.decorView, recreateSurface = false)
+                    window.decorView.requestApplyInsets()
+                }
+            }
+            window.decorView.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    refreshFlutterSurfaces(window.decorView, recreateSurface = true)
+                    window.decorView.requestApplyInsets()
+                }
+            }, 180L)
+        }
+    }
+    private fun refreshFlutterSurfaces(view: View, recreateSurface: Boolean) {
+        if (view is SurfaceView) {
+            view.holder.setSizeFromLayout()
+            if (recreateSurface) {
+                view.visibility = View.INVISIBLE
+                view.visibility = View.VISIBLE
+            }
+            view.requestLayout()
+            return
+        }
+        if (view is ViewGroup) {
+            view.requestLayout()
+            for (i in 0 until view.childCount) {
+                refreshFlutterSurfaces(view.getChildAt(i), recreateSurface)
+            }
+        }
+    }
+    override fun createFlutterFragment(): FlutterFragment =
+        super.createFlutterFragment().apply {
+            arguments?.putBoolean("destroy_engine_with_fragment", false)
+        }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleWidgetIntent(intent)
@@ -32,7 +82,7 @@ class MainActivity : FlutterActivity() {
         }
     }
     override fun provideFlutterEngine(context: Context): FlutterEngine? {
-        return provideEngine(this)
+        return provideEngine(applicationContext)
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
