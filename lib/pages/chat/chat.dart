@@ -182,7 +182,7 @@ class ChatController extends State<ChatPageWithRoom>
   late final FocusNode inputFocus;
 
   Timer? typingCoolDown;
-  Timer? typingTimeout;
+  Timer? _typingRefreshTimer;
   bool currentlyTyping = false;
   bool dragging = false;
   /// Procesbrede idempotentie voor deel-acties ("doorsturen"/"delen").
@@ -791,7 +791,7 @@ class ChatController extends State<ChatPageWithRoom>
   @override
   void dispose() {
     typingCoolDown?.cancel();
-    typingTimeout?.cancel();
+    _typingRefreshTimer?.cancel();
     scrollController.removeListener(_scrollDateController.update);
     scrollController.dispose();
     _scrollDateController.dispose();
@@ -817,10 +817,7 @@ class ChatController extends State<ChatPageWithRoom>
     // first cancel typing with the old sending client
     if (currentlyTyping) {
       // no need to have the setting typing to false be blocking
-      typingCoolDown?.cancel();
-      typingCoolDown = null;
-      room.setTyping(false);
-      currentlyTyping = false;
+      _stopTyping();
     }
     // then cancel the old timeline
     // fixes bug with read reciepts and quick switching
@@ -1731,6 +1728,7 @@ class ChatController extends State<ChatPageWithRoom>
     replyEvent = null;
     editEvent = null;
     pendingText = '';
+    _stopTyping();
   }
 
   void onInputBarChanged(String text) {
@@ -1758,13 +1756,25 @@ class ChatController extends State<ChatPageWithRoom>
       typingCoolDown = Timer(const Duration(seconds: 2), () {
         if (!context.mounted) return;
         typingCoolDown = null;
-        currentlyTyping = false;
-        room.setTyping(false);
+        _stopTyping();
       });
-      typingTimeout ??= Timer(const Duration(seconds: 30), () {
-        typingTimeout = null;
-        currentlyTyping = false;
-      });
+      // Matrix-typing verloopt na 30 seconden. Zonder refresh verdwijnt de
+      // indicator bij de ontvanger terwijl de afzender nog typt; daarom
+      // sturen we tijdens langdurig typen elke 20 seconden opnieuw 'true'.
+      _typingRefreshTimer ??= Timer.periodic(
+        const Duration(seconds: 20),
+        (_) {
+          if (!mounted || !currentlyTyping) {
+            _typingRefreshTimer?.cancel();
+            _typingRefreshTimer = null;
+            return;
+          }
+          room.setTyping(
+            true,
+            timeout: const Duration(seconds: 30).inMilliseconds,
+          );
+        },
+      );
       if (!currentlyTyping) {
         currentlyTyping = true;
         room.setTyping(
@@ -1772,6 +1782,17 @@ class ChatController extends State<ChatPageWithRoom>
           timeout: const Duration(seconds: 30).inMilliseconds,
         );
       }
+    }
+  }
+
+  void _stopTyping() {
+    typingCoolDown?.cancel();
+    typingCoolDown = null;
+    _typingRefreshTimer?.cancel();
+    _typingRefreshTimer = null;
+    if (currentlyTyping) {
+      currentlyTyping = false;
+      room.setTyping(false);
     }
   }
 
