@@ -27,8 +27,8 @@ platform :android do
       json_key: File.expand_path("../keys.json", __dir__),
       package_name: "com.danield.plusly.app",
       skip_upload_metadata: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true,
+      skip_upload_images: false,
+      skip_upload_screenshots: false,
       skip_upload_changelogs: false,
       release_status: "completed",
     )
