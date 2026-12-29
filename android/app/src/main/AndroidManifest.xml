@@ -212,6 +212,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Schakel Impeller (Vulkan) uit op Android: op Android 16/17 veroorzaakt
+             de Vulkan-swapchain bij schermrotatie een uitgerekt/platgedrukt beeld.
+             Met Skia (OpenGL ES) roteert de Flutter-view stabiel zonder vervorming. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

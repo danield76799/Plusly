@@ -1,7 +1,6 @@
 package com.danield.plusly.app
 
 import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -12,11 +11,6 @@ import android.os.Bundle
 import org.unifiedpush.android.connector.UnifiedPush as UpConnector
 
 class MainActivity : FlutterActivity() {
-    // TextureView voorkomt de bekende Android 15/16/17 Vulkan-SurfaceView bug
-    // waarbij het beeld na schermrotatie platgedrukt in de bovenste helft blijft
-    // hangen met zwart eronder.
-    override fun getRenderMode(): RenderMode = RenderMode.texture
-
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
     }
@@ -96,7 +90,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         var engine: FlutterEngine? = null
         fun provideEngine(context: Context): FlutterEngine {
-            val eng = engine ?: FlutterEngine(context, emptyArray(), true, false)
+            val eng = engine ?: FlutterEngine(context.applicationContext, emptyArray(), true, false)
             engine = eng
             return eng
         }
