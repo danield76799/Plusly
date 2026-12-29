@@ -153,16 +153,10 @@ class ChatView extends StatelessWidget {
     } else if (!controller.room.isArchived) {
       return [
         if (AppSettings.showCallButton.value &&
-            canCallInOriginalApp(controller.room))
-          IconButton(
-            onPressed: () => showBridgeCallSheet(context, controller.room),
-            icon: const Icon(Icons.call_outlined),
-            tooltip: L10n.of(context).voiceCall,
-          )
-        else if (AppSettings.showCallButton.value &&
             AppSettings.experimentalVoip.value &&
             Matrix.of(context).voipPlugin != null &&
-            controller.room.isDirectChat) ...[
+            controller.room.isDirectChat &&
+            !canCallInOriginalApp(controller.room)) ...[
           IconButton(
             onPressed: controller.onVideoCallTap,
             icon: const Icon(Icons.videocam_outlined),
@@ -174,6 +168,13 @@ class ChatView extends StatelessWidget {
             tooltip: L10n.of(context).voiceCall,
           ),
         ] else if (AppSettings.showCallButton.value &&
+            canCallInOriginalApp(controller.room))
+          IconButton(
+            onPressed: () => showBridgeCallSheet(context, controller.room),
+            icon: const Icon(Icons.call_outlined),
+            tooltip: L10n.of(context).voiceCall,
+          )
+        else if (AppSettings.showCallButton.value &&
             AppSettings.experimentalJitsi.value)
           JitsiPopupButton(controller.room),
         ChatSettingsPopupMenu(controller.room, true),
