@@ -25,9 +25,16 @@ void main() {
     expect(source, contains('room.client.onSync.stream'));
   });
 
-  test('de typing-indicator herbouwt op elke sync', () {
+  test('de typing-indicator gebruikt een stabiele onSync-stream', () {
     final source = _code('lib/pages/chat/typing_indicators.dart');
-    expect(source, contains('onSync.stream.rateLimit'));
+    expect(source, contains('stream: controller.room.client.onSync.stream,'));
+    expect(
+      source,
+      isNot(contains('onSync.stream.rateLimit')),
+      reason:
+          'een rate-limit-stream in build() wordt bij elke rebuild opnieuw '
+          'aangemaakt en kan typing-events laten verdwijnen',
+    );
     expect(
       source,
       isNot(contains("ephemeral?.any")),
