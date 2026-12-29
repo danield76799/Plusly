@@ -4285,5 +4285,7 @@
   "fullscreen": "Volledig scherm",
   "inviteParticipants": "Deelnemers uitnodigen ({count})",
   "locationPublicOrLargeWarning": "Let op: je deelt je locatie in een openbare of grote groep.",
-  "showReadReceiptAvatars": "Leesbewijzen als avatars tonen"
+  "showReadReceiptAvatars": "Leesbewijzen als avatars tonen",
+  "sharedMedia": "Media, links & bestanden",
+  "sharedMediaDescription": "Blader door foto's, video's, links en bestanden"
 }

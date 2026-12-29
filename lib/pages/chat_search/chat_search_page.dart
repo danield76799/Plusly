@@ -10,7 +10,8 @@ import 'package:Pulsly/widgets/matrix.dart';
 
 class ChatSearchPage extends StatefulWidget {
   final String roomId;
-  const ChatSearchPage({required this.roomId, super.key});
+  final int initialTab;
+  const ChatSearchPage({required this.roomId, this.initialTab = 0, super.key});
 
   @override
   ChatSearchController createState() => ChatSearchController();
@@ -249,10 +250,20 @@ class ChatSearchController extends State<ChatSearchPage>
   @override
   void initState() {
     super.initState();
-    tabController = TabController(initialIndex: 0, length: 4, vsync: this);
+    final initialIndex = widget.initialTab.clamp(0, 3);
+    tabController = TabController(
+      initialIndex: initialIndex,
+      length: 4,
+      vsync: this,
+    );
     tabController.addListener(_onTabChanged);
     // Live zoeken: bij elke Änderung even wachten (400 ms) en dan opnieuw.
     searchController.addListener(_onZoektermGewijzigd);
+    if (initialIndex > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) startSearch();
+      });
+    }
   }
 
   void _onZoektermGewijzigd() {

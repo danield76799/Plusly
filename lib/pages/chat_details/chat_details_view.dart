@@ -283,6 +283,23 @@ class ChatDetailsView extends StatelessWidget {
                       children: [
                         ListTile(
                           leading: CircleAvatar(
+                            backgroundColor: theme.colorScheme.primary,
+                            child: Icon(
+                              Icons.photo_library_outlined,
+                              color: theme.colorScheme.onPrimary,
+                            ),
+                          ),
+                          title: Text(L10n.of(context).sharedMedia),
+                          subtitle: Text(
+                            L10n.of(context).sharedMediaDescription,
+                          ),
+                          onTap: () =>
+                              context.push('/rooms/${room.id}/search?tab=1'),
+                          trailing: const Icon(Icons.chevron_right_outlined),
+                        ),
+                        const ListDivider(),
+                        ListTile(
+                          leading: CircleAvatar(
                             backgroundColor: theme.colorScheme.secondary,
                             child: Icon(
                               Icons.chat_bubble_outline,
