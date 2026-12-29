@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/themes.dart';
@@ -20,11 +21,24 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
   ChatController get controller => widget.controller;
 
   late Stream<Object> _typingStream;
+  Timer? _pollTimer;
+  String _lastTypingKey = '';
 
   @override
   void initState() {
     super.initState();
     _typingStream = _createTypingStream();
+    // Vangnet: ook als een sync-update geen m.typing-ephemeral meedraagt,
+    // blijft de indicator zo binnen een seconde in lijn met room.typingUsers.
+    _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
   }
 
   /// Eén stabiele stream per chat/account. De stream wordt bewust niet in
@@ -65,6 +79,13 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
         final typingUsers = controller.room.typingUsers
             .where((u) => u.stateKey != Matrix.of(context).client.userID)
             .toList();
+        final typingKey = typingUsers.map((u) => u.id).join(',');
+        if (typingKey != _lastTypingKey) {
+          _lastTypingKey = typingKey;
+          Logs().i(
+            '[Typing] room=${controller.room.id} users=$typingKey',
+          );
+        }
 
         return Container(
           width: double.infinity,
