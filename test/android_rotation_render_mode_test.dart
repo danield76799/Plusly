@@ -3,11 +3,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('MainActivity keeps default SurfaceView and uses applicationContext', () {
+  test('MainActivity uses FlutterFragmentActivity, preserves engine, and refreshes SurfaceView on rotation', () {
     final src = File(
       'android/app/src/main/kotlin/com/danield/plusly/app/MainActivity.kt',
     ).readAsStringSync();
     expect(src, isNot(contains('RenderMode.texture')));
+    expect(src, contains('class MainActivity : FlutterFragmentActivity()'));
+    expect(src, contains('destroy_engine_with_fragment'));
+    expect(src, contains('override fun onConfigurationChanged'));
+    expect(src, contains('view.holder.setSizeFromLayout()'));
     expect(src, contains('FlutterEngine(context.applicationContext'));
   });
 
