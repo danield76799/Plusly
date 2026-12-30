@@ -82,7 +82,7 @@ class _TypingIndicatorsState extends State<TypingIndicators> {
         final typingKey = typingUsers.map((u) => u.id).join(',');
         if (typingKey != _lastTypingKey) {
           _lastTypingKey = typingKey;
-          Logs().i(
+          Logs().w(
             '[Typing] room=${controller.room.id} users=$typingKey',
           );
         }
