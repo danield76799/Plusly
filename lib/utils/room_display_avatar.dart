@@ -12,10 +12,24 @@ import 'package:matrix/matrix.dart';
 /// Deze helper valt daarom terug op de avatar van de chatpartner c.q. de
 /// eerste deelnemer met een avatar, zodat een brug-DM dezelfde foto toont als
 /// het netwerk waar hij vandaan komt.
+bool isValidMxcAvatarUri(Uri? uri) =>
+    uri != null &&
+    uri.scheme == 'mxc' &&
+    uri.host.isNotEmpty &&
+    uri.pathSegments.isNotEmpty &&
+    uri.pathSegments.first.isNotEmpty;
+
+Uri? _parseValidMxc(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  final uri = Uri.tryParse(raw);
+  return isValidMxcAvatarUri(uri) ? uri : null;
+}
+
 Uri? roomDisplayAvatar(Room room) {
   // 1. Kamer-avatar, inclusief de DM-partner-fallback van de SDK.
+  //    Lege strings ("") uit gewiste m.room.avatar-events overslaan.
   final avatar = room.avatar;
-  if (avatar != null) return avatar;
+  if (isValidMxcAvatarUri(avatar)) return avatar;
 
   // 2. Eerste deelnemer met een avatar (puppets van bruggen). De eigen
   //    gebruiker wordt overgeslagen: die hoort nooit de avatar van een
@@ -27,17 +41,29 @@ Uri? roomDisplayAvatar(Room room) {
   for (final id in partners) {
     if (id == room.client.userID) continue;
     final event = room.getState(EventTypes.RoomMember, id);
-    final url = event?.content['avatar_url'] as String?;
-    if (url != null) return Uri.tryParse(url);
+    final uri = _parseValidMxc(event?.content['avatar_url'] as String?);
+    if (uri != null) return uri;
   }
 
-  // 3. Ultieme fallback: loop door alle deelnemers (alleen voor kleine kamers).
-  if (room.getParticipants().length < 50) {
-    for (final user in room.getParticipants()) {
+  // 3. Fallback via de afzender van het laatste bericht (nuttig direct na
+  //    opnieuw inloggen met lazyLoadMembers: true).
+  final lastSender = room.lastEvent?.senderFromMemoryOrFallback;
+  if (lastSender != null &&
+      lastSender.id != room.client.userID &&
+      isValidMxcAvatarUri(lastSender.avatarUrl)) {
+    return lastSender.avatarUrl;
+  }
+
+  // 4. Ultieme fallback: loop door alle deelnemers (alleen voor kleine kamers).
+  final participants = room.getParticipants();
+  if (participants.length < 50) {
+    for (final user in participants) {
       if (user.id == room.client.userID) continue;
       final event = room.getState(EventTypes.RoomMember, user.id);
-      final url = event?.content['avatar_url'] as String?;
-      if (url != null) return Uri.tryParse(url);
+      final uri =
+          _parseValidMxc(event?.content['avatar_url'] as String?) ??
+          (isValidMxcAvatarUri(user.avatarUrl) ? user.avatarUrl : null);
+      if (uri != null) return uri;
     }
   }
   return null;
