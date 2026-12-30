@@ -44,3 +44,32 @@ Uri? roomDisplayAvatar(Room room) {
 
   return null;
 }
+
+/// Laadt de gegevens die [roomDisplayAvatar] nodig heeft.
+///
+/// Bridge-DM's hebben vaak geen `m.room.avatar` en geen heroes. De avatar
+/// staat dan alleen op het profiel van de puppet. Zonder deze stap bleef de
+/// chatlijst daardoor bij de letter-fallback hangen.
+final Map<String, Future<void>> _avatarLoads = {};
+
+Future<void> ensureRoomAvatarData(Room room) {
+  if (roomDisplayAvatar(room) != null) return Future.value();
+  final key = '${room.client.userID}/${room.id}';
+  return _avatarLoads[key] ??= _loadRoomAvatarData(room);
+}
+
+Future<void> _loadRoomAvatarData(Room room) async {
+  // Hero-users laden (Matrix-DM's).
+  await room.loadHeroUsers();
+  if (roomDisplayAvatar(room) != null) return;
+
+  // Bridge-DM: leden + profielen ophalen. Alleen voor kleine kamers, zodat
+  // een grote groepschat niet onnodig honderden profielen opvraagt.
+  if (room.getParticipants().length >= 50) return;
+  final users = await room.requestParticipants();
+  for (final user in users) {
+    if (user.id == room.client.userID) continue;
+    await room.requestUser(user.id, ignoreErrors: true);
+    if (roomDisplayAvatar(room) != null) return;
+  }
+}
