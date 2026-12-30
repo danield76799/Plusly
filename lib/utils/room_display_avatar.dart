@@ -16,13 +16,26 @@ Uri? roomDisplayAvatar(Room room) {
 
   // 2. Groepschats zonder eigen groepsfoto krijgen een letter-avatar — nooit
   //    de profielfoto van een willekeurig lid of je eigen bridge-puppet.
-  if (!room.isDirectChat) return null;
+  //    Bridge-DM's zijn vaak niet als `m.direct` gemarkeerd en hebben soms
+  //    een extra bridge-bot als lid; daarom tellen we alleen menselijke
+  //    gesprekspartners naast jezelf.
+  final participants = room.getParticipants();
+  final otherParticipants = participants
+      .where(
+        (user) =>
+            user.id != room.client.userID && !isBridgeBot(user.id, room),
+      )
+      .toList();
+  final looksLikeDirectChat =
+      room.isDirectChat || otherParticipants.length == 1;
+  if (!looksLikeDirectChat) return null;
 
   // 3. Alleen voor 1-op-1 DM's: val terug op de directe gesprekspartner
   //    (sla jezelf, eventuele bridge-bots en je eigen avatar-URL over).
   final partners = <String>[
     if (room.directChatMatrixID != null) room.directChatMatrixID!,
     ...?room.summary.mHeroes,
+    ...otherParticipants.map((user) => user.id),
   ];
   if (partners.isEmpty) return null;
 
