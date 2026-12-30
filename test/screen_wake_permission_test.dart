@@ -79,5 +79,24 @@ void main() {
       ).readAsStringSync();
       expect(chatList.contains('_maybeAskForScreenWake()'), isTrue);
     });
+
+    test('push licht het vergrendelde scherm kort op met PowerManager (en respecteert DND)', () {
+      final kotlin = File(
+        'android/app/src/main/kotlin/com/danield/plusly/app/NotificationPermissionChannel.kt',
+      ).readAsStringSync();
+      expect(kotlin.contains('fun wakeScreen('), isTrue);
+      expect(kotlin.contains('ACQUIRE_CAUSES_WAKEUP'), isTrue);
+      expect(kotlin.contains('INTERRUPTION_FILTER_ALL'), isTrue);
+
+      final dart = File(
+        'lib/utils/screen_wake_permission.dart',
+      ).readAsStringSync();
+      expect(dart.contains('static Future<void> wakeScreen('), isTrue);
+
+      final pushHelper = File(
+        'lib/utils/push_helper.dart',
+      ).readAsStringSync();
+      expect(pushHelper.contains('ScreenWakePermission.wakeScreen()'), isTrue);
+    });
   });
 }

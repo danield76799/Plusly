@@ -24,6 +24,7 @@ import 'package:Pulsly/utils/notification_background_handler.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/push_event_log.dart';
 import 'package:Pulsly/utils/push_helper_instrumentation.dart';
+import 'package:Pulsly/utils/screen_wake_permission.dart';
 
 const notificationAvatarDimension = 128;
 
@@ -181,6 +182,7 @@ class PushHelper {
             ),
           ),
         );
+        unawaited(ScreenWakePermission.wakeScreen());
       }
       // No more rethrow: prevent killing the background isolate.
     } finally {
@@ -629,6 +631,7 @@ class PushHelper {
         notificationDetails: platformChannelSpecifics,
         payload: payload,
       );
+      unawaited(ScreenWakePermission.wakeScreen());
     } catch (e, s) {
       shownError = e;
       Logs().e('Push helper: show() threw', e, s);
