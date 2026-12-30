@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
+import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/config/setting_keys.dart';
@@ -12,6 +13,7 @@ import 'package:Pulsly/utils/app_badge_service.dart';
 import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/adaptive_bottom_sheet.dart';
 import 'package:Pulsly/utils/room_unread_extension.dart';
+import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:Pulsly/widgets/emoji_picker.dart';
 import 'package:Pulsly/widgets/future_loading_dialog.dart';
 import 'package:Pulsly/widgets/layouts/max_width_body.dart';
@@ -151,6 +153,54 @@ class SettingsChatView extends StatelessWidget {
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(l10n.allChatsMarkedAsRead),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      const ListDivider(),
+                      ListTile(
+                        title: Text(L10n.of(context).acceptAllInvites),
+                        subtitle: Text(
+                          L10n.of(context).acceptAllInvitesDescription,
+                        ),
+                        trailing: const Icon(Icons.group_add_outlined),
+                        onTap: () async {
+                          final client = Matrix.of(context).client;
+                          final l10n = L10n.of(context);
+                          final messenger = ScaffoldMessenger.of(context);
+                          final inviteCount = client.rooms
+                              .where((r) => r.membership == Membership.invite)
+                              .length;
+                          if (inviteCount == 0) {
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(l10n.noPendingInvites)),
+                            );
+                            return;
+                          }
+                          final confirmed = await showOkCancelAlertDialog(
+                            context: context,
+                            title: l10n.acceptAllInvites,
+                            message: l10n.acceptAllInvitesConfirm(inviteCount),
+                            okLabel: l10n.ok,
+                            cancelLabel: l10n.cancel,
+                          );
+                          if (confirmed != OkCancelResult.ok ||
+                              !context.mounted) {
+                            return;
+                          }
+                          final result = await showFutureLoadingDialog<int>(
+                            context: context,
+                            future: () => acceptAllInvites(client),
+                          );
+                          if (result.error == null) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  l10n.invitesAccepted(
+                                    result.result ?? inviteCount,
+                                  ),
+                                ),
                               ),
                             );
                           }
