@@ -43,4 +43,16 @@ class ScreenWakePermission {
       Logs().w('Kon de schermmelding-instellingen niet openen', e);
     }
   }
+
+  /// Licht het vergrendelde scherm kort op bij een binnenkomende melding.
+  static Future<void> wakeScreen({int durationMs = 3000}) async {
+    if (!PlatformInfos.isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('wakeScreen', {
+        'durationMs': durationMs,
+      });
+    } catch (e) {
+      Logs().d('Scherm kort oplichten overgeslagen', e);
+    }
+  }
 }
