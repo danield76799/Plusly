@@ -4300,5 +4300,10 @@
   "snoozeNextMonday": "Volgende maandag",
   "snoozeChooseDateTime": "Kies datum en tijd",
   "callInOriginalApp": "Openen in {app}",
-  "callViaPhoneApp": "Bellen via Telefoon-app"
+  "callViaPhoneApp": "Bellen via Telefoon-app",
+  "acceptAllInvites": "Alle uitnodigingen accepteren",
+  "acceptAllInvitesDescription": "Accepteer alle openstaande chat- en groepsuitnodigingen in één keer.",
+  "acceptAllInvitesConfirm": "{count} openstaande uitnodigingen accepteren?",
+  "noPendingInvites": "Geen openstaande uitnodigingen",
+  "invitesAccepted": "{count} uitnodigingen geaccepteerd"
 }

@@ -4315,5 +4315,24 @@
       }
     }
   },
-  "callViaPhoneApp": "Call via Phone app"
+  "callViaPhoneApp": "Call via Phone app",
+  "acceptAllInvites": "Accept all invitations",
+  "acceptAllInvitesDescription": "Accept all pending chat and group invitations at once.",
+  "acceptAllInvitesConfirm": "Accept {count} pending invitations?",
+  "@acceptAllInvitesConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPendingInvites": "No pending invitations",
+  "invitesAccepted": "{count} invitations accepted",
+  "@invitesAccepted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

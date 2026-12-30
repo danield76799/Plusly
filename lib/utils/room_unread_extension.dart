@@ -208,3 +208,25 @@ Future<int> markAllRoomsAsRead(Client client) async {
   await AppBadgeService.instance.updateFromClient(client);
   return unreadRooms.length;
 }
+
+/// Accepteert alle openstaande uitnodigingen (`Membership.invite`) van [client].
+/// Fouten bij individuele kamers worden gelogd en blokkeren de overige niet.
+/// Geeft het aantal succesvol geaccepteerde uitnodigingen terug.
+Future<int> acceptAllInvites(Client client) async {
+  final invites = client.rooms
+      .where((room) => room.membership == Membership.invite)
+      .toList();
+
+  var accepted = 0;
+  for (final room in invites) {
+    try {
+      await room.join();
+      accepted++;
+    } catch (e, s) {
+      Logs().w('Unable to accept invite for ${room.id}', e, s);
+    }
+  }
+
+  await AppBadgeService.instance.updateFromClient(client);
+  return accepted;
+}
