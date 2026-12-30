@@ -206,6 +206,46 @@ bool isBridgeRoomByState(Room room) {
   return false;
 }
 
+/// Alleen echte bridge-botaccounts, niet de puppets van contacten.
+///
+/// [isBridgeBotByUserId] is bewust breed (het wordt ook gebruikt om
+/// bridge-bots uit de chatlijst te filteren) en markeert daardoor ook
+/// `@whatsapp_...`-contactpuppets als bot. Voor avatar-/DM-detectie is dat
+/// verkeerd: dan verdwijnt juist de gesprekspartner.
+bool isBridgeBotAccount(String userId) {
+  final lower = userId.toLowerCase();
+  const botPatterns = [
+    'whatsappbot',
+    'whatsapp-bot',
+    'whatsapp.bot',
+    'bot.whatsapp',
+    'botwhatsapp',
+    'whappbot',
+    'wa-bot',
+    'telegrambot',
+    'telegram-bot',
+    'telegram.bot',
+    'bot.telegram',
+    'mautrix-telegram',
+    'signalbot',
+    'signal-bot',
+    'signal.bot',
+    'bot.signal',
+    'discordbot',
+    'discord-bot',
+    'discord.bot',
+    'bot.discord',
+    'slackbot',
+    'slack-bot',
+    'slack.bot',
+    'bot.slack',
+    'bridgebot',
+    'bridge bot',
+    'relaybot',
+  ];
+  return botPatterns.any(lower.contains);
+}
+
 /// Checks if a user ID is a known bridge bot
 /// Also checks direct chat matrix ID as bridge bots often initiate DM
 bool isBridgeBot(String userId, Room room) {

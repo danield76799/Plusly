@@ -20,11 +20,27 @@ Uri? roomDisplayAvatar(Room room) {
   //    een extra bridge-bot als lid; daarom tellen we alleen menselijke
   //    gesprekspartners naast jezelf.
   final participants = room.getParticipants();
+  if (participants.isEmpty &&
+      room.directChatMatrixID == null &&
+      (room.summary.mHeroes?.isEmpty ?? true)) {
+    return null;
+  }
+  final ownId = room.client.userID;
+  final ownAvatarUrl = ownId != null
+      ? room.getState(EventTypes.RoomMember, ownId)?.content['avatar_url']
+            as String?
+      : null;
   final otherParticipants = participants
-      .where(
-        (user) =>
-            user.id != room.client.userID && !isBridgeBot(user.id, room),
-      )
+      .where((user) {
+        if (user.id == ownId) return false;
+        if (isBridgeBotAccount(user.id)) return false;
+        // De eigen WhatsApp-puppet is een tweede account met dezelfde
+        // profielfoto; die mag niet als gesprekspartner tellen.
+        final url = room
+            .getState(EventTypes.RoomMember, user.id)
+            ?.content['avatar_url'] as String?;
+        return url == null || ownAvatarUrl == null || url != ownAvatarUrl;
+      })
       .toList();
   final looksLikeDirectChat =
       room.isDirectChat || otherParticipants.length == 1;
@@ -39,15 +55,9 @@ Uri? roomDisplayAvatar(Room room) {
   ];
   if (partners.isEmpty) return null;
 
-  final ownId = room.client.userID;
-  final ownAvatarUrl = ownId != null
-      ? room.getState(EventTypes.RoomMember, ownId)?.content['avatar_url']
-            as String?
-      : null;
-
   for (final id in partners) {
     if (id == ownId) continue;
-    if (isBridgeBot(id, room)) continue;
+    if (isBridgeBotAccount(id)) continue;
     final event = room.getState(EventTypes.RoomMember, id);
     final url = event?.content['avatar_url'] as String?;
     if (url != null && url.isNotEmpty && url != ownAvatarUrl) {
