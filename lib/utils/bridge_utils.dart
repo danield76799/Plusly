@@ -214,6 +214,25 @@ bool isBridgeRoomByState(Room room) {
 /// verkeerd: dan verdwijnt juist de gesprekspartner.
 bool isBridgeBotAccount(String userId) {
   final lower = userId.toLowerCase();
+  final localpart = lower.split(':').first;
+  const standaloneBotLocalparts = {
+    '@whatsapp',
+    '@wa',
+    '@telegram',
+    '@tg',
+    '@signal',
+    '@discord',
+    '@slack',
+    '@linkedin',
+    '@meta',
+    '@messenger',
+    '@instagram',
+    '@imessage',
+    '@gmessages',
+    '@googlemessages',
+  };
+  if (standaloneBotLocalparts.contains(localpart)) return true;
+
   const botPatterns = [
     'whatsappbot',
     'whatsapp-bot',
@@ -239,6 +258,9 @@ bool isBridgeBotAccount(String userId) {
     'slack-bot',
     'slack.bot',
     'bot.slack',
+    'linkedinbot',
+    'linkedin-bot',
+    'bot.linkedin',
     'bridgebot',
     'bridge bot',
     'relaybot',
