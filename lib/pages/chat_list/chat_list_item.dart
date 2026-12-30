@@ -241,7 +241,7 @@ class ChatListItem extends StatelessWidget {
           Stack(
             children: [
               FutureBuilder(
-                future: roomDisplayAvatar(room) == null
+                future: room.name.isEmpty || roomDisplayAvatar(room) == null
                     ? ensureRoomAvatarData(room)
                     : null,
                 builder: (context, _) => HoverBuilder(
