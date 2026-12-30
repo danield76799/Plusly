@@ -247,33 +247,12 @@ class _MxcImageState extends State<MxcImage> {
           ? widget.height! * devicePixelRatio
           : null;
 
-      if (widget.isThumbnail) {
-        try {
-          final thumb = await client.downloadMxcCached(
-            uri,
-            width: realWidth,
-            height: realHeight,
-            thumbnailMethod: widget.thumbnailMethod,
-            isThumbnail: true,
-            animated: widget.animated,
-          );
-          if (thumb.isNotEmpty) return thumb;
-        } catch (e) {
-          Logs().d('Thumbnail download failed for $uri, falling back to full', e);
-        }
-        return await client.downloadMxcCached(
-          uri,
-          isThumbnail: false,
-          animated: widget.animated,
-        );
-      }
-
       return await client.downloadMxcCached(
         uri,
         width: realWidth,
         height: realHeight,
         thumbnailMethod: widget.thumbnailMethod,
-        isThumbnail: false,
+        isThumbnail: widget.isThumbnail,
         animated: widget.animated,
       );
     }
