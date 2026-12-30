@@ -319,7 +319,14 @@ jobs:
             ${{ github.workspace }}/output/plusly-arm64-v8a-release.apk
             ${{ github.workspace }}/output/plusly-armeabi-v7a-release.apk
             ${{ github.workspace }}/output/plusly-release.aab
-          generate_release_notes: true
+          # GitHub's generate-release-notes endpoint gaf herhaaldelijk HTTP 500
+          # en liet de hele release-stap falen. Een vaste body is betrouwbaar;
+          # de uitgebreide changelog staat in de commits/Play Store.
+          generate_release_notes: false
+          body: |
+            Plusly ${{ steps.bump.outputs.version_name }}+${{ steps.bump.outputs.android_build_number }}
+
+            Automatische build vanaf `${{ steps.version_bump.outputs.release_sha || github.sha }}`.
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
