@@ -72,6 +72,20 @@ Future<void> ensureRoomAvatarData(Room room) {
 }
 
 Future<void> _loadRoomAvatarData(Room room) async {
+  // Sommige (vooral bridge-)kamers hebben de m.room.avatar-state niet in de
+  // lokale lazy-load-state. Vraag de volledige state één keer op.
+  if (room.getState(EventTypes.RoomAvatar) == null) {
+    try {
+      final states = await room.client.getRoomState(room.id);
+      for (final state in states) {
+        room.setState(state);
+      }
+    } catch (e, s) {
+      Logs().w('Room state voor avatar laden mislukt', e, s);
+    }
+    if (roomDisplayAvatar(room) != null) return;
+  }
+
   // Hero-users laden (Matrix-DM's).
   await room.loadHeroUsers();
   if (roomDisplayAvatar(room) != null) return;
