@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -33,6 +34,11 @@ ReceivePort? mainIsolateReceivePort;
 void main() async {
   // Initialize Flutter bindings first for error handling
   WidgetsFlutterBinding.ensureInitialized();
+  if (PlatformInfos.isAndroid) {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
+  }
   
   try {
     await _initializeApp();
