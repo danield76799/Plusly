@@ -2,7 +2,6 @@ package com.danield.plusly.app
 
 import io.flutter.embedding.android.FlutterFragment
 import io.flutter.embedding.android.FlutterFragmentActivity
-import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -21,11 +20,6 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         handleWidgetIntent(intent)
     }
-
-    // Gebruik TextureView i.p.v. SurfaceView op Android: op Android 16/17 houdt
-    // FlutterSurfaceView na schermrotatie de oude portret-breedte/hoogte vast
-    // (halve scherm zwart). TextureView schaalt altijd netjes mee met de view.
-    override fun getRenderMode(): RenderMode = RenderMode.texture
 
     override fun createFlutterFragment(): FlutterFragment =
         super.createFlutterFragment().apply {
