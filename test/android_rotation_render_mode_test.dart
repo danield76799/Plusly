@@ -13,7 +13,7 @@ void main() {
     expect(src, contains('FlutterEngine(context.applicationContext'));
   });
 
-  test('AndroidManifest disables Impeller to prevent Android 16/17 rotation distortion', () {
+  test('AndroidManifest lets Android recreate MainActivity on rotation while preserving cached engine', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(
@@ -21,5 +21,6 @@ void main() {
       contains('android:name="io.flutter.embedding.android.EnableImpeller"'),
     );
     expect(manifest, contains('android:value="false"'));
+    expect(manifest, isNot(contains('configChanges="orientation|')));
   });
 }
