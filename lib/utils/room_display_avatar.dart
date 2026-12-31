@@ -70,8 +70,31 @@ bool _isValidMxcUri(Uri? uri) =>
     uri.pathSegments.isNotEmpty &&
     uri.pathSegments.first.isNotEmpty;
 
-final Map<String, Uri?> _profileAvatarCache = {};
+class _ProfileAvatarCacheEntry {
+  const _ProfileAvatarCacheEntry(this.uri, this.fetchedAt);
+
+  final Uri? uri;
+  final DateTime fetchedAt;
+}
+
+const _profileAvatarCacheTtl = Duration(minutes: 15);
+const _maxAvatarCacheEntries = 500;
+
+final Map<String, _ProfileAvatarCacheEntry> _profileAvatarCache = {};
 final Set<String> _loadedRoomKeys = {};
+
+bool _hasFreshProfileAvatar(String userId) {
+  final entry = _profileAvatarCache[userId];
+  if (entry == null) return false;
+  return DateTime.now().difference(entry.fetchedAt) < _profileAvatarCacheTtl;
+}
+
+void _storeProfileAvatar(String userId, Uri? uri) {
+  if (_profileAvatarCache.length >= _maxAvatarCacheEntries) {
+    _profileAvatarCache.clear();
+  }
+  _profileAvatarCache[userId] = _ProfileAvatarCacheEntry(uri, DateTime.now());
+}
 
 Uri? _avatarForUser(Room room, String userId, String? ownAvatarUrl) {
   final stateUrl =
@@ -82,7 +105,8 @@ Uri? _avatarForUser(Room room, String userId, String? ownAvatarUrl) {
     if (_isValidMxcUri(parsed)) return parsed;
   }
 
-  final cachedProfile = _profileAvatarCache[userId];
+  final cachedEntry = _profileAvatarCache[userId];
+  final cachedProfile = cachedEntry?.uri;
   if (_isValidMxcUri(cachedProfile) &&
       cachedProfile.toString() != ownAvatarUrl) {
     return cachedProfile;
@@ -278,6 +302,13 @@ Future<void> ensureRoomAvatarData(Room room) {
     return Future.value();
   }
   final key = '${room.client.userID}/${room.id}';
+  if (_avatarLoads.length >= _maxAvatarCacheEntries &&
+      !_avatarLoads.containsKey(key)) {
+    _avatarLoads.clear();
+  }
+  if (_loadedRoomKeys.length >= _maxAvatarCacheEntries) {
+    _loadedRoomKeys.clear();
+  }
   return _avatarLoads[key] ??= _runWithAvatarLoadSlot(
     () => _loadRoomAvatarData(room, key),
   );
@@ -285,10 +316,34 @@ Future<void> ensureRoomAvatarData(Room room) {
 
 Future<void> _loadRoomAvatarData(Room room, String key) async {
   var hadTransientError = false;
+  final memberCount =
+      room.summary.mJoinedMemberCount ?? room.getParticipants().length;
 
   // 1. Sommige (vooral bridge- en groeps-)kamers missen de m.room.avatar-state
-  //    in de lokale lazy-load-state. Vraag de room-state één keer op.
+  //    in de lokale lazy-load-state. Voor grote groepen (> 15 leden) halen we
+  //    alléén het enkele m.room.avatar-event op i.p.v. honderden member-events.
   if (room.getState(EventTypes.RoomAvatar) == null) {
+    if (memberCount > 15) {
+      try {
+        final content = await room.client.getRoomStateWithKey(
+          room.id,
+          EventTypes.RoomAvatar,
+          '',
+        );
+        room.setState(
+          StrippedStateEvent(
+            type: EventTypes.RoomAvatar,
+            stateKey: '',
+            senderId: '',
+            content: content,
+          ),
+        );
+      } catch (_) {
+        // 404 (M_NOT_FOUND) is normaal wanneer de groep geen groepsfoto heeft.
+      }
+      return;
+    }
+
     try {
       final states = await room.client.getRoomState(room.id);
       for (final state in states) {
@@ -310,8 +365,6 @@ Future<void> _loadRoomAvatarData(Room room, String key) async {
 
   // 3. Kleine kamers / bridge-DM's: deelnemers ophalen mét `cache: true`
   //    omdat unencrypted bridge-kamers ze anders niet in room.states bewaren.
-  final memberCount =
-      room.summary.mJoinedMemberCount ?? room.getParticipants().length;
   if (memberCount <= 15 && !_loadedRoomKeys.contains(key)) {
     try {
       final users = await room.requestParticipants(
@@ -333,12 +386,12 @@ Future<void> _loadRoomAvatarData(Room room, String key) async {
   }
 
   // 4. Als we de exacte DM-partner herkennen maar die geen avatar in
-  //    m.room.member heeft, haal dan éénmaal zijn globale Matrix-profiel op.
+  //    m.room.member heeft, haal dan éénmaal (per TTL) zijn globale profiel op.
   final partnerId = _findExactDmPartnerId(room);
-  if (partnerId != null && !_profileAvatarCache.containsKey(partnerId)) {
+  if (partnerId != null && !_hasFreshProfileAvatar(partnerId)) {
     try {
       final profile = await room.client.getUserProfile(partnerId);
-      _profileAvatarCache[partnerId] = profile.avatarUrl;
+      _storeProfileAvatar(partnerId, profile.avatarUrl);
     } catch (e, s) {
       hadTransientError = true;
       Logs().d('Profiel-avatar ophalen mislukt voor $partnerId', e, s);

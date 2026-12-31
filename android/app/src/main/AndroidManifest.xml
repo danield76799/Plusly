@@ -162,7 +162,19 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Push notifications worden door UnifiedPush afgehandeld -->
+        <!-- Push notifications worden door UnifiedPush afgehandeld.
+             Vervangt de standaard UnifiedPushService zodat ook de headless
+             achtergrond-engine NotificationPermissionChannel (wakeScreen) krijgt. -->
+        <service
+            android:name="org.unifiedpush.flutter.connector.UnifiedPushService"
+            tools:node="remove" />
+        <service
+            android:name="com.danield.plusly.app.PluslyUnifiedPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
 
         <service android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="camera|microphone|mediaProjection|shortService|dataSync">

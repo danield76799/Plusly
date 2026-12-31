@@ -140,14 +140,17 @@ void main() {
   test('room_display_avatar caches participants and falls back to global profile', () {
     final source = File('lib/utils/room_display_avatar.dart').readAsStringSync();
     expect(source, contains('getRoomState(room.id)'));
+    expect(source, contains('getRoomStateWithKey('));
+    expect(source, contains('_profileAvatarCacheTtl'));
     expect(source, contains('getUserProfile(partnerId)'));
     expect(source, contains('requestParticipants('));
   });
 
-  test('MxcImage URI loader falls back from thumbnail to full download', () {
+  test('MxcImage URI loader falls back from thumbnail to full download except on 404', () {
     final source = File('lib/widgets/mxc_image.dart').readAsStringSync();
     expect(source, contains('if (widget.isThumbnail)'));
     expect(source, contains('if (thumb.isNotEmpty) return thumb;'));
+    expect(source, contains('if (e.statusCode == 404) rethrow;'));
     expect(source, contains('isThumbnail: false'));
   });
 }
