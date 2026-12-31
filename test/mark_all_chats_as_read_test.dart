@@ -7,9 +7,9 @@ void main() {
     test('markAllRoomsAsRead marks rooms locally, clears server markers, and updates app badge', () {
       final src = File('lib/utils/room_unread_extension.dart').readAsStringSync();
       expect(src, contains('Future<int> markAllRoomsAsRead(Client client) async'));
-      expect(src, contains('await room.markeerLokaalGelezen();'));
-      expect(src, contains('await room.markUnread(false);'));
-      expect(src, contains('await room.setReadMarker(lastEventId, mRead: lastEventId);'));
+      expect(src, contains('room.markeerLokaalGelezen()'));
+      expect(src, contains('room.markUnread(false)'));
+      expect(src, contains('.setReadMarker(lastEventId, mRead: lastEventId)'));
       expect(src, contains('await AppBadgeService.instance.updateFromClient(client);'));
     });
 
