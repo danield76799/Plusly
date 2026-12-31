@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/bridge_utils.dart';
+import 'package:Pulsly/utils/room_display_avatar.dart';
 
 final _mxidPhoneRegex = RegExp(
   r'^@(?:whatsapp|signal|telegram|gmessages|sms|imessage)[_-]\+?([1-9][0-9]{6,14}):',
@@ -31,19 +32,74 @@ String? extractPhoneNumberFromText(String? text) {
 }
 
 /// Zoekt het telefoonnummer van de gesprekspartner in een 1-op-1 bridge-chat.
+///
+/// Slaat de eigen Matrix-gebruiker, bridge-bots en de eigen bridge-puppet
+/// (herkend aan dezelfde avatar-URL of naam) over, en geeft voorrang aan de
+/// deelnemer die exact bij de kamernaam past.
 String? extractBridgePhoneForRoom(Room room) {
   final directId = room.directChatMatrixID;
-  final fromDirect = extractPhoneNumberFromMxid(directId);
-  if (fromDirect != null) return fromDirect;
+  if (directId != null && !isBridgeBotAccount(directId)) {
+    final fromDirect = extractPhoneNumberFromMxid(directId);
+    if (fromDirect != null) return fromDirect;
+  }
 
   final ownId = room.client.userID;
+  final ownAvatarUrl = ownId != null
+      ? room.getState(EventTypes.RoomMember, ownId)?.content['avatar_url']
+            as String?
+      : null;
+  final ownDisplayName = ownId != null
+      ? room.getState(EventTypes.RoomMember, ownId)?.content['displayname']
+            as String?
+      : null;
+  final normOwnName = ownDisplayName != null
+      ? normalizeAvatarMatchName(ownDisplayName)
+      : '';
+
+  final candidates = <User>[];
   for (final member in room.getParticipants()) {
     if (member.id == ownId) continue;
-    if (isBridgeBot(member.id, room)) continue;
-    final fromMember =
-        extractPhoneNumberFromMxid(member.id) ??
-        extractPhoneNumberFromText(member.displayName);
-    if (fromMember != null) return fromMember;
+    if (isBridgeBotAccount(member.id)) continue;
+    final memberAvatar =
+        room.getState(EventTypes.RoomMember, member.id)?.content['avatar_url']
+            as String?;
+    if (ownAvatarUrl != null &&
+        ownAvatarUrl.isNotEmpty &&
+        memberAvatar == ownAvatarUrl) {
+      continue;
+    }
+    final memberName = member.displayName;
+    if (normOwnName.isNotEmpty &&
+        memberName != null &&
+        normalizeAvatarMatchName(memberName) == normOwnName) {
+      continue;
+    }
+    candidates.add(member);
+  }
+
+  // 1. Exacte match met de kamernaam (werkt ook wanneer eigen puppet aanwezig is).
+  if (room.name.isNotEmpty) {
+    for (final member in candidates) {
+      if (memberMatchesRoomName(
+        roomName: room.name,
+        userId: member.id,
+        displayName: member.displayName,
+      )) {
+        final phone =
+            extractPhoneNumberFromMxid(member.id) ??
+            extractPhoneNumberFromText(member.displayName);
+        if (phone != null) return phone;
+      }
+    }
+  }
+
+  // 2. Precies één andere menselijke deelnemer in de kamer.
+  if (candidates.length == 1) {
+    final partner = candidates.first;
+    final phone =
+        extractPhoneNumberFromMxid(partner.id) ??
+        extractPhoneNumberFromText(partner.displayName);
+    if (phone != null) return phone;
   }
 
   return extractPhoneNumberFromText(room.name);
@@ -67,7 +123,10 @@ Uri buildBridgeCallUri(String bridgeType, String phone) {
 /// True als deze 1-op-1 bridge-chat een herkenbaar telefoonnummer heeft om via
 /// de originele app of telefoon-app te bellen.
 bool canCallInOriginalApp(Room room) {
-  if (!room.isDirectChat) return false;
+  final memberCount =
+      room.summary.mJoinedMemberCount ?? room.getParticipants().length;
+  final looksLikeDm = room.isDirectChat || (memberCount > 0 && memberCount <= 4);
+  if (!looksLikeDm) return false;
   final type = getBridgeType(room);
   if (type == null || type == 'matrix') return false;
   return extractBridgePhoneForRoom(room) != null;
