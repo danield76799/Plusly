@@ -66,8 +66,17 @@ class ChatSearchImagesTab extends StatelessWidget {
     final thumbnailSize = AppSettings.galleryThumbnailSize.value.toDouble();
     final localeCode = Localizations.localeOf(context).languageCode;
 
-    return CustomScrollView(
-      slivers: [
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (!isLoading &&
+            !endReached &&
+            notification.metrics.extentAfter < 400) {
+          onStartSearch();
+        }
+        return false;
+      },
+      child: CustomScrollView(
+        slivers: [
         for (final entry in eventsByMonthList) ...[
           SliverToBoxAdapter(
             child: Column(
@@ -173,6 +182,7 @@ class ChatSearchImagesTab extends StatelessWidget {
                 ),
         ),
       ],
+      ),
     );
   }
 }
