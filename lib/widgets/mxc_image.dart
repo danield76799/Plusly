@@ -258,6 +258,9 @@ class _MxcImageState extends State<MxcImage> {
             animated: widget.animated,
           );
           if (thumb.isNotEmpty) return thumb;
+        } on MxcDownloadHttpException catch (e) {
+          if (e.statusCode == 404) rethrow;
+          Logs().d('Thumbnail download failed for $uri, falling back to full', e);
         } catch (e) {
           Logs().d('Thumbnail download failed for $uri, falling back to full', e);
         }

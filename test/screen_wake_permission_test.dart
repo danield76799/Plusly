@@ -97,6 +97,16 @@ void main() {
         'lib/utils/push_helper.dart',
       ).readAsStringSync();
       expect(pushHelper.contains('ScreenWakePermission.wakeScreen()'), isTrue);
+
+      final upService = File(
+        'android/app/src/main/kotlin/com/danield/plusly/app/PluslyUnifiedPushService.kt',
+      ).readAsStringSync();
+      expect(upService.contains('NotificationPermissionChannel.register'), isTrue);
+
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(manifest.contains('PluslyUnifiedPushService'), isTrue);
     });
   });
 }

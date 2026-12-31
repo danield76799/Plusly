@@ -3,6 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:matrix/matrix.dart';
 
+class MxcDownloadHttpException implements Exception {
+  const MxcDownloadHttpException(this.statusCode);
+
+  final int statusCode;
+
+  @override
+  String toString() => 'MxcDownloadHttpException(HTTP $statusCode)';
+}
+
 final Map<String, Future<Uint8List>> _inFlightMxcDownloads = {};
 
 Uint8List _cropCirclePng(Uint8List imageData) {
@@ -82,7 +91,7 @@ extension ClientDownloadContentExtension on Client {
           : {'authorization': 'Bearer $accessToken'},
     );
     if (response.statusCode != 200) {
-      throw Exception();
+      throw MxcDownloadHttpException(response.statusCode);
     }
     var imageData = response.bodyBytes;
 
