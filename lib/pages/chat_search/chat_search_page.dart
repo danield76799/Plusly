@@ -133,32 +133,72 @@ class ChatSearchController extends State<ChatSearchPage>
         });
         return;
       case 1:
+        if (isLoading) return;
         setState(() {
           isLoading = true;
         });
-        final result = await room.searchEvents(
-          searchFunc: (event) => {
-            MessageTypes.Image,
-            MessageTypes.Video,
-          }.contains(event.messageType),
-          nextBatch: imagesNextBatch,
-        );
-        if (!mounted) return;
-        var events = result.events;
-        if (searchController.text.isNotEmpty) {
-          events = _applyTextFilter(events, searchController.text);
+        // Toon direct lokaal gecachete media terwijl de server-paginering
+        // draait, zodat de galerij niet leeg blijft wachten.
+        if (imagesNextBatch == null && images.isEmpty) {
+          try {
+            final localEvents = await room.client.database.getEventList(
+              room,
+              start: 0,
+              limit: 200,
+            );
+            var localMedia = localEvents
+                .where(
+                  (event) => {
+                    MessageTypes.Image,
+                    MessageTypes.Video,
+                  }.contains(event.messageType),
+                )
+                .toList();
+            if (searchController.text.isNotEmpty) {
+              localMedia = _applyTextFilter(localMedia, searchController.text);
+            }
+            localMedia = _applyFilters(localMedia);
+            if (mounted && localMedia.isNotEmpty) {
+              setState(() {
+                images.addAll(localMedia);
+              });
+            }
+          } catch (_) {}
         }
-        events = _applyFilters(events);
-        // Deduplicate by eventId
-        final existingIds = images.map((e) => e.eventId).toSet();
-        events = events.where((e) => !existingIds.contains(e.eventId)).toList();
-        setState(() {
-          isLoading = false;
-          images.addAll(events);
-          imagesNextBatch = result.nextBatch;
-          imagesEndReached = result.nextBatch == null;
-          searchedUntil = result.searchedUntil;
-        });
+        try {
+          final result = await room.searchEvents(
+            searchFunc: (event) => {
+              MessageTypes.Image,
+              MessageTypes.Video,
+            }.contains(event.messageType),
+            nextBatch: imagesNextBatch,
+            limit: 150,
+          );
+          if (!mounted) return;
+          var events = result.events;
+          if (searchController.text.isNotEmpty) {
+            events = _applyTextFilter(events, searchController.text);
+          }
+          events = _applyFilters(events);
+          // Deduplicate by eventId
+          final existingIds = images.map((e) => e.eventId).toSet();
+          events = events
+              .where((e) => !existingIds.contains(e.eventId))
+              .toList();
+          setState(() {
+            isLoading = false;
+            images.addAll(events);
+            imagesNextBatch = result.nextBatch;
+            imagesEndReached = result.nextBatch == null;
+            searchedUntil = result.searchedUntil;
+          });
+        } catch (_) {
+          if (mounted) {
+            setState(() {
+              isLoading = false;
+            });
+          }
+        }
         return;
       case 2:
         setState(() {
