@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -75,6 +76,64 @@ class ChatSearchController extends State<ChatSearchPage>
       return fuzzy.matches(e.body) ||
           (filename.isNotEmpty && fuzzy.matches(filename));
     }).toList();
+  }
+
+  /// Haalt media-events rechtstreeks vanaf het nieuwste bericht achteruit op
+  /// (zonder `room.prev_batch` te gebruiken, dat bij een gat in de lokale sync
+  /// een hele maand kon overslaan). Voor onversleutelde kamers (zoals
+  /// WhatsApp-bridges) filtert de server direct op `contains_url: true`.
+  Future<({List<Event> events, String? nextBatch, DateTime? searchedUntil})>
+  _fetchGalleryPage(
+    Room room, {
+    String? nextBatch,
+    int limit = 150,
+  }) async {
+    final filter = <String, Object?>{
+      'types': <String>[EventTypes.Message, EventTypes.Encrypted],
+      if (!room.encrypted) 'contains_url': true,
+    };
+    final historyResult = await room.client.getRoomEvents(
+      room.id,
+      Direction.b,
+      from: nextBatch,
+      limit: limit,
+      filter: jsonEncode(filter),
+    );
+    final rawEvents = historyResult.chunk
+        .map((matrixEvent) => Event.fromMatrixEvent(matrixEvent, room))
+        .toList();
+
+    final mediaEvents = <Event>[];
+    for (final raw in rawEvents) {
+      var event = raw;
+      if (event.type == EventTypes.Encrypted &&
+          room.client.encryption != null) {
+        try {
+          event = await room.client.encryption!.decryptRoomEvent(
+            event,
+            store: false,
+            updateType: EventUpdateType.history,
+          );
+        } catch (_) {
+          continue;
+        }
+      }
+      if ({MessageTypes.Image, MessageTypes.Video}.contains(event.messageType)) {
+        mediaEvents.add(event);
+      }
+    }
+
+    final end = historyResult.end;
+    final hasMore =
+        end != null &&
+        end.isNotEmpty &&
+        end != historyResult.start &&
+        rawEvents.isNotEmpty;
+    return (
+      events: mediaEvents,
+      nextBatch: hasMore ? end : null,
+      searchedUntil: rawEvents.lastOrNull?.originServerTs,
+    );
   }
 
   void restartSearch() {
@@ -166,11 +225,8 @@ class ChatSearchController extends State<ChatSearchPage>
           } catch (_) {}
         }
         try {
-          final result = await room.searchEvents(
-            searchFunc: (event) => {
-              MessageTypes.Image,
-              MessageTypes.Video,
-            }.contains(event.messageType),
+          final result = await _fetchGalleryPage(
+            room,
             nextBatch: imagesNextBatch,
             limit: 150,
           );
