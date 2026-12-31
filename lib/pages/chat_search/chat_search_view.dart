@@ -153,11 +153,13 @@ class ChatSearchView extends StatelessWidget {
             ),
             TabBar(
               controller: controller.tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
               tabs: [
-                Tab(child: Text(L10n.of(context).messages)),
-                Tab(child: Text(L10n.of(context).gallery)),
-                Tab(child: Text(L10n.of(context).links)),
-                Tab(child: Text(L10n.of(context).files)),
+                Tab(child: Text(L10n.of(context).messages, maxLines: 1, softWrap: false)),
+                Tab(child: Text(L10n.of(context).gallery, maxLines: 1, softWrap: false)),
+                Tab(child: Text(L10n.of(context).links, maxLines: 1, softWrap: false)),
+                Tab(child: Text(L10n.of(context).files, maxLines: 1, softWrap: false)),
               ],
             ),
             Expanded(
