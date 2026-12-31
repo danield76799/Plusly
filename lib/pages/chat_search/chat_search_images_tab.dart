@@ -55,7 +55,11 @@ class ChatSearchImagesTab extends StatelessWidget {
       );
       (eventsByMonth[month] ??= []).add(event);
     }
-    final eventsByMonthList = eventsByMonth.entries.toList();
+    final eventsByMonthList = eventsByMonth.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+    for (final entry in eventsByMonthList) {
+      entry.value.sort((a, b) => b.originServerTs.compareTo(a.originServerTs));
+    }
 
     const padding = 8.0;
     final crossAxisCount = AppSettings.galleryColumns.value;
