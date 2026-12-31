@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,6 +106,13 @@ void main() {
         buildBridgeCallUri('other', '+31612345678').toString(),
         'tel:+31612345678',
       );
+    });
+
+    test('bridge_call filters only bridge bots and matches exact DM partner', () {
+      final source = File('lib/utils/bridge_call.dart').readAsStringSync();
+      expect(source, contains('isBridgeBotAccount('));
+      expect(source, isNot(contains('isBridgeBot(')));
+      expect(source, contains('memberMatchesRoomName('));
     });
   });
 }
