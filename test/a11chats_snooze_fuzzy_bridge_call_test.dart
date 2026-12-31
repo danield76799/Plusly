@@ -113,6 +113,13 @@ void main() {
       expect(source, contains('isBridgeBotAccount('));
       expect(source, isNot(contains('isBridgeBot(')));
       expect(source, contains('memberMatchesRoomName('));
+      expect(source, contains('tryStartWhatsAppVoiceCall('));
+
+      final kotlin = File(
+        'android/app/src/main/kotlin/com/danield/plusly/app/ContactsChannel.kt',
+      ).readAsStringSync();
+      expect(kotlin, contains('startWhatsAppCall'));
+      expect(kotlin, contains('vnd.com.whatsapp.voip.call'));
     });
   });
 }

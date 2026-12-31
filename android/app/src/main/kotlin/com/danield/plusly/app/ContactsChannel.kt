@@ -1,15 +1,20 @@
 package com.danield.plusly.app
 
+import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.ContactsContract
+import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Leest de contacten uit het telefoonboek van Android en slaat een
- * gedeeld contact op.
+ * Leest de contacten uit het telefoonboek van Android, slaat een gedeeld
+ * contact op, en kan een directe WhatsApp-spraakoproep starten wanneer het
+ * nummer in de Android-contacten staat.
  *
  * De Flutter-kant vraagt de toestemming (READ_CONTACTS en
  * WRITE_CONTACTS) via permission_handler en roept daarna `listContacts`
@@ -19,6 +24,7 @@ class ContactsChannel(private val context: Context) : MethodChannel.MethodCallHa
 
     companion object {
         const val CHANNEL = "com.danield.plusly.app/contacts"
+        private const val WHATSAPP_VOIP_MIME = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call"
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -37,8 +43,77 @@ class ContactsChannel(private val context: Context) : MethodChannel.MethodCallHa
                     result.error("contact_save_failed", e.message, null)
                 }
             }
+            "startWhatsAppCall" -> {
+                val phone = call.argument<String>("phone").orEmpty()
+                result.success(startWhatsAppCall(phone))
+            }
             else -> result.notImplemented()
         }
+    }
+
+    /**
+     * Probeert rechtstreeks een WhatsApp-spraakoproep te starten via de
+     * WhatsApp-VoIP-entry in Android Contacten. Geeft false terug als het
+     * nummer niet in de contacten staat of READ_CONTACTS ontbreekt, zodat
+     * Flutter kan terugvallen op `https://wa.me/...`.
+     */
+    private fun startWhatsAppCall(phone: String): Boolean {
+        val targetDigits = phone.filter { it.isDigit() }
+        if (targetDigits.length < 7) return false
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+
+        val targetTail = if (targetDigits.length >= 9) targetDigits.takeLast(9) else targetDigits
+        var matchedDataId: Long? = null
+
+        try {
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.Data._ID,
+                    ContactsContract.Data.DATA1,
+                ),
+                "${ContactsContract.Data.MIMETYPE} = ?",
+                arrayOf(WHATSAPP_VOIP_MIME),
+                null
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(ContactsContract.Data._ID)
+                val data1Idx = cursor.getColumnIndex(ContactsContract.Data.DATA1)
+                while (cursor.moveToNext()) {
+                    val raw = cursor.getString(data1Idx) ?: continue
+                    val entryDigits = raw.substringBefore('@').filter { it.isDigit() }
+                    if (entryDigits.isEmpty()) continue
+                    if (entryDigits == targetDigits ||
+                        (entryDigits.length >= 9 && entryDigits.takeLast(9) == targetTail)
+                    ) {
+                        matchedDataId = cursor.getLong(idIdx)
+                        break
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            return false
+        }
+
+        val dataId = matchedDataId ?: return false
+        val dataUri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId)
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b", null)) {
+            try {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(dataUri, WHATSAPP_VOIP_MIME)
+                    if (pkg != null) setPackage(pkg)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                return true
+            } catch (_: Throwable) {
+                // Probeer volgende WhatsApp-variant of val terug op wa.me.
+            }
+        }
+        return false
     }
 
     /**

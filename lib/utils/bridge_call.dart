@@ -1,11 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:matrix/matrix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/utils/bridge_utils.dart';
+import 'package:Pulsly/utils/platform_infos.dart';
 import 'package:Pulsly/utils/room_display_avatar.dart';
+
+const _contactsChannel = MethodChannel('com.danield.plusly.app/contacts');
+
+/// Probeert op Android rechtstreeks een WhatsApp-spraakoproep te starten via
+/// het telefoonboek. Geeft false terug als dat niet lukt (bijv. nummer niet in
+/// contacten), waarna de chat via `wa.me` wordt geopend.
+Future<bool> tryStartWhatsAppVoiceCall(String phone) async {
+  if (!PlatformInfos.isAndroid) return false;
+  try {
+    final started = await _contactsChannel.invokeMethod<bool>(
+      'startWhatsAppCall',
+      {'phone': phone},
+    );
+    return started == true;
+  } catch (_) {
+    return false;
+  }
+}
 
 final _mxidPhoneRegex = RegExp(
   r'^@(?:whatsapp|signal|telegram|gmessages|sms|imessage)[_-]\+?([1-9][0-9]{6,14}):',
@@ -174,5 +194,9 @@ Future<void> showBridgeCallSheet(BuildContext context, Room room) async {
   );
 
   if (chosenUri == null) return;
+  if (bridgeType == 'whatsapp' && chosenUri == appUri) {
+    final called = await tryStartWhatsAppVoiceCall(phone);
+    if (called) return;
+  }
   await launchUrl(chosenUri, mode: LaunchMode.externalApplication);
 }
