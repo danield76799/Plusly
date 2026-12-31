@@ -180,29 +180,48 @@ Future<int> markAllRoomsAsRead(Client client) async {
         (room) =>
             !room.isSpace &&
             room.membership == Membership.join &&
-            (room.isEffectivelyUnreadSync ||
-                room.markedUnread ||
-                room.notificationCount > 0),
+            (room.isEffectivelyUnreadSync || room.markedUnread),
       )
       .toList();
 
-  for (final room in unreadRooms) {
-    await room.markeerLokaalGelezen();
-    if (room.markedUnread) {
-      try {
-        await room.markUnread(false);
-      } catch (e, s) {
-        Logs().w('Unable to clear markedUnread for ${room.id}', e, s);
-      }
-    }
-    final lastEventId = room.lastEvent?.eventId;
-    if (lastEventId != null && lastEventId.isNotEmpty) {
-      try {
-        await room.setReadMarker(lastEventId, mRead: lastEventId);
-      } catch (e, s) {
-        Logs().w('Unable to set read marker for ${room.id}', e, s);
-      }
-    }
+  if (unreadRooms.isEmpty) {
+    await AppBadgeService.instance.updateFromClient(client);
+    return 0;
+  }
+
+  // 1. Direct lokaal als gelezen markeren zodat de UI en badge meteen bij zijn.
+  await Future.wait(unreadRooms.map((room) => room.markeerLokaalGelezen()));
+
+  // 2. Server-markers parallel in kleine batches (max 6 tegelijk) met timeout,
+  //    zodat één trage kamer de dialoog niet laat hangen.
+  const batchSize = 6;
+  const perRoomTimeout = Duration(seconds: 5);
+  for (var i = 0; i < unreadRooms.length; i += batchSize) {
+    final batch = unreadRooms.sublist(
+      i,
+      (i + batchSize).clamp(0, unreadRooms.length),
+    );
+    await Future.wait(
+      batch.map((room) async {
+        if (room.markedUnread) {
+          try {
+            await room.markUnread(false).timeout(perRoomTimeout);
+          } catch (e, s) {
+            Logs().w('Unable to clear markedUnread for ${room.id}', e, s);
+          }
+        }
+        final lastEventId = room.lastEvent?.eventId;
+        if (lastEventId != null && lastEventId.isNotEmpty) {
+          try {
+            await room
+                .setReadMarker(lastEventId, mRead: lastEventId)
+                .timeout(perRoomTimeout);
+          } catch (e, s) {
+            Logs().w('Unable to set read marker for ${room.id}', e, s);
+          }
+        }
+      }),
+    );
   }
 
   await AppBadgeService.instance.updateFromClient(client);
