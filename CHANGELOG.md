@@ -13,8 +13,17 @@
 - **AMOLED pure black theme** (#50): **Pure black** mode now also makes the AppBar header, scaffold, and all surface containers true `#000000`.
 - **Read receipts as avatars (optional)** (#52): new toggle under *Settings → Style* to display small user avatars as read receipts below messages.
 - **Chat polish & safety** (#38, #46, #47): polished floating date chip, faster chat search (preserves results across tab switches), MSC4553 forwarded messages, location sharing warning in public/large groups, and smoother swipe-to-reply.
+- **In-chat media gallery & infinite scroll** (#64, #84–#87): direct *Media, links & docs* entry in chat details, instant local-cache loading, chronological month sorting, server-side media filtering, and automatic infinite scroll.
+- **Chat snooze & typo-tolerant search** (#72, #73): snooze chats with quick presets or a custom date/time, and fuzzy search that handles typos and accents.
+- **Call in original app** (#72, #82, #83): call bridged contacts directly from chat — tries a direct WhatsApp voice call via Android Contacts first (falling back to the WhatsApp chat) or opens the Phone dialer.
+- **Mark all chats as read & accept all invites** (#69, #76, #88): fast batched *Mark all as read* button in the chat list header and *Settings → Chat*, plus a one-tap *Accept all invitations* option under *Settings → Chat*.
+- **Screen wake on incoming notifications** (#80, #81): briefly wakes the locked screen on Android when a notification arrives (including headless background pushes), while respecting Do Not Disturb.
 
 ## Bug Fixes & Maintenance
+- **Message editing** (#63): editing sent messages now reliably updates and displays the edited content.
+- **Bridge & group avatars** (#78, #79, #81): fixed missing profile photos on bridged DMs without ever leaking your own bridge avatar or random group member avatars onto chats without a photo, plus lightweight state loading for large groups and thumbnail-to-full fallback.
+- **Android orientation stability** (#65–#67, #89–#93): locked portrait orientation with Android 16/17/18 compatibility opt-out so rotating the device never causes a black or distorted screen.
+- **Play Store listing & icon** (#68, #70, #71, #74): automatic Play Store production releases, refreshed store mockups (`en-US` & `nl-NL`), and full-bleed Plusly app icon.
 - **Account menu edit icon** (#56): fixed white-on-white edit icon in light theme.
 - **Date separator (`Today`)** (#53): fixed reversed-list index bug that showed a `Today` separator above every newly sent message.
 - **ReplyDisplay crash** (#51): fixed null-check crash when the timeline is reloading while replying or editing.

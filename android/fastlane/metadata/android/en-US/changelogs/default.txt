@@ -1,0 +1,5 @@
+• Much faster media gallery with instant local cache, chronological sorting, and automatic infinite scroll
+• Chat snooze, typo-tolerant fuzzy search, and direct calling for bridged contacts
+• Fast Mark all as read button and one-tap Accept all invitations
+• Screen now briefly wakes on incoming notifications (respecting Do Not Disturb)
+• Fixed message editing, bridged DM avatars, and Android screen-rotation stability

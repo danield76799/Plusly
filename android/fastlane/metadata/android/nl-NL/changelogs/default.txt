@@ -1,0 +1,5 @@
+• Veel snellere mediagalerij met directe lokale cache, chronologische volgorde en automatisch doorladen
+• Chats snoozen, slim zoeken met spelfouten en direct bellen bij gekoppelde contacten
+• Snelle 'Alles als gelezen'-knop en alle uitnodigingen met één tik accepteren
+• Scherm licht kort op bij nieuwe meldingen (respecteert Niet storen)
+• Berichten bewerken, profielfoto's en Android schermstabiliteit verbeterd
