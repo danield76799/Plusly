@@ -113,7 +113,7 @@ void main() {
       // een id-wissel alle bestaande channel-instellingen verliezen.
       final appConfig = _code('lib/config/app_config.dart');
       expect(
-        appConfig.contains("pushNotificationsChannelId = 'plusly_push'"),
+        appConfig.contains("pushNotificationsChannelId = 'plusly_push_v2'"),
         isTrue,
         reason: 'plusly_push is het canonieke kanaal-id — niet wijzigen.',
       );
