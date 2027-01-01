@@ -62,7 +62,7 @@ abstract class AppConfig {
   static const String inviteLinkPrefix = 'https://matrix.to/#/';
   static const String deepLinkPrefix = 'com.danield.plusly://chat/';
   static const String schemePrefix = 'matrix:';
-  static const String pushNotificationsChannelId = 'plusly_push_v2';
+  static const String pushNotificationsChannelId = 'plusly_push';
   static const String pushNotificationsAppId = 'com.danield.plusly';
   /// FluffyChat-pariteit: push-helper crashes hier naartoe geschreven, zodat
   /// Instellingen → Meldingen ze kan tonen (FC app_config.dart:65).

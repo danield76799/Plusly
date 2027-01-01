@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,7 +10,6 @@ import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/settings_notifications/push_rule_extensions.dart';
 import 'package:Pulsly/utils/localized_exception_extension.dart';
-import 'package:Pulsly/utils/screen_wake_permission.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -27,32 +25,8 @@ class SettingsNotifications extends StatefulWidget {
       SettingsNotificationsController();
 }
 
-class SettingsNotificationsController extends State<SettingsNotifications>
-    with WidgetsBindingObserver {
+class SettingsNotificationsController extends State<SettingsNotifications> {
   bool isLoading = false;
-  late Future<bool> wakeScreenFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    wakeScreenFuture = ScreenWakePermission.canWakeScreen();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      setState(() {
-        wakeScreenFuture = ScreenWakePermission.canWakeScreen();
-      });
-    }
-  }
 
   void onPusherTap(Pusher pusher) async {
     final delete = await showModalActionPopup<bool>(
@@ -103,10 +77,7 @@ class SettingsNotificationsController extends State<SettingsNotifications>
       await Matrix.of(
         context,
       ).client.setPushRuleEnabled(kind, pushRule.ruleId, !pushRule.enabled);
-      await updateFromSync.timeout(
-        const Duration(seconds: 10),
-        onTimeout: () => SyncUpdate(nextBatch: ''),
-      );
+      await updateFromSync;
     } catch (e, s) {
       Logs().w('Unable to toggle push rule', e, s);
       if (!mounted) return;
@@ -259,10 +230,7 @@ class SettingsNotificationsController extends State<SettingsNotifications>
               )
               .first;
           await Matrix.of(context).client.deletePushRule(kind, rule.ruleId);
-          await updateFromSync.timeout(
-            const Duration(seconds: 10),
-            onTimeout: () => SyncUpdate(nextBatch: ''),
-          );
+          await updateFromSync;
         } catch (e, s) {
           Logs().w('Unable to delete push rule', e, s);
           if (!mounted) return;
