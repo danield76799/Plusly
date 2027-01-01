@@ -859,7 +859,7 @@ class PushHelper {
       // steeds opnieuw geplaatst; zonder onlyAlertOnce geeft elke
       // herplaatsing opnieuw een heads-up, waardoor de kaart blijft
       // hangen en blijft piepen.
-      onlyAlertOnce: _onlyAlertOnceForRoom(event.room.id),
+      onlyAlertOnce: true,
       // Upstream r310: groepeer per account.
       groupKey: client.clientName,
       // Upstream r311-341: acties ALLEEN op bericht-types, via een switch.
@@ -967,22 +967,6 @@ void updateAppBadge(int unreadCount) {
       FlutterNewBadger.setBadge(unreadCount);
     }
   }
-}
-
-final Map<String, DateTime> _laatsteAlertPerKamer = <String, DateTime>{};
-const Duration _burstVenster = Duration(seconds: 8);
-
-/// Eerste bericht (of na een pauze) geeft geluid + heads-up; pas bij een
-/// push-burst binnen [_burstVenster] blijft de melding stil bijwerken.
-bool _onlyAlertOnceForRoom(String roomId) {
-  final nu = DateTime.now();
-  final laatste = _laatsteAlertPerKamer[roomId];
-  if (laatste != null && nu.difference(laatste) < _burstVenster) {
-    return true;
-  }
-  if (_laatsteAlertPerKamer.length > 500) _laatsteAlertPerKamer.clear();
-  _laatsteAlertPerKamer[roomId] = nu;
-  return false;
 }
 
 /// Upstream r404-441: groeps-samenvattingsmelding op Android.
