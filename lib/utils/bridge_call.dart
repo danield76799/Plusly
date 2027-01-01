@@ -143,6 +143,21 @@ Uri buildBridgeCallUri(String bridgeType, String phone) {
 /// True als deze 1-op-1 bridge-chat een herkenbaar telefoonnummer heeft om via
 /// de originele app of telefoon-app te bellen.
 bool canCallInOriginalApp(Room room) {
+  final cached = _canCallCache[room.id];
+  final now = DateTime.now();
+  if (cached != null && now.difference(cached.$2) < _canCallTtl) {
+    return cached.$1;
+  }
+  final value = _computeCanCallInOriginalApp(room);
+  if (_canCallCache.length > 500) _canCallCache.clear();
+  _canCallCache[room.id] = (value, now);
+  return value;
+}
+
+const _canCallTtl = Duration(minutes: 2);
+final _canCallCache = <String, (bool, DateTime)>{};
+
+bool _computeCanCallInOriginalApp(Room room) {
   final memberCount =
       room.summary.mJoinedMemberCount ?? room.getParticipants().length;
   final looksLikeDm = room.isDirectChat || (memberCount > 0 && memberCount <= 4);
