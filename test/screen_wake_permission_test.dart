@@ -8,14 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// uitlezen en (c) de gebruiker naar de instellingen kunnen sturen.
 void main() {
   group('scherm aan bij een melding', () {
-    test('oproepmelding gebruikt full-screen intent (berichten gebruiken wakeScreen)', () {
+    test('de melding gebruikt een full-screen intent', () {
       final code = File(
         'lib/utils/push_helper.dart',
       ).readAsStringSync();
       expect(
-        code.contains('fullScreenIntent: event.type == EventTypes.CallInvite'),
+        code.contains('fullScreenIntent: true'),
         isTrue,
-        reason: 'oproepen gebruiken full-screen intent; gewone berichten gebruiken wakeScreen() zodat heads-up pop-ups werken',
+        reason: 'zonder full-screen intent licht het scherm niet op',
       );
     });
 

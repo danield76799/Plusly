@@ -23,6 +23,17 @@ class SettingsNotificationsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(AppConfig.borderRadius);
+    final pushRules = Matrix.of(context).client.globalPushRules;
+    final pushCategories = [
+      if (pushRules?.override?.isNotEmpty ?? false)
+        (rules: pushRules?.override ?? [], kind: PushRuleKind.override),
+      if (pushRules?.content?.isNotEmpty ?? false)
+        (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
+      if (pushRules?.sender?.isNotEmpty ?? false)
+        (rules: pushRules?.sender ?? [], kind: PushRuleKind.sender),
+      if (pushRules?.underride?.isNotEmpty ?? false)
+        (rules: pushRules?.underride ?? [], kind: PushRuleKind.underride),
+    ];
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !FluffyThemes.isColumnMode(context),
@@ -40,20 +51,6 @@ class SettingsNotificationsView extends StatelessWidget {
           ),
           builder: (BuildContext context, _) {
             final theme = Theme.of(context);
-            final pushRules = Matrix.of(context).client.globalPushRules;
-            final pushCategories = [
-              if (pushRules?.override?.isNotEmpty ?? false)
-                (rules: pushRules?.override ?? [], kind: PushRuleKind.override),
-              if (pushRules?.content?.isNotEmpty ?? false)
-                (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
-              if (pushRules?.sender?.isNotEmpty ?? false)
-                (rules: pushRules?.sender ?? [], kind: PushRuleKind.sender),
-              if (pushRules?.underride?.isNotEmpty ?? false)
-                (
-                  rules: pushRules?.underride ?? [],
-                  kind: PushRuleKind.underride,
-                ),
-            ];
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Column(
@@ -155,7 +152,7 @@ class SettingsNotificationsView extends StatelessWidget {
                           leading: const Icon(Icons.brightness_5_outlined),
                           title: Text(L10n.of(context).wakeScreenOnNotification),
                           subtitle: FutureBuilder<bool>(
-                            future: controller.wakeScreenFuture,
+                            future: ScreenWakePermission.canWakeScreen(),
                             builder: (context, snapshot) {
                               final allowed = snapshot.data ?? true;
                               return Text(
@@ -204,12 +201,9 @@ class SettingsNotificationsView extends StatelessWidget {
                             }
                             if (snapshot.connectionState !=
                                 ConnectionState.done) {
-                              return const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Center(
-                                  child: CircularProgressIndicator.adaptive(
-                                    strokeWidth: 2,
-                                  ),
+                              const Center(
+                                child: CircularProgressIndicator.adaptive(
+                                  strokeWidth: 2,
                                 ),
                               );
                             }
@@ -244,23 +238,6 @@ class SettingsNotificationsView extends StatelessWidget {
                           subtitle: Text(L10n.of(context).pushDebugSubtitle),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push('/rooms/settings/push-debug'),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.notifications_outlined),
-                          title: Text(L10n.of(context).notifications),
-                          subtitle: Text(
-                            L10n.of(context).generalNotificationSettings,
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () async {
-                            try {
-                              await app_settings.AppSettings.openAppSettings(
-                                type: app_settings.AppSettingsType.notification,
-                              );
-                            } catch (_) {
-                              await app_settings.AppSettings.openAppSettings();
-                            }
-                          },
                         ),
                         ListTile(
                           leading: const Icon(Icons.battery_std_outlined),
