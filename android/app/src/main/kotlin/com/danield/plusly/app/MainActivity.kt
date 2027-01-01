@@ -84,7 +84,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
         // Telefoonboek: alleen lezen, zodat een contact gedeeld kan worden.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ContactsChannel.CHANNEL).setMethodCallHandler(
-            ContactsChannel(this)
+            ContactsChannel(applicationContext)
         )
         // Kan het scherm oplichten bij een melding? Vanaf Android 14 is die
         // toestemming voor bericht-apps standaard uit.
