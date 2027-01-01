@@ -170,7 +170,7 @@ class PushHelper {
                 AppConfig.applicationName,
                 (notification.counts?.unread ?? 0).toString(),
               ),
-              importance: Importance.high,
+              importance: Importance.max,
               priority: Priority.max,
               // Inhoud zichtbaar op het vergrendelde scherm.
               visibility: NotificationVisibility.public,
@@ -828,11 +828,10 @@ class PushHelper {
       subText: client.clientName,
       category: AndroidNotificationCategory.message,
       shortcutId: event.room.id,
-      // Scherm aanzetten + heads-up/fullscreen bij een lockscreen-push.
-      // Zonder dit blijft het scherm uit bij een push; met USE_FULL_SCREEN_INTENT
-      // in de manifest en een goedgekeurde permissie (Android 14+) licht het
-      // scherm op en verschijnt de notificatie fullscreen.
-      fullScreenIntent: true,
+      // Alleen bij oproepen fullScreenIntent gebruiken: op Android 14–18 kan
+      // fullScreenIntent op gewone chatmeldingen de heads-up pop-up verstoren.
+      // Het vergrendelde scherm wordt apart opgelicht via ScreenWakePermission.wakeScreen().
+      fullScreenIntent: event.type == EventTypes.CallInvite,
       // De inhoud moet op het vergrendelde scherm zichtbaar zijn; anders
       // staat er alleen 'Meldingen ophalen' in plaats van het bericht.
       visibility: NotificationVisibility.public,
@@ -852,7 +851,7 @@ class PushHelper {
             messages: [newMessage],
           ),
       ticker: _safeTicker(event, matrixLocals),
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.max,
       // Eén heads-up per bericht, niet per push. Bij een push-burst
       // (twintig pushes binnen twee seconden) wordt dezelfde melding
@@ -860,8 +859,10 @@ class PushHelper {
       // herplaatsing opnieuw een heads-up, waardoor de kaart blijft
       // hangen en blijft piepen.
       onlyAlertOnce: true,
-      // Upstream r310: groepeer per account.
+      // Upstream r310: groepeer per account, maar laat elke individuele melding
+      // zelf alerteren (heads-up pop-up + geluid) i.p.v. de stille samenvatting.
       groupKey: client.clientName,
+      groupAlertBehavior: GroupAlertBehavior.children,
       // Upstream r311-341: acties ALLEEN op bericht-types, via een switch.
       actions: switch (event.type) {
         EventTypes.Message ||

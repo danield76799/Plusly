@@ -17,51 +17,59 @@ class ReplyDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeline = controller.timeline;
-    return AnimatedContainer(
+    final hasContent =
+        controller.editEvent != null || controller.replyEvent != null;
+    return AnimatedSize(
       duration: FluffyThemes.animationDuration,
       curve: FluffyThemes.animationCurve,
-      height: controller.editEvent != null || controller.replyEvent != null
-          ? ReplyDisplay.height
-          : 0,
-      clipBehavior: Clip.hardEdge,
-      decoration: BoxDecoration(),
-      child: Row(
-        children: <Widget>[
-          Padding(
-            padding: const .symmetric(horizontal: 8),
-            child: IconButton(
-              tooltip: L10n.of(context).close,
-              icon: const Icon(Icons.close),
-              onPressed: controller.cancelReplyEventAction,
-            ),
-          ),
-          Expanded(
-            child: controller.replyEvent != null && timeline != null
-                ? ReplyContent(
-                    controller.replyEvent!,
-                    timeline: timeline,
-                  )
-                : _EditContent(
-                    timeline != null
-                        ? controller.editEvent?.getDisplayEvent(timeline)
-                        : controller.editEvent,
-                  ),
-          ),
-          if (controller.replyEvent != null)
-            Padding(
-              padding: const .symmetric(horizontal: 8),
-              child: IconButton(
-                tooltip: L10n.of(context).mention,
-                icon: controller.replyMention
-                    ? const Icon(Icons.notifications_active_outlined)
-                    : const Icon(Icons.notifications_off_outlined),
-                onPressed: () {
-                  controller.setReplyMention(!controller.replyMention);
-                },
+      alignment: Alignment.topCenter,
+      child: !hasContent
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: height),
+                child: Row(
+                  children: <Widget>[
+                    Padding(
+                      padding: const .symmetric(horizontal: 8),
+                      child: IconButton(
+                        tooltip: L10n.of(context).close,
+                        icon: const Icon(Icons.close),
+                        onPressed: controller.cancelReplyEventAction,
+                      ),
+                    ),
+                    Expanded(
+                      child: controller.replyEvent != null && timeline != null
+                          ? ReplyContent(
+                              controller.replyEvent!,
+                              timeline: timeline,
+                            )
+                          : _EditContent(
+                              timeline != null
+                                  ? controller.editEvent?.getDisplayEvent(
+                                      timeline,
+                                    )
+                                  : controller.editEvent,
+                            ),
+                    ),
+                    if (controller.replyEvent != null)
+                      Padding(
+                        padding: const .symmetric(horizontal: 8),
+                        child: IconButton(
+                          tooltip: L10n.of(context).mention,
+                          icon: controller.replyMention
+                              ? const Icon(Icons.notifications_active_outlined)
+                              : const Icon(Icons.notifications_off_outlined),
+                          onPressed: () {
+                            controller.setReplyMention(!controller.replyMention);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-        ],
-      ),
     );
   }
 }
