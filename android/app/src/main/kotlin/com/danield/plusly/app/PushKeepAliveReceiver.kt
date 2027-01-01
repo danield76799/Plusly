@@ -31,23 +31,7 @@ import org.unifiedpush.android.connector.UnifiedPush as UpConnector
  */
 class PushKeepAliveReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        // Na reboot of app-update zijn alle alarms gewist: plan opnieuw en
-        // ververs meteen de registratie.
-        val action = intent.action
-        if (action != ACTION_KEEPALIVE &&
-            action != Intent.ACTION_BOOT_COMPLETED &&
-            action != Intent.ACTION_MY_PACKAGE_REPLACED
-        ) return
-        // Altijd het volgende alarm plannen, ook bij een vroege return of fout;
-        // anders stopt de keten en komt er pas weer een alarm bij app-start.
-        try {
-            handle(context)
-        } finally {
-            planVolgende(context)
-        }
-    }
-
-    private fun handle(context: Context) {
+        if (intent.action != ACTION_KEEPALIVE) return
         // Zichtbaarheid: schrijf het vuur-tijdstempel naar dezelfde
         // SharedPreferences die de Flutter-app leest (prefix 'flutter.'), zodat
         // de push-dump kan bewijzen óf dit alarm überhaupt vuurt. Zonder deze
@@ -73,6 +57,7 @@ class PushKeepAliveReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.w(TAG, "keepalive mislukt", e)
         }
+        planVolgende(context)
     }
 
     companion object {
