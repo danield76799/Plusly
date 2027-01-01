@@ -205,62 +205,46 @@ class ContactsChannel(private val context: Context) : MethodChannel.MethodCallHa
         val telefoons = call.argument<List<String>>("phone") ?: emptyList()
         val emails = call.argument<List<String>>("email") ?: emptyList()
 
-        // 1. De ruwe contact aanmaken.
-        val rawWaarde = ContentValues().apply {
-            put(ContactsContract.RawContacts.ACCOUNT_TYPE, null as String?)
-            put(ContactsContract.RawContacts.ACCOUNT_NAME, null as String?)
+        // Alles in één atomaire batch: een fout laat geen half contact achter.
+        val ops = ArrayList<android.content.ContentProviderOperation>()
+        ops.add(
+            android.content.ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                .build()
+        )
+        fun dataOp(mime: String, vararg values: Pair<String, Any>) {
+            val b = android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(ContactsContract.Data.MIMETYPE, mime)
+            for ((k, v) in values) b.withValue(k, v)
+            ops.add(b.build())
         }
-        val rawUri = context.contentResolver.insert(
-            ContactsContract.RawContacts.CONTENT_URI,
-            rawWaarde
-        ) ?: return false
-        val rawId = ContentUris.parseId(rawUri)
-
-        // 2. De weergavenaam.
-        val naamWaarde = ContentValues().apply {
-            put(ContactsContract.Data.RAW_CONTACT_ID, rawId)
-            put(
-                ContactsContract.Data.MIMETYPE,
-                ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE
-            )
-            put(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, naam)
-        }
-        context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, naamWaarde)
-
-        // 3. De telefoonnummers.
+        dataOp(
+            ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME to naam
+        )
         for (telefoon in telefoons.map { it.trim() }.filter { it.isNotEmpty() }) {
-            val waarde = ContentValues().apply {
-                put(ContactsContract.Data.RAW_CONTACT_ID, rawId)
-                put(
-                    ContactsContract.Data.MIMETYPE,
-                    ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE
-                )
-                put(ContactsContract.CommonDataKinds.Phone.NUMBER, telefoon)
-                put(
-                    ContactsContract.CommonDataKinds.Phone.TYPE,
+            dataOp(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
+                ContactsContract.CommonDataKinds.Phone.NUMBER to telefoon,
+                ContactsContract.CommonDataKinds.Phone.TYPE to
                     ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
-                )
-            }
-            context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, waarde)
+            )
         }
-
-        // 4. De e-mailadressen.
         for (email in emails.map { it.trim() }.filter { it.isNotEmpty() }) {
-            val waarde = ContentValues().apply {
-                put(ContactsContract.Data.RAW_CONTACT_ID, rawId)
-                put(
-                    ContactsContract.Data.MIMETYPE,
-                    ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE
-                )
-                put(ContactsContract.CommonDataKinds.Email.ADDRESS, email)
-                put(
-                    ContactsContract.CommonDataKinds.Email.TYPE,
+            dataOp(
+                ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
+                ContactsContract.CommonDataKinds.Email.ADDRESS to email,
+                ContactsContract.CommonDataKinds.Email.TYPE to
                     ContactsContract.CommonDataKinds.Email.TYPE_HOME
-                )
-            }
-            context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, waarde)
+            )
         }
-
-        return true
+        return try {
+            context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 }
