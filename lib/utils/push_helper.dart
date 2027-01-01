@@ -399,7 +399,7 @@ class PushHelper {
                 activeNotification.id,
           );
           if (room != null && !room.isUnreadOrInvited) {
-            flutterLocalNotificationsPlugin.cancel(
+            await flutterLocalNotificationsPlugin.cancel(
               id: activeNotification.id!,
             );
             if (PlatformInfos.isAndroid) {
