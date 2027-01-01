@@ -600,7 +600,10 @@ class BackgroundPush {
           .split('?')
           .first;
       final res = json.decode(
-        utf8.decode((await http.get(Uri.parse(url))).bodyBytes),
+        utf8.decode((await http
+                .get(Uri.parse(url))
+                .timeout(const Duration(seconds: 10)))
+            .bodyBytes),
       );
       if (res['gateway'] == 'matrix' ||
           (res['unifiedpush'] is Map &&
@@ -629,11 +632,16 @@ class BackgroundPush {
     // single-account is dat hetzelfde; in multi-account misten de overige
     // accounts anders hun pusher.
     for (final client in clients) {
-      await setupPusher(
-        client: client,
-        gatewayUrl: endpoint,
-        token: newEndpoint,
-      );
+      try {
+        await setupPusher(
+          client: client,
+          gatewayUrl: endpoint,
+          token: newEndpoint,
+        );
+      } catch (e, st) {
+        // Eén mislukte account mag de pusher van de andere niet blokkeren.
+        Logs().w('[Push] setupPusher mislukt voor ${client.clientName}', e, st);
+      }
     }
     await AppSettings.unifiedPushEndpoint.setItem(newEndpoint);
     await AppSettings.unifiedPushRegistered.setItem(true);
@@ -651,9 +659,21 @@ class BackgroundPush {
   Future<void> _onUpMessage(PushMessage pushMessage, String i) async {
     final message = pushMessage.content;
     upAction = true;
-    final data = Map<String, dynamic>.from(
-      json.decode(utf8.decode(message))['notification'],
-    );
+    final Map<String, dynamic> data;
+    try {
+      final decoded = json.decode(utf8.decode(message));
+      final notification = decoded is Map ? decoded['notification'] : null;
+      if (notification is! Map) {
+        Logs().w('[Push] Push zonder notification-payload genegeerd');
+        PushEventLog().add('push_invalid_payload', {'instance': i});
+        return;
+      }
+      data = Map<String, dynamic>.from(notification);
+    } catch (e, s) {
+      Logs().w('[Push] Push-payload kon niet worden gelezen', e, s);
+      PushEventLog().add('push_invalid_payload', {'instance': i});
+      return;
+    }
     // UP may strip the devices list
     data['devices'] ??= [];
     // Instrument (geen gedragswijziging): log dat we de raw push binnen hebben
