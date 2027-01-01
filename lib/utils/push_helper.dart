@@ -170,7 +170,7 @@ class PushHelper {
                 AppConfig.applicationName,
                 (notification.counts?.unread ?? 0).toString(),
               ),
-              importance: Importance.high,
+              importance: Importance.max,
               priority: Priority.max,
               // Inhoud zichtbaar op het vergrendelde scherm.
               visibility: NotificationVisibility.public,
@@ -852,7 +852,7 @@ class PushHelper {
             messages: [newMessage],
           ),
       ticker: _safeTicker(event, matrixLocals),
-      importance: Importance.high,
+      importance: Importance.max,
       priority: Priority.max,
       // Eén heads-up per bericht, niet per push. Bij een push-burst
       // (twintig pushes binnen twee seconden) wordt dezelfde melding
