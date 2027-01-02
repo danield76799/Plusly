@@ -1,6 +1,7 @@
 import 'package:matrix/matrix.dart';
 
 import 'package:Pulsly/generated/l10n/l10n.dart';
+import 'package:Pulsly/utils/reaction_push_rules.dart';
 
 extension PushRuleExtension on PushRule {
   String getPushRuleName(L10n l10n) {
@@ -27,6 +28,8 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleTombstone;
       case '.m.rule.reaction':
         return l10n.notificationRuleReaction;
+      case kReactionNotifyRuleId:
+        return l10n.reactionNotificationsTitle;
       case '.m.rule.room_server_acl':
         return l10n.notificationRuleRoomServerAcl;
       case '.m.rule.suppress_edits':
@@ -74,6 +77,8 @@ extension PushRuleExtension on PushRule {
         return l10n.notificationRuleTombstoneDescription;
       case '.m.rule.reaction':
         return l10n.notificationRuleReactionDescription;
+      case kReactionNotifyRuleId:
+        return l10n.reactionNotificationsSubtitle;
       case '.m.rule.room_server_acl':
         return l10n.notificationRuleRoomServerAclDescription;
       case '.m.rule.suppress_edits':

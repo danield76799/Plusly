@@ -3361,6 +3361,8 @@
   "notificationRuleTombstoneDescription": "Notifies the user about room deactivation messages.",
   "notificationRuleReaction": "Reaction",
   "notificationRuleReactionDescription": "Suppresses notifications for reactions.",
+  "reactionNotificationsTitle": "Reaction notifications",
+  "reactionNotificationsSubtitle": "Receive a notification when someone reacts to a message with an emoji (e.g. 👍).",
   "notificationRuleRoomServerAcl": "Room Server ACL",
   "notificationRuleRoomServerAclDescription": "Suppresses notifications for room server access control lists (ACL).",
   "notificationRuleSuppressEdits": "Suppress Edits",
