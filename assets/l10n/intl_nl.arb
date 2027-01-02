@@ -3360,6 +3360,8 @@
   "notificationRuleTombstoneDescription": "Stuur een melding bij de beëindiging van een chat.",
   "notificationRuleReaction": "Reactie",
   "notificationRuleReactionDescription": "Schakel meldingen over reacties uit.",
+  "reactionNotificationsTitle": "Meldingen voor reacties",
+  "reactionNotificationsSubtitle": "Ontvang een melding als iemand met een emoji (zoals 👍) op een bericht reageert.",
   "notificationRuleRoomServerAcl": "ACL-meldingen dempen",
   "notificationRuleRoomServerAclDescription": "Stuur geen meldingen bij wijziging van de kamer-ACL.",
   "notificationRuleSuppressEdits": "Bewerkingen onderdrukken",

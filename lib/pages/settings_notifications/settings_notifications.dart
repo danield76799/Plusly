@@ -10,6 +10,7 @@ import 'package:Pulsly/config/app_config.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/settings_notifications/push_rule_extensions.dart';
 import 'package:Pulsly/utils/localized_exception_extension.dart';
+import 'package:Pulsly/utils/reaction_push_rules.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:Pulsly/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -80,6 +81,42 @@ class SettingsNotificationsController extends State<SettingsNotifications> {
       await updateFromSync;
     } catch (e, s) {
       Logs().w('Unable to toggle push rule', e, s);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> toggleReactionNotifications(bool enabled) async {
+    setState(() {
+      isLoading = true;
+    });
+    try {
+      final client = Matrix.of(context).client;
+      final updateFromSync = client.onSync.stream
+          .where(
+            (syncUpdate) =>
+                syncUpdate.accountData?.any(
+                  (accountData) => accountData.type == 'm.push_rules',
+                ) ??
+                false,
+          )
+          .first
+          .timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => SyncUpdate(nextBatch: ''),
+          );
+      await setReactionNotificationsEnabled(client, enabled);
+      await updateFromSync;
+    } catch (e, s) {
+      Logs().w('Unable to toggle reaction notifications', e, s);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

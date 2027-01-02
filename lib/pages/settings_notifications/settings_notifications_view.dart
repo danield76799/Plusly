@@ -8,6 +8,7 @@ import 'package:Pulsly/config/themes.dart';
 import 'package:Pulsly/generated/l10n/l10n.dart';
 import 'package:Pulsly/pages/settings_notifications/push_rule_extensions.dart';
 import 'package:Pulsly/utils/first_launch_setup.dart';
+import 'package:Pulsly/utils/reaction_push_rules.dart';
 import 'package:Pulsly/utils/screen_wake_permission.dart';
 import 'package:Pulsly/widgets/layouts/max_width_body.dart';
 import 'package:Pulsly/widgets/list_divider.dart';
@@ -23,17 +24,6 @@ class SettingsNotificationsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(AppConfig.borderRadius);
-    final pushRules = Matrix.of(context).client.globalPushRules;
-    final pushCategories = [
-      if (pushRules?.override?.isNotEmpty ?? false)
-        (rules: pushRules?.override ?? [], kind: PushRuleKind.override),
-      if (pushRules?.content?.isNotEmpty ?? false)
-        (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
-      if (pushRules?.sender?.isNotEmpty ?? false)
-        (rules: pushRules?.sender ?? [], kind: PushRuleKind.sender),
-      if (pushRules?.underride?.isNotEmpty ?? false)
-        (rules: pushRules?.underride ?? [], kind: PushRuleKind.underride),
-    ];
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !FluffyThemes.isColumnMode(context),
@@ -51,10 +41,43 @@ class SettingsNotificationsView extends StatelessWidget {
           ),
           builder: (BuildContext context, _) {
             final theme = Theme.of(context);
+            final pushRules = Matrix.of(context).client.globalPushRules;
+            final pushCategories = [
+              if (pushRules?.override?.isNotEmpty ?? false)
+                (rules: pushRules?.override ?? [], kind: PushRuleKind.override),
+              if (pushRules?.content?.isNotEmpty ?? false)
+                (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
+              if (pushRules?.sender?.isNotEmpty ?? false)
+                (rules: pushRules?.sender ?? [], kind: PushRuleKind.sender),
+              if (pushRules?.underride?.isNotEmpty ?? false)
+                (
+                  rules: pushRules?.underride ?? [],
+                  kind: PushRuleKind.underride,
+                ),
+            ];
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Column(
                 children: [
+                  Material(
+                    borderRadius: borderRadius,
+                    clipBehavior: .hardEdge,
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    child: ListTile(
+                      leading: const Icon(Icons.thumb_up_outlined),
+                      title: Text(L10n.of(context).reactionNotificationsTitle),
+                      subtitle: Text(
+                        L10n.of(context).reactionNotificationsSubtitle,
+                      ),
+                      trailing: Switch.adaptive(
+                        value: isReactionNotificationsEnabled(pushRules),
+                        onChanged: controller.isLoading
+                            ? null
+                            : controller.toggleReactionNotifications,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   if (pushRules != null)
                     Material(
                       borderRadius: borderRadius,
